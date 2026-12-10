@@ -210,8 +210,8 @@ void OfflineMapEditorUITest::_addNewSetDownloadCreatesCompleteSet()
     QVERIFY(zoomEditorMapTo(editor, QGeoCoordinate(47.3847, 8.5473), 15.0));
 
     QGCMapEngineManager* const manager = QGCMapEngineManager::instance();
-    _cannedTileServer.body = UnitTestTileGenerator::syntheticImageTileData();
-    manager->setTileSetNetworkManagerForTest(&_cannedTileServer);
+    _cannedTileServer().body = UnitTestTileGenerator::syntheticImageTileData();
+    manager->setTileSetNetworkManagerForTest(&_cannedTileServer());
 
     // Imagery only: an elevation download gates on the terrain data monitor
     QVERIFY(clickButtonScrolled(QStringLiteral("offlineMapEditor_fetchElevation"),

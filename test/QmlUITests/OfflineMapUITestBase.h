@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 #include <QtCore/QByteArray>
 #include <QtCore/QList>
 #include <QtCore/QString>
@@ -80,7 +82,17 @@ protected:
     static bool zoomEditorMapTo(QQuickItem* editor, const QGeoCoordinate& center, double zoomLevel);
 
     /// Serves tile downloads during a test; outlives the tile sets that are handed its pointer
-    CannedNetworkAccessManager _cannedTileServer;
+    /// Created on first use: tests are constructed during static initialization, before the QCoreApplication
+    /// a QNetworkAccessManager needs exists
+    CannedNetworkAccessManager& _cannedTileServer()
+    {
+        if (!_cannedTileServerInstance) {
+            _cannedTileServerInstance = std::make_unique<CannedNetworkAccessManager>();
+        }
+        return *_cannedTileServerInstance;
+    }
+
+    std::unique_ptr<CannedNetworkAccessManager> _cannedTileServerInstance;
 
 private:
     QList<quint64> _createdSetIDs;

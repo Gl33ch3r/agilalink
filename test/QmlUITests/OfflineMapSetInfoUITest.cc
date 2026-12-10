@@ -196,8 +196,8 @@ void OfflineMapSetInfoUITest::_setInfoResumeDownloadCompletes()
     QGCCachedTileSet* listed = nullptr;
     QTRY_VERIFY2_WITH_TIMEOUT((listed = listedSetByName(spec.name)) != nullptr, "seeded set not listed",
                               kSettleTimeoutMs);
-    _cannedTileServer.body = UnitTestTileGenerator::syntheticImageTileData();
-    listed->setNetworkManager(&_cannedTileServer);
+    _cannedTileServer().body = UnitTestTileGenerator::syntheticImageTileData();
+    listed->setNetworkManager(&_cannedTileServer());
 
     QVERIFY(openSetInfo(spec.name));
     QVERIFY(clickButton(QStringLiteral("offlineMapEditor_resumeButton")));
