@@ -6,6 +6,7 @@ qt_add_qml_module(
     VERSION 1.0
     RESOURCE_PREFIX /qml
     QML_FILES
+        ArmedIndicator.qml
         BatteryIndicator.qml
         EscIndicator.qml
         EscIndicatorPage.qml
@@ -33,8 +34,11 @@ qt_add_qml_module(
         SignalStrength.qml
         StatusPill.qml
         TelemetryRSSIIndicator.qml
+        ToolbarReadout.qml
+        ToolbarValueLabel.qml
         VehicleMessageList.qml
         VideoStreamIndicator.qml
+        ViewSwitcher.qml
     NO_PLUGIN
 )
 

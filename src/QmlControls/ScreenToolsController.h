@@ -23,6 +23,7 @@ class ScreenToolsController : public QObject
     Q_PROPERTY(QString  iOSDevice           READ iOSDevice          CONSTANT)
     Q_PROPERTY(QString  fixedFontFamily     READ fixedFontFamily    CONSTANT)
     Q_PROPERTY(QString  normalFontFamily    READ normalFontFamily   CONSTANT)
+    Q_PROPERTY(QString condensedFontFamily READ condensedFontFamily CONSTANT)
 
 public:
     explicit ScreenToolsController(QObject *parent = nullptr);
@@ -97,4 +98,5 @@ public:
     static QString iOSDevice();
     static QString fixedFontFamily();
     static QString normalFontFamily();
+    static QString condensedFontFamily();
 };

@@ -18,38 +18,62 @@ Rectangle {
 
     signal toolbarButtonClicked()
 
+    property real _railMargin: ScreenTools.defaultFontPixelHeight * 0.75
+
     width: parent.width
-    height: ScreenTools.toolbarHeight
-    color: qgcPal.toolbarBackground
+    height: ScreenTools.toolbarHeight + _railMargin
+    color: "transparent"
 
     QGCPalette { id: qgcPal }
 
-    /// Bottom single pixel divider
-    Rectangle {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        height: 1
-        color: "black"
-        visible: qgcPal.globalTheme === QGCPalette.Light
+    // Floating rail inset from the window edges, like the Fly view's
+    QGCPanel {
+        id: rail
+        anchors.fill: parent
+        anchors.leftMargin: _root._railMargin
+        anchors.rightMargin: _root._railMargin
+        anchors.topMargin: _root._railMargin
     }
 
-    QGCToolBarButton {
-        id: qgcButton
-        objectName: "toolbar_qgcLogo"
-        height: parent.height
-        icon.source: "/res/QGCLogoFull.svg"
-        logo: true
-        onClicked: mainWindow.showToolSelectDialog()
+    Rectangle {
+        id: logoSquare
+        anchors.left: rail.left
+        anchors.leftMargin: ScreenTools.defaultFontPixelWidth
+        anchors.verticalCenter: rail.verticalCenter
+        width: ScreenTools.defaultFontPixelHeight * 2.4
+        height: width
+        radius: ScreenTools.defaultFontPixelHeight * 0.5
+        color: qgcPal.brandPrimary
+
+        QGCToolBarButton {
+            id: qgcButton
+            objectName: "toolbar_qgcLogo"
+            anchors.centerIn: parent
+            height: parent.height
+            leftPadding: 0
+            rightPadding: 0
+            icon.source: "/res/QGCLogoFull.svg"
+            logo: true
+            onClicked: mainWindow.showToolSelectDialog()
+        }
+    }
+
+    ViewSwitcher {
+        id: viewSwitcher
+        anchors.right: rail.right
+        anchors.rightMargin: ScreenTools.defaultFontPixelWidth
+        anchors.verticalCenter: rail.verticalCenter
     }
 
     QGCFlickable {
         id: toolsFlickable
-        anchors.bottomMargin: 1
-        anchors.left: qgcButton.right
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
+        anchors.left: logoSquare.right
+        anchors.leftMargin: ScreenTools.defaultFontPixelWidth * 1.5
+        anchors.top: rail.top
+        anchors.bottom: rail.bottom
+        anchors.right: viewSwitcher.left
+        anchors.rightMargin: ScreenTools.defaultFontPixelWidth
+        clip: true
         contentWidth: toolIndicators.width
         flickableDirection: Flickable.HorizontalFlick
 
@@ -66,10 +90,10 @@ Rectangle {
     // Small mission download progress bar
     Rectangle {
         id: progressBar
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
+        anchors.left: rail.left
+        anchors.bottom: rail.bottom
         height: 4
-        width: _controllerProgressPct * parent.width
+        width: _controllerProgressPct * rail.width
         color: qgcPal.colorGreen
         visible: false
 
@@ -87,11 +111,10 @@ Rectangle {
         property bool _userHide: false
         property bool _showLargeProgress: progressBar.visible && !_userHide && qgcPal.globalTheme === QGCPalette.Light
 
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: parent.height
-        color: qgcPal.window
+        anchors.fill: rail
+        radius: rail.radius
+        color: qgcPal.windowPanel
+        clip: true
         visible: _showLargeProgress
 
         Rectangle {

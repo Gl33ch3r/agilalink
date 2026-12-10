@@ -12,6 +12,7 @@ RowLayout {
     property var    _guidedController:  globals.guidedControllerFlyView
     property bool   _armed:             _activeVehicle ? _activeVehicle.armed : false
     property real   _margins:           ScreenTools.defaultFontPixelWidth
+    property color  statusColor:        qgcPal.colorGrey
     property real   _spacing:           ScreenTools.defaultFontPixelWidth / 2
     property bool   _healthAndArmingChecksSupported: _activeVehicle ? _activeVehicle.healthAndArmingCheckReport.supported : false
     property var    _readiness:         _activeVehicle ? _activeVehicle.readiness : null
@@ -111,129 +112,155 @@ RowLayout {
 
     on_ActiveVehicleChanged: _flownSinceArming = false
 
-    QGCLabel {
-        id:                     mainStatusLabel
-        objectName:             "mainStatusText"
-        Layout.fillHeight:      true
-        Layout.preferredWidth:  Math.max(contentWidth + leftPadding + rightPadding, badgeRow.width)
-        leftPadding:            ScreenTools.defaultFontPixelWidth / 2
-        rightPadding:           ScreenTools.defaultFontPixelWidth / 2
-        horizontalAlignment:    Text.AlignRight
-        verticalAlignment:      Text.AlignVCenter
-        text:                   mainStatusText()
-        color:                  qgcPal.textPrimary
-        font.pointSize:         ScreenTools.largeFontPointSize
+    Item {
+        id:                     statusBlock
+        Layout.alignment:       Qt.AlignVCenter
+        implicitWidth:          statusColumn.implicitWidth
+        implicitHeight:         statusColumn.implicitHeight
 
-        property string _commLostText:      qsTr("Comms Lost")
-        property string _readyToFlyText:    qsTr("Ready")
-        property string _notReadyToFlyText: qsTr("Not Ready")
-        property string _disconnectedText:  qsTr("Disconnected - Click to manually connect")
-        property string _armedText:         qsTr("Armed")
-        property string _flyingText:        qsTr("Flying")
-        property string _landingText:       qsTr("Landing")
+        ColumnLayout {
+            id:                 statusColumn
+            spacing:            0
 
-        function mainStatusText() {
-            if (_activeVehicle) {
-                if (_communicationLost) {
-                    _mainStatusBGColor = "red"
-                    return mainStatusLabel._commLostText
+            RowLayout {
+                spacing: ScreenTools.defaultFontPixelWidth * 0.75
+
+                FixStatusDot {
+                    Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 0.6
+                    Layout.preferredHeight: Layout.preferredWidth
+                    statusColor:            control.statusColor
                 }
 
-                const readinessStatus = _readiness ? _readiness.status : VehicleReadiness.Status.Unknown
-                const healthWarnings = _healthAndArmingChecksSupported &&
-                                       _activeVehicle.healthAndArmingCheckReport.hasWarningsOrErrors
+                QGCLabel {
+                    id:             mainStatusLabel
+                    objectName:     "mainStatusText"
+                    text:           mainStatusText()
+                    color:          qgcPal.textPrimary
+                    font.pointSize: ScreenTools.mediumFontPointSize
+                    font.weight:    Font.Bold
 
-                if (_activeVehicle.armed) {
-                    if (readinessStatus === VehicleReadiness.Status.NotReady) {
-                        _mainStatusBGColor = "red"
-                    } else if (healthWarnings || readinessStatus === VehicleReadiness.Status.Unknown || _vehicleSyncing) {
-                        _mainStatusBGColor = "yellow"
-                    } else {
-                        _mainStatusBGColor = "green"
+                    property string _commLostText:      qsTr("Comms lost")
+                    property string _readyToFlyText:    qsTr("Ready to fly")
+                    property string _notReadyToFlyText: qsTr("Not ready")
+                    property string _disconnectedText:  qsTr("No vehicle")
+                    property string _armedText:         qsTr("Armed")
+                    property string _flyingText:        qsTr("Flying")
+                    property string _landingText:       qsTr("Landing")
+
+                    function mainStatusText() {
+                        if (_activeVehicle) {
+                            if (_communicationLost) {
+                                control.statusColor = qgcPal.colorRed
+                                return mainStatusLabel._commLostText
+                            }
+
+                            const readinessStatus = _readiness ? _readiness.status : VehicleReadiness.Status.Unknown
+                            const healthWarnings = _healthAndArmingChecksSupported &&
+                                                   _activeVehicle.healthAndArmingCheckReport.hasWarningsOrErrors
+
+                            if (_activeVehicle.armed) {
+                                if (readinessStatus === VehicleReadiness.Status.NotReady) {
+                                    control.statusColor = qgcPal.colorRed
+                                } else if (healthWarnings || readinessStatus === VehicleReadiness.Status.Unknown || _vehicleSyncing) {
+                                    control.statusColor = qgcPal.colorOrange
+                                } else {
+                                    control.statusColor = qgcPal.colorGreen
+                                }
+
+                                if (_activeVehicle.underway) {
+                                    return mainStatusLabel._flyingText
+                                } else if (_activeVehicle.landing) {
+                                    return mainStatusLabel._landingText
+                                } else {
+                                    return mainStatusLabel._armedText
+                                }
+                            }
+
+                            if (readinessStatus === VehicleReadiness.Status.Ready) {
+                                control.statusColor = healthWarnings ? qgcPal.colorOrange : qgcPal.colorGreen
+                                return mainStatusLabel._readyToFlyText
+                            }
+                            control.statusColor = (readinessStatus === VehicleReadiness.Status.NotReady) ? qgcPal.colorRed : qgcPal.colorOrange
+                            return mainStatusLabel._notReadyToFlyText
+                        } else {
+                            control.statusColor = qgcPal.colorGrey
+                            return mainStatusLabel._disconnectedText
+                        }
+                    }
+                }
+            }
+
+            RowLayout {
+                spacing: ScreenTools.defaultFontPixelWidth / 2
+
+                QGCLabel {
+                    text:           _activeVehicle ? qsTr("%1 %2").arg(_activeVehicle.firmwareTypeString).arg(_activeVehicle.vehicleTypeString)
+                                                   : qsTr("Searching for connections")
+                    color:          qgcPal.textSecondary
+                    font.pointSize: ScreenTools.smallFontPointSize
+                }
+
+                Row {
+                    id:                 badgeRow
+                    spacing:            ScreenTools.defaultFontPixelWidth * 0.25
+
+                    Rectangle {
+                        id:                 firmwareUpdateBadge
+                        objectName:         "mainStatusFirmwareUpdateBadge"
+                        width:              height
+                        height:             severityBadge.height
+                        radius:             width / 2
+                        color:              Qt.rgba(1, 1, 1, 0.75)
+                        visible:            _activeVehicle && !_vehicleSyncing && _activeVehicle.newStableFirmwareVersion !== "" && !_activeVehicle.newStableFirmwareVersionAcknowledged
+
+                        QGCColoredImage {
+                            anchors.fill:   parent
+                            source:         "/res/UpdateAvailable.svg"
+                            color:          qgcPal.colorBlue
+                        }
                     }
 
-                    if (_activeVehicle.underway) {
-                        return mainStatusLabel._flyingText
-                    } else if (_activeVehicle.landing) {
-                        return mainStatusLabel._landingText
-                    } else {
-                        return mainStatusLabel._armedText
+                    StatusPill {
+                        objectName:         "mainStatusRebootBadge"
+                        text:               qsTr("Reboot")
+                        color:              qgcPal.colorOrange
+                        visible:            _rebootRequired && !_vehicleSyncing
+                    }
+
+                    // Other errors or warnings take the severity pill over, so the incomplete checklist gets its own pill beside it
+                    StatusPill {
+                        id:                 checklistBadge
+                        objectName:         "mainStatusChecklistBadge"
+                        text:               qsTr("Pre-Flight")
+                        color:              qgcPal.warningIndicator
+                        visible:            !_vehicleSyncing && _anyChecklistWarning && !severityBadge.namesChecklist
+                    }
+
+                    // Worst state across the dropdown tabs: messages, health and arming checks, and the pre-flight checklist
+                    SeverityPill {
+                        id:                 severityBadge
+                        objectName:         "mainStatusSeverityBadge"
+                        errorCount:         _activeVehicle ? _activeVehicle.unreadCriticalMessageCount + _healthErrorCount : 0
+                        warningCount:       _activeVehicle ? _activeVehicle.unreadWarningMessageCount + _healthWarningCount +
+                                                             (_checklistWarning ? 1 : 0) : (_preVehicleWarning ? 1 : 0)
+                        unreadCount:        _activeVehicle ? _activeVehicle.unreadMessageCount : 0
+                        warningLabel:       namesChecklist ? qsTr("Pre-Flight") : qsTr("Warning")
+                        visible:            !_vehicleSyncing && text.length > 0
+
+                        readonly property bool namesChecklist: _anyChecklistWarning && severity === "warning" && warningCount === 1
+                    }
+
+                    // Takes the place of every other badge until initial connect completes
+                    StatusPill {
+                        id:                 vehicleSyncBadge
+                        objectName:         "mainStatusVehicleSyncBadge"
+                        text:               qsTr("Vehicle Sync")
+                        color:              qgcPal.warningIndicator
+                        visible:            _vehicleSyncing
                     }
                 }
-
-                if (readinessStatus === VehicleReadiness.Status.Ready) {
-                    _mainStatusBGColor = healthWarnings ? "yellow" : "green"
-                    return mainStatusLabel._readyToFlyText
-                }
-                _mainStatusBGColor = (readinessStatus === VehicleReadiness.Status.NotReady) ? "red" : "yellow"
-                return mainStatusLabel._notReadyToFlyText
-            } else {
-                _mainStatusBGColor = qgcPal.brandPrimary
-                return mainStatusLabel._disconnectedText
-            }
-        }
-
-        Row {
-            id:                 badgeRow
-            anchors.top:        parent.top
-            anchors.topMargin:  2
-            anchors.right:      parent.right
-            spacing:            ScreenTools.defaultFontPixelWidth * 0.25
-
-            Rectangle {
-                id:                 firmwareUpdateBadge
-                objectName:         "mainStatusFirmwareUpdateBadge"
-                width:              height
-                height:             severityBadge.height
-                radius:             width / 2
-                color:              Qt.rgba(1, 1, 1, 0.75)
-                visible:            _activeVehicle && !_vehicleSyncing && _activeVehicle.newStableFirmwareVersion !== "" && !_activeVehicle.newStableFirmwareVersionAcknowledged
-
-                QGCColoredImage {
-                    anchors.fill:   parent
-                    source:         "/res/UpdateAvailable.svg"
-                    color:          qgcPal.colorBlue
-                }
             }
 
-            StatusPill {
-                objectName:         "mainStatusRebootBadge"
-                text:               qsTr("Reboot")
-                color:              qgcPal.colorOrange
-                visible:            _rebootRequired && !_vehicleSyncing
-            }
-
-            // Other errors or warnings take the severity pill over, so the incomplete checklist gets its own pill beside it
-            StatusPill {
-                id:                 checklistBadge
-                objectName:         "mainStatusChecklistBadge"
-                text:               qsTr("Pre-Flight")
-                color:              qgcPal.warningIndicator
-                visible:            !_vehicleSyncing && _anyChecklistWarning && !severityBadge.namesChecklist
-            }
-
-            // Worst state across the dropdown tabs: messages, health and arming checks, and the pre-flight checklist
-            SeverityPill {
-                id:                 severityBadge
-                objectName:         "mainStatusSeverityBadge"
-                errorCount:         _activeVehicle ? _activeVehicle.unreadCriticalMessageCount + _healthErrorCount : 0
-                warningCount:       _activeVehicle ? _activeVehicle.unreadWarningMessageCount + _healthWarningCount +
-                                                     (_checklistWarning ? 1 : 0) : (_preVehicleWarning ? 1 : 0)
-                unreadCount:        _activeVehicle ? _activeVehicle.unreadMessageCount : 0
-                warningLabel:       namesChecklist ? qsTr("Pre-Flight") : qsTr("Warning")
-                visible:            !_vehicleSyncing && text.length > 0
-
-                readonly property bool namesChecklist: _anyChecklistWarning && severity === "warning" && warningCount === 1
-            }
-
-            // Takes the place of every other badge until initial connect completes
-            StatusPill {
-                id:                 vehicleSyncBadge
-                objectName:         "mainStatusVehicleSyncBadge"
-                text:               qsTr("Vehicle Sync")
-                color:              qgcPal.warningIndicator
-                visible:            _vehicleSyncing
-            }
         }
 
         QGCMouseArea {

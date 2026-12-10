@@ -309,6 +309,7 @@ Item {
 
     PlanViewToolBar {
         id: planToolBar
+        z: 1 // Floats over the map
         planMasterController: _planMasterController
         statusHint: {
             if (_editingLayer === _layerPlan) {
@@ -325,7 +326,7 @@ Item {
         id: mainPlanViewArea
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: planToolBar.bottom
+        anchors.top: parent.top
         anchors.bottom: parent.bottom
 
         PlanViewGeoMap {
@@ -344,7 +345,7 @@ Item {
             showControls: true
             showScale: true
             controlsLeftMargin: _root._leftToolWidth + _root._toolsMargin
-            controlsTopMargin: _root._toolsMargin
+            controlsTopMargin: planToolBar.height + _root._toolsMargin
 
             onMapClicked: (mouse) => {
                 if (!geoMap.tracingMissionItemArea) {
@@ -362,6 +363,7 @@ Item {
         ToolStrip {
             id: toolStrip
             anchors.margins: _toolsMargin
+            anchors.topMargin: planToolBar.height + _toolsMargin
             anchors.left: parent.left
             anchors.top: parent.top
             z: QGroundControl.zOrderWidgets
@@ -470,6 +472,7 @@ Item {
         PlanViewRightPanel {
             id: rightPanel
             anchors.top: parent.top
+            anchors.topMargin: planToolBar.height
             anchors.bottom: parent.bottom
             anchors.right: parent.right
             width: _rightPanelWidth

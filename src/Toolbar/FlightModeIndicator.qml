@@ -13,7 +13,6 @@ Item {
     property bool   showIndicator:          true
     property bool   waitForParameters:      false
 
-    property real fontPointSize:    ScreenTools.largeFontPointSize
     property var  activeVehicle:    QGroundControl.multiVehicleManager.activeVehicle
     property bool allowEditMode:    true
     property bool editMode:         false
@@ -24,27 +23,15 @@ Item {
 
     QGCPalette { id: qgcPal }
 
-    RowLayout {
+    ToolbarReadout {
         id:                     mainLayout
         anchors.verticalCenter: parent.verticalCenter
-        spacing:                ScreenTools.defaultFontPixelWidth / 2
+        label:                  qsTr("Flight mode")
 
-        QGCColoredImage {
-            id:                     flightModeIcon
-            Layout.preferredWidth:  ScreenTools.defaultFontPixelWidth * 3
-            Layout.preferredHeight: ScreenTools.defaultFontPixelHeight
-            fillMode:               Image.PreserveAspectFit
-            mipmap:                 true
-            color:                  qgcPal.textPrimary
-            source:                 "/qmlimages/FlightModesComponentIcon.png"
-        }
-
-        QGCLabel {
-            id:                 flightModeLabel
-            text:               activeVehicle ? activeVehicle.flightMode : qsTr("N/A", "No data to display")
-            color:              qgcPal.textPrimary
-            font.pointSize:     fontPointSize
-
+        ToolbarValueLabel {
+            id:     flightModeLabel
+            text:   activeVehicle ? activeVehicle.flightMode : qsTr("N/A", "No data to display")
+            color:  qgcPal.accent
         }
 
         QGCLabel {

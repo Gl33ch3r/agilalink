@@ -70,7 +70,12 @@ QString ScreenToolsController::normalFontFamily()
         return QStringLiteral("NanumGothic");
     }
 
-    return QStringLiteral("Open Sans");
+    return QStringLiteral("Barlow");
+}
+
+QString ScreenToolsController::condensedFontFamily()
+{
+    return QStringLiteral("Barlow Condensed");
 }
 
 double ScreenToolsController::defaultFontDescent(int pointSize)

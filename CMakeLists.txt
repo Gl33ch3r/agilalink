@@ -370,21 +370,17 @@ set_source_files_properties(
         QT_RESOURCE_ALIAS "SplashScreen"
 )
 
+# Barlow (SIL Open Font License, resources/fonts/Barlow-OFL.txt): UI text and condensed telemetry readouts
 set(QGC_FONT_RESOURCES
-    "${CMAKE_SOURCE_DIR}/resources/fonts/OpenSans-Regular.ttf"
-    "${CMAKE_SOURCE_DIR}/resources/fonts/OpenSans-Semibold.ttf"
+    "${CMAKE_SOURCE_DIR}/resources/fonts/Barlow-Regular.ttf"
+    "${CMAKE_SOURCE_DIR}/resources/fonts/Barlow-Medium.ttf"
+    "${CMAKE_SOURCE_DIR}/resources/fonts/Barlow-SemiBold.ttf"
+    "${CMAKE_SOURCE_DIR}/resources/fonts/Barlow-Bold.ttf"
+    "${CMAKE_SOURCE_DIR}/resources/fonts/BarlowCondensed-Medium.ttf"
+    "${CMAKE_SOURCE_DIR}/resources/fonts/BarlowCondensed-SemiBold.ttf"
+    "${CMAKE_SOURCE_DIR}/resources/fonts/BarlowCondensed-Bold.ttf"
     "${CMAKE_SOURCE_DIR}/resources/fonts/NanumGothic-Regular.ttf"
     "${CMAKE_SOURCE_DIR}/resources/fonts/NanumGothic-Bold.ttf"
-)
-set_source_files_properties(
-    "${CMAKE_SOURCE_DIR}/resources/fonts/OpenSans-Regular.ttf"
-    PROPERTIES
-        QT_RESOURCE_ALIAS "opensans"
-)
-set_source_files_properties(
-    "${CMAKE_SOURCE_DIR}/resources/fonts/OpenSans-Semibold.ttf"
-    PROPERTIES
-        QT_RESOURCE_ALIAS "opensans-demibold"
 )
 set_source_files_properties(
     "${CMAKE_SOURCE_DIR}/resources/fonts/NanumGothic-Regular.ttf"

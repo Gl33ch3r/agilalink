@@ -167,6 +167,7 @@ qt_add_qml_module(
         QGCMovableItem.qml
         QGCOptionsComboBox.qml
         QGCPageIndicator.qml
+        QGCPanel.qml
         QGCPopupDialog.qml
         QGCPopupDialogFactory.qml
         QGCRadioButton.qml

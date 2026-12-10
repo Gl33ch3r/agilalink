@@ -63,70 +63,64 @@ Item {
 
     QGCPalette { id: qgcPal }
 
-    Row {
-        id:             gpsIndicatorRow
-        anchors.top:    parent.top
-        anchors.bottom: parent.bottom
-        spacing:        ScreenTools.defaultFontPixelWidth / 2
+    ToolbarReadout {
+        id:                     gpsIndicatorRow
+        anchors.verticalCenter: parent.verticalCenter
+        label:                  qsTr("GPS")
 
-        Row {
-            anchors.top:    parent.top
-            anchors.bottom: parent.bottom
-            spacing:        -ScreenTools.defaultFontPixelWidth / 2
-
-            QGCLabel {
-                id:                     gpsLabel
-                objectName:             "gpsCorrectionsLabel"
-                rotation:               90
-                text:                   control._showRtk ? qsTr("RTK") : qsTr("GNSS")
-                color:                  control._receiverWarning || control._correctionState === GPSCorrectionManager.Waiting
-                                        ? qgcPal.colorOrange : qgcPal.textPrimary
-                anchors.verticalCenter: parent.verticalCenter
-                visible:                control._receiverConnected || control._showRtk
-            }
-
-            QGCColoredImage {
-                id:                 gpsIcon
-                width:              height
-                anchors.top:        parent.top
-                anchors.bottom:     parent.bottom
-                source:             "/qmlimages/GPS.svg"
-                fillMode:           Image.PreserveAspectFit
-                sourceSize.height:  height
-                opacity:            (control._vehicleGps ? control._gps.count.value > 0
-                                                         : control._receiverConnected && control._receiverSatellites > 0) ? 1 : 0.5
-                color:              qgcPal.textPrimary
-            }
+        FixStatusDot {
+            Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 0.55
+            Layout.preferredHeight: Layout.preferredWidth
+            statusColor:            (control._vehicleGps ? control._gps.count.value > 0
+                                                         : control._receiverConnected && control._receiverSatellites > 0)
+                                    ? qgcPal.colorGreen : qgcPal.colorGrey
         }
 
         // Satellites and HDOP from the vehicle; satellites used and fix from the receiver without vehicle GPS.
+        ToolbarValueLabel {
+            objectName: "gpsSatelliteCount"
+            visible:    gpsValues.visible
+            text:       control._vehicleGps ? control._gps.count.valueString
+                        : control._receiverSatellites >= 0 ? String(control._receiverSatellites) : "–"
+        }
+
         Column {
-            id:                     gpsValuesColumn
-            anchors.verticalCenter: parent.verticalCenter
-            visible:                control._vehicleGps ? !isNaN(control._gps.hdop.value) : control._receiverConnected
-            spacing:                0
+            id:                 gpsValues
+            Layout.alignment:   Qt.AlignVCenter
+            visible:            control._vehicleGps ? !isNaN(control._gps.hdop.value) : control._receiverConnected
+            spacing:            0
 
             QGCLabel {
-                objectName:                 "gpsSatelliteCount"
-                anchors.horizontalCenter:   gpsDetail.horizontalCenter
-                color:                      qgcPal.textPrimary
-                text:                       control._vehicleGps ? control._gps.count.valueString
-                                            : control._receiverSatellites >= 0 ? String(control._receiverSatellites) : "–"
+                text:           qsTr("sats")
+                font.pointSize: ScreenTools.smallFontPointSize
+                color:          qgcPal.textSecondary
             }
 
             QGCLabel {
-                id:         gpsDetail
-                objectName: "gpsDetail"
-                color:      qgcPal.textPrimary
-                text:       control._vehicleGps ? control._gps.hdop.valueString : control._receiverDetail
+                id:             gpsDetail
+                objectName:     "gpsDetail"
+                font.pointSize: ScreenTools.smallFontPointSize
+                color:          qgcPal.textSecondary
+                text:           control._vehicleGps ? control._gps.hdop.valueString : control._receiverDetail
             }
         }
 
+        QGCLabel {
+            id:                 gpsLabel
+            objectName:         "gpsCorrectionsLabel"
+            Layout.alignment:   Qt.AlignVCenter
+            text:               control._showRtk ? qsTr("RTK") : qsTr("GNSS")
+            font.pointSize:     ScreenTools.smallFontPointSize
+            font.weight:        Font.DemiBold
+            color:              control._receiverWarning || control._correctionState === GPSCorrectionManager.Waiting
+                                ? qgcPal.colorOrange : qgcPal.textPrimary
+            visible:            control._receiverConnected || control._showRtk
+        }
+
         Item {
-            width:          height
-            anchors.top:    parent.top
-            anchors.bottom: parent.bottom
-            visible:        control._authenticationState > 0 || control._interferenceState > 0
+            Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 1.3
+            Layout.preferredHeight: Layout.preferredWidth
+            visible:                control._authenticationState > 0 || control._interferenceState > 0
 
             QGCColoredImage {
                 width:              parent.height * 0.95

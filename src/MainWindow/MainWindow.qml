@@ -131,6 +131,9 @@ ApplicationWindow {
         return allowed
     }
 
+    /// Which main view is showing: "fly", "plan", "setup", "analyze", "settings", or "" for other tools
+    readonly property string activeView: toolDrawer.visible ? toolDrawer.toolKind : (planView.visible ? "plan" : "fly")
+
     function showPlanView() {
         flyView.visible = false
         planView.visible = true
@@ -143,7 +146,8 @@ ApplicationWindow {
         toolDrawer.visible = false
     }
 
-    function showTool(toolTitle, toolSource, toolIcon) {
+    function showTool(toolTitle, toolSource, toolIcon, toolKind = "") {
+        toolDrawer.toolKind     = toolKind
         toolDrawer.backIcon     = flyView.visible ? "/qmlimages/PaperPlane.svg" : "/qmlimages/Plan.svg"
         toolDrawer.toolTitle    = toolTitle
         toolDrawer.toolSource   = toolSource
@@ -152,11 +156,11 @@ ApplicationWindow {
     }
 
     function showAnalyzeTool() {
-        showTool(qsTr("Analyze Tools"), "qrc:/qml/QGroundControl/AnalyzeView/AnalyzeView.qml", "/qmlimages/Analyze.svg")
+        showTool(qsTr("Analyze tools"), "qrc:/qml/QGroundControl/AnalyzeView/AnalyzeView.qml", "/qmlimages/Analyze.svg", "analyze")
     }
 
     function showVehicleConfig() {
-        showTool(qsTr("Vehicle Configuration"), "qrc:/qml/QGroundControl/VehicleSetup/VehicleConfigView.qml", "/qmlimages/Gears.svg")
+        showTool(qsTr("Vehicle setup"), "qrc:/qml/QGroundControl/VehicleSetup/VehicleConfigView.qml", "/qmlimages/Gears.svg", "setup")
     }
 
     function showVehicleConfigParametersPage() {
@@ -173,7 +177,7 @@ ApplicationWindow {
     }
 
     function showSettingsTool(settingsPage = "") {
-        showTool(qsTr("Application Settings"), "qrc:/qml/QGroundControl/Controls/AppSettings.qml", "/res/QGCLogoWhite")
+        showTool(qsTr("Application settings"), "qrc:/qml/QGroundControl/Controls/AppSettings.qml", "/res/QGCLogoWhite", "settings")
         if (settingsPage !== "") {
             toolDrawerLoader.item.showSettingsPage(settingsPage)
         }
@@ -433,6 +437,7 @@ ApplicationWindow {
 
         property var backIcon
         property string toolTitle
+        property string toolKind
         property alias toolSource:  toolDrawerLoader.source
         property var toolIcon
 
@@ -447,36 +452,60 @@ ApplicationWindow {
             anchors.fill: parent
         }
 
-        Rectangle {
+        // Same floating rail as the Fly view: logo menu, page title and the view switcher
+        Item {
             id:             toolDrawerToolbar
             anchors.left:   parent.left
             anchors.right:  parent.right
             anchors.top:    parent.top
-            height:         ScreenTools.toolbarHeight
-            color:          qgcPal.toolbarBackground
+            height:         ScreenTools.toolbarHeight + _railMargin
+
+            readonly property real _railMargin: ScreenTools.defaultFontPixelHeight * 0.75
+
+            QGCPanel {
+                id:                     toolDrawerRail
+                anchors.fill:           parent
+                anchors.leftMargin:     toolDrawerToolbar._railMargin
+                anchors.rightMargin:    toolDrawerToolbar._railMargin
+                anchors.topMargin:      toolDrawerToolbar._railMargin
+                showShadow:             false
+            }
 
             RowLayout {
-                id:                 toolDrawerToolbarLayout
-                anchors.leftMargin: ScreenTools.defaultFontPixelWidth
-                anchors.left:       parent.left
-                anchors.top:        parent.top
-                anchors.bottom:     parent.bottom
-                spacing:            ScreenTools.defaultFontPixelWidth
+                id:                     toolDrawerToolbarLayout
+                anchors.fill:           toolDrawerRail
+                anchors.leftMargin:     ScreenTools.defaultFontPixelWidth
+                anchors.rightMargin:    ScreenTools.defaultFontPixelWidth
+                spacing:                ScreenTools.defaultFontPixelWidth * 1.5
 
-                QGCToolBarButton {
-                    id: qgcButton
-                    objectName: "toolbar_qgcLogo"
-                    height: parent.height
-                    icon.source: "/res/QGCLogoFull.svg"
-                    logo: true
-                    onClicked: mainWindow.showToolSelectDialog()
+                Rectangle {
+                    Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 2.4
+                    Layout.preferredHeight: Layout.preferredWidth
+                    radius:                 ScreenTools.defaultFontPixelHeight * 0.5
+                    color:                  qgcPal.brandPrimary
+
+                    QGCToolBarButton {
+                        id:                 qgcButton
+                        objectName:         "toolbar_qgcLogo"
+                        anchors.centerIn:   parent
+                        height:             parent.height
+                        leftPadding:        0
+                        rightPadding:       0
+                        icon.source:        "/res/QGCLogoFull.svg"
+                        logo:               true
+                        onClicked:          mainWindow.showToolSelectDialog()
+                    }
                 }
 
                 QGCLabel {
-                    id:             toolbarDrawerText
-                    text:           toolDrawer.toolTitle
-                    font.pointSize: ScreenTools.largeFontPointSize
+                    id:                 toolbarDrawerText
+                    Layout.fillWidth:   true
+                    text:               toolDrawer.toolTitle
+                    font.pointSize:     ScreenTools.mediumFontPointSize
+                    font.weight:        Font.Bold
                 }
+
+                ViewSwitcher { }
             }
         }
 

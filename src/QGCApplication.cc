@@ -267,12 +267,16 @@ void QGCApplication::init()
 
     // Although this should really be in _initForNormalAppBoot putting it here allowws us to create unit tests which pop
     // up more easily
-    if (QFontDatabase::addApplicationFont(":/fonts/opensans") < 0) {
-        qCWarning(QGCApplicationLog) << "Could not load /fonts/opensans font";
-    }
-
-    if (QFontDatabase::addApplicationFont(":/fonts/opensans-demibold") < 0) {
-        qCWarning(QGCApplicationLog) << "Could not load /fonts/opensans-demibold font";
+    static constexpr const char* uiFonts[] = {
+        ":/fonts/Barlow-Regular.ttf",         ":/fonts/Barlow-Medium.ttf",
+        ":/fonts/Barlow-SemiBold.ttf",        ":/fonts/Barlow-Bold.ttf",
+        ":/fonts/BarlowCondensed-Medium.ttf", ":/fonts/BarlowCondensed-SemiBold.ttf",
+        ":/fonts/BarlowCondensed-Bold.ttf",
+    };
+    for (const char* font : uiFonts) {
+        if (QFontDatabase::addApplicationFont(QString::fromLatin1(font)) < 0) {
+            qCWarning(QGCApplicationLog) << "Could not load font" << font;
+        }
     }
 
     if (_simpleBootTest) {

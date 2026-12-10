@@ -204,9 +204,9 @@ Item {
     Component {
         id: batteryVisual
 
-        Row {
+        Item {
+            implicitWidth:      batteryReadout.implicitWidth
             Layout.fillHeight:  true
-            spacing:            ScreenTools.defaultFontPixelWidth / 4
 
             function getBatteryColor() {
                 switch (battery.chargeState.rawValue) {
@@ -311,37 +311,30 @@ Item {
                 }
             }
 
-            QGCColoredImage {
-                anchors.top:        parent.top
-                anchors.bottom:     parent.bottom
-                width:              height
-                sourceSize.width:   width
-                source:             getBatterySvgSource()
-                fillMode:           Image.PreserveAspectFit
-                color:              getBatteryColor()
-            }
+            ToolbarReadout {
+                id:                     batteryReadout
+                anchors.verticalCenter: parent.verticalCenter
+                label:                  _activeVehicle && _activeVehicle.batteries.count > 1 ?
+                                            qsTr("Battery %1").arg(battery.id.rawValue) : qsTr("Battery")
 
-           ColumnLayout {
-                id:                     batteryInfoColumn
-                anchors.top:            parent.top
-                anchors.bottom:         parent.bottom
-                spacing:                0
-
-                QGCLabel {
-                    Layout.alignment:       Qt.AlignHCenter
-                    verticalAlignment:      Text.AlignVCenter
-                    color:                  qgcPal.textPrimary
-                    text:                   getBatteryPercentageText()
-                    font.pointSize:         _showBoth ? ScreenTools.defaultFontPointSize : ScreenTools.mediumFontPointSize
-                    visible:                _showBoth || _showPercentage
+                ToolbarValueLabel {
+                    text:       getBatteryPercentageText()
+                    visible:    _showBoth || _showPercentage
                 }
 
-                QGCLabel {
-                    Layout.alignment:       Qt.AlignHCenter
-                    font.pointSize:         _showBoth ? ScreenTools.defaultFontPointSize : ScreenTools.mediumFontPointSize
-                    color:                  qgcPal.textPrimary
-                    text:                   getBatteryVoltageText()
-                    visible:                _showBoth || _showVoltage
+                ToolbarValueLabel {
+                    text:       getBatteryVoltageText()
+                    color:      _showBoth ? qgcPal.textSecondary : qgcPal.textPrimary
+                    visible:    _showBoth || _showVoltage
+                }
+
+                QGCColoredImage {
+                    Layout.preferredHeight: ScreenTools.defaultFontPixelHeight * 1.2
+                    Layout.preferredWidth:  Layout.preferredHeight
+                    sourceSize.height:      Layout.preferredHeight
+                    source:                 getBatterySvgSource()
+                    fillMode:               Image.PreserveAspectFit
+                    color:                  getBatteryColor()
                 }
             }
         }
