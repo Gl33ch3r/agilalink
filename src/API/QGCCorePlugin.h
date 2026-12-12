@@ -154,18 +154,19 @@ public:
     /// Returns the url to download the stable version check file. Return QString() to indicate no version check should be performed.
     /// Default QGC mainline implemenentation returns QGC Stable file location. Default QGC custom build code returns QString().
     /// Custom builds can override to turn on and provide their own location.
-    /// The contents of this file should be a single line in the form:
+    /// The contents should be either a single line in the form:
     ///     v3.4.4
-    /// This indicates the latest stable version number.
+    /// or a GitHub "latest release" API response, whose tag_name is the version.
+    /// AgilaLink checks its GitHub releases; drafts and pre-releases are not offered.
 #ifdef QGC_CUSTOM_BUILD
     virtual QString stableVersionCheckFileUrl() const { return QString(); }
 #else
-    virtual QString stableVersionCheckFileUrl() const { return QStringLiteral("https://s3-us-west-2.amazonaws.com/qgroundcontrol/latest/QGC.version.txt"); }
+    virtual QString stableVersionCheckFileUrl() const { return QStringLiteral("https://api.github.com/repos/Gl33ch3r/agilalink/releases/latest"); }
 #endif
 
     /// Returns the full URL (including scheme) opened by the Update button and the new version dialog link.
     /// Custom builds must override to provide their own location.
-    virtual QString stableDownloadUrl() const { return QStringLiteral("https://qgroundcontrol.com"); }
+    virtual QString stableDownloadUrl() const { return QStringLiteral("https://github.com/Gl33ch3r/agilalink/releases/latest"); }
 
     /// Returns the complex mission items to display in the Plan UI.
     /// Each entry in the list is a QVariantMap with keys:

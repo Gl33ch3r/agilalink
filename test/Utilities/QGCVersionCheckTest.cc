@@ -23,6 +23,10 @@ void QGCVersionCheckTest::_newerVersionDetected_data()
     QTest::newRow("leading garbage") << "v5.1.2" << "xv5.1.3" << false;
     QTest::newRow("leading whitespace") << "v5.1.2" << " v5.1.3" << true;
     QTest::newRow("empty latest") << "v5.1.2" << "" << false;
+    QTest::newRow("release after dev build") << "v5.2.0-dev-393-g72fc220cb" << "v5.2.0" << true;
+    QTest::newRow("release after rc") << "v5.2.0-rc.1" << "v5.2.0" << true;
+    QTest::newRow("release before later commits") << "v5.2.0-45-gabcdef" << "v5.2.0" << false;
+    QTest::newRow("same pre-release") << "v5.2.0-alpha.1" << "v5.2.0-alpha.1" << false;
 }
 
 void QGCVersionCheckTest::_newerVersionDetected()
@@ -55,6 +59,28 @@ void QGCVersionCheckTest::_notifyOncePerVersion()
     QFETCH(bool, expected);
 
     QCOMPARE(QGCVersionCheck::shouldNotify(latest, lastNotified), expected);
+}
+
+void QGCVersionCheckTest::_versionFromFile_data()
+{
+    QTest::addColumn<QByteArray>("content");
+    QTest::addColumn<QString>("expected");
+
+    QTest::newRow("text file") << QByteArray("v5.2.0\nignored\n") << QStringLiteral("v5.2.0");
+    QTest::newRow("text without newline") << QByteArray(" v5.2.1 ") << QStringLiteral("v5.2.1");
+    QTest::newRow("github release")
+        << QByteArray(R"({"tag_name": "v5.3.0", "html_url": "https://github.com/o/r/releases/tag/v5.3.0", "prerelease": false})")
+        << QStringLiteral("v5.3.0");
+    QTest::newRow("github error") << QByteArray(R"({"message": "Not Found"})") << QString();
+    QTest::newRow("empty") << QByteArray() << QString();
+}
+
+void QGCVersionCheckTest::_versionFromFile()
+{
+    QFETCH(QByteArray, content);
+    QFETCH(QString, expected);
+
+    QCOMPARE(QGCVersionCheck::versionFromFile(content), expected);
 }
 
 UT_REGISTER_TEST(QGCVersionCheckTest, TestLabel::Unit, TestLabel::Utilities)

@@ -5,8 +5,9 @@
 #include <QtCore/QApplicationStatic>
 #include <QtCore/QCoreApplication>
 #include <QtCore/QFile>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
 #include <QtCore/QRegularExpression>
-#include <QtCore/QTextStream>
 #include <QtCore/QVersionNumber>
 
 #include "AppSettings.h"
@@ -34,6 +35,14 @@ std::optional<QVersionNumber> _parseVersion(const QString& versionString)
     return QVersionNumber(match.captured(1).toInt(), match.captured(2).toInt(), match.captured(3).toInt());
 }
 
+/// A development or test build made before its version was released, such as v5.2.0-dev-12-gabc or v5.2.0-rc.1
+bool _isPrerelease(const QString& versionString)
+{
+    static const QRegularExpression regExp(QStringLiteral("^v\\d+\\.\\d+\\.\\d+-(dev|alpha|beta|rc)"),
+                                           QRegularExpression::CaseInsensitiveOption);
+    return regExp.match(versionString.trimmed()).hasMatch();
+}
+
 }  // namespace
 
 QGCVersionCheck::QGCVersionCheck(QObject* parent)
@@ -49,7 +58,24 @@ bool QGCVersionCheck::isNewerVersion(const QString& currentVersion, const QStrin
 {
     const std::optional<QVersionNumber> current = _parseVersion(currentVersion);
     const std::optional<QVersionNumber> latest = _parseVersion(latestVersion);
-    return current && latest && (*latest > *current);
+    if (!current || !latest) {
+        return false;
+    }
+    if (*latest == *current) {
+        // The release itself is newer than a build made on the way to it
+        return _isPrerelease(currentVersion) && !_isPrerelease(latestVersion);
+    }
+    return *latest > *current;
+}
+
+QString QGCVersionCheck::versionFromFile(const QByteArray& content)
+{
+    const QJsonDocument json = QJsonDocument::fromJson(content);
+    if (json.isObject()) {
+        return json.object().value(QStringLiteral("tag_name")).toString().trimmed();
+    }
+    const qsizetype lineEnd = content.indexOf('\n');
+    return QString::fromUtf8(lineEnd < 0 ? content : content.left(lineEnd)).trimmed();
 }
 
 bool QGCVersionCheck::shouldNotify(const QString& latestVersion, const QString& lastNotifiedVersion)
@@ -100,9 +126,8 @@ void QGCVersionCheck::_downloadComplete(bool success, const QString& localFile, 
         return;
     }
 
-    QTextStream textStream(&versionFile);
-    const QString version = textStream.readLine();
-    qCDebug(QGCVersionCheckLog) << version;
+    const QString version = versionFromFile(versionFile.readAll());
+    qCDebug(QGCVersionCheckLog) << "Latest release:" << version;
 
     if (!isNewerVersion(QCoreApplication::applicationVersion(), version)) {
         return;

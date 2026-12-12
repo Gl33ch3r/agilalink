@@ -2,6 +2,7 @@
 
 #include <QtCore/QEvent>
 #include <QtCore/QFile>
+#include <QtCore/QFileInfo>
 #include <QtCore/QMetaMethod>
 #include <QtCore/QMetaObject>
 #include <QtCore/private/qthread_p.h>
@@ -68,6 +69,55 @@ bool isTestRunDirectory(const QDir& dir)
     return dir.absolutePath().split(QLatin1Char('/')).contains(QCoreApplication::applicationName());
 }
 
+/// Carries the settings, cache and default save folder of an earlier application name over to the current one,
+/// once: only when the current name has no settings yet. The old settings file is left as it was.
+void migrateFromApplicationName(const QString& legacyName)
+{
+    const QString currentName = QCoreApplication::applicationName();
+    const QString settingsFile = QSettings().fileName();
+    const QString legacySettingsFile = QFileInfo(settingsFile).dir().filePath(legacyName + QStringLiteral(".ini"));
+    if (QFile::exists(settingsFile) || !QFile::exists(legacySettingsFile)) {
+        return;
+    }
+    if (!QFile::copy(legacySettingsFile, settingsFile)) {
+        qCWarning(QGCApplicationLog) << "Failed to copy settings from" << legacySettingsFile;
+        return;
+    }
+    qCDebug(QGCApplicationLog) << "Settings carried over from" << legacySettingsFile;
+
+    // A folder named after the application moves with it, unless the new one already exists
+    const auto moveFolder = [&](const QString& currentPath) {
+        QStringList parts = currentPath.split(QLatin1Char('/'));
+        const qsizetype index = parts.lastIndexOf(currentName);
+        if (index < 0) {
+            return false;
+        }
+        parts = parts.mid(0, index + 1);
+        const QString target = parts.join(QLatin1Char('/'));
+        parts.last() = legacyName;
+        const QString source = parts.join(QLatin1Char('/'));
+        if (!QFileInfo::exists(source) || QFileInfo::exists(target)) {
+            return false;
+        }
+        const bool moved = QDir().rename(source, target);
+        qCDebug(QGCApplicationLog) << "Move" << source << "to" << target << (moved ? "done" : "failed");
+        return moved;
+    };
+    (void) moveFolder(QStandardPaths::writableLocation(QStandardPaths::CacheLocation));
+    (void) moveFolder(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+
+    // The default save folder is stored as a path, so it follows only when it is the old default
+    const QString documents = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    const QString legacySavePath = QDir(documents).filePath(legacyName);
+    const QString savePath = QDir(documents).filePath(currentName);
+    QSettings settings;
+    const QString savePathKey = QStringLiteral("savePath");
+    if (QDir::fromNativeSeparators(settings.value(savePathKey).toString()) == legacySavePath &&
+        moveFolder(savePath)) {
+        settings.setValue(savePathKey, savePath);
+    }
+}
+
 }  // namespace
 
 QGCApplication::QGCApplication(int& argc, char* argv[], const QGCCommandLineParser::CommandLineParseResult& cli)
@@ -110,13 +160,7 @@ QGCApplication::QGCApplication(int& argc, char* argv[], const QGCCommandLinePars
                 QStringLiteral("%1_unittest_%2").arg(QGC_APP_NAME).arg(QCoreApplication::applicationPid());
         }
     } else {
-#ifdef QGC_DAILY_BUILD
-        // This gives daily builds their own separate settings space. Allowing you to use daily and stable builds
-        // side by side without daily screwing up your stable settings.
-        applicationName = QStringLiteral("%1 Daily").arg(QGC_APP_NAME);
-#else
-        applicationName = QGC_APP_NAME;
-#endif
+        applicationName = QStringLiteral("%1 GCS").arg(QGC_APP_NAME);
     }
     setApplicationName(applicationName);
     setDesktopFileName(QGC_PACKAGE_NAME);
@@ -126,6 +170,10 @@ QGCApplication::QGCApplication(int& argc, char* argv[], const QGCCommandLinePars
 
     // Set settings format
     QSettings::setDefaultFormat(QSettings::IniFormat);
+    if (!_runningUnitTests && !_simpleBootTest) {
+        // Builds before the rename were called "<name> Daily"
+        migrateFromApplicationName(QStringLiteral("%1 Daily").arg(QGC_APP_NAME));
+    }
     QSettings settings;
     qCDebug(QGCApplicationLog) << "Settings location" << settings.fileName()
                                << "Is writable?:" << settings.isWritable();

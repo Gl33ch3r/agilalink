@@ -26,6 +26,9 @@ public:
     /// @return true if latestVersion parses and is newer than currentVersion
     [[nodiscard]] static bool isNewerVersion(const QString& currentVersion, const QString& latestVersion);
 
+    /// The version in a downloaded version file: a GitHub release's tag_name, else the first line
+    [[nodiscard]] static QString versionFromFile(const QByteArray& content);
+
     /// @return true if the user has not yet been told about latestVersion (or anything newer)
     [[nodiscard]] static bool shouldNotify(const QString& latestVersion, const QString& lastNotifiedVersion);
 
