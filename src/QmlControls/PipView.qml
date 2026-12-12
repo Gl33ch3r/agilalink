@@ -25,8 +25,8 @@ Item {
     property alias  _windowContentItem: window.contentItem
     property alias  _pipContentItem:    pipContent
     property bool   _isExpanded:        true
-    // A fifth of the view, but large enough to read on a narrow map tile
-    property real   _pipSize:           Math.max(parent.width * 0.2, ScreenTools.defaultFontPixelHeight * 13)
+    // A third of the view, but large enough to read on a narrow map tile
+    property real   _pipSize:           Math.max(parent.width * 0.32, ScreenTools.defaultFontPixelHeight * 18)
     property real   _maxSize:           0.75                // Percentage of parent control size
     property real   _minSize:           0.10
     property bool   _componentComplete: false
