@@ -110,6 +110,25 @@ void SurfacePatchModel::setDebugHills(bool debugHills)
     _rebuildSurfaceModel();
 }
 
+void SurfacePatchModel::setElevationProvider(const QString& elevationProvider)
+{
+    if (elevationProvider == _elevationProvider) {
+        return;
+    }
+    qCDebug(GeoMapSurfacePatchModelLog) << "elevationProvider" << _elevationProvider << "->" << elevationProvider;
+    // Empty and QGC's own type name the same source (QGCTerrainElevationProvider::kProviderKey, not reachable from
+    // this module): naming it differently reshapes nothing
+    const auto sourceOf = [](const QString& type) { return type.isEmpty() ? QStringLiteral("QGC Terrain") : type; };
+    const bool sameSource = sourceOf(elevationProvider) == sourceOf(_elevationProvider);
+    _elevationProvider = elevationProvider;
+    emit elevationProviderChanged();
+
+    // Another source reshapes the terrain
+    if (!sameSource && _terrain && !_debugHills) {
+        _rebuildSurfaceModel();
+    }
+}
+
 void SurfacePatchModel::setMapType(const QString& mapType)
 {
     if (mapType == _mapType) {
@@ -119,16 +138,42 @@ void SurfacePatchModel::setMapType(const QString& mapType)
     _mapType = mapType;
     emit mapTypeChanged();
 
+    _createTileSources();
+}
+
+void SurfacePatchModel::setOverlayMapType(const QString& overlayMapType)
+{
+    if (overlayMapType == _overlayMapType) {
+        return;
+    }
+    qCDebug(GeoMapSurfacePatchModelLog) << "overlayMapType" << _overlayMapType << "->" << overlayMapType;
+    _overlayMapType = overlayMapType;
+    emit overlayMapTypeChanged();
+
+    // Imagery already shown has the old overlay drawn into it
+    _createTileSources();
+}
+
+void SurfacePatchModel::_createTileSources()
+{
     _resetImagery();
     delete _tileSource;
     _tileSource = nullptr;
-    if (!_mapType.isEmpty()) {
-        _tileSource = new TileImageSource(_mapType, this, _tileImageNetworkManager);
-        connect(_tileSource, &TileImageSource::tileImageReady, this, &SurfacePatchModel::_tileImageReady);
-        connect(_tileSource, &TileImageSource::tileImageFailed, this, &SurfacePatchModel::_tileImageFailed);
-        for (const TileMath::TileKey& key : std::as_const(_keys)) {
-            _requestTileImage(key);
-        }
+    delete _overlaySource;
+    _overlaySource = nullptr;
+    if (_mapType.isEmpty()) {
+        return;
+    }
+    _tileSource = new TileImageSource(_mapType, this, _tileImageNetworkManager);
+    connect(_tileSource, &TileImageSource::tileImageReady, this, &SurfacePatchModel::_tileImageReady);
+    connect(_tileSource, &TileImageSource::tileImageFailed, this, &SurfacePatchModel::_tileImageFailed);
+    if (!_overlayMapType.isEmpty()) {
+        _overlaySource = new TileImageSource(_overlayMapType, this, _tileImageNetworkManager);
+        connect(_overlaySource, &TileImageSource::tileImageReady, this, &SurfacePatchModel::_overlayImageReady);
+        connect(_overlaySource, &TileImageSource::tileImageFailed, this, &SurfacePatchModel::_overlayImageFailed);
+    }
+    for (const TileMath::TileKey& key : std::as_const(_keys)) {
+        _requestTileImage(key);
     }
 }
 
@@ -142,6 +187,15 @@ void SurfacePatchModel::_resetImagery()
     }
     _imageRequestKey.clear();
     _imageRequestByKey.clear();
+    if (_overlaySource) {
+        for (auto it = _overlayRequestKey.cbegin(); it != _overlayRequestKey.cend(); ++it) {
+            _overlaySource->cancelRequest(it.key());
+        }
+    }
+    _overlayRequestKey.clear();
+    _overlayRequestByKey.clear();
+    _awaitingOverlay.clear();
+    _failedOverlayKeys.clear();
     _failedImageKeys.clear();
     if (_imageRetryTimer) {
         _imageRetryTimer->stop();
@@ -176,15 +230,84 @@ void SurfacePatchModel::_tileImageReady(int requestId, const QImage& image)
     _imageRequestKey.erase(it);
     _imageRequestByKey.remove(key);
 
-    const int row = _keys.indexOf(key);
-    if (row < 0) {
+    if (!_keys.contains(key)) {
         return;
     }
+    // The imagery shows at once: the overlay is drawn into it when it comes, without holding the map back
+    _acceptTileImage(key, image);
+    if (_overlaySource) {
+        _awaitingOverlay.insert(key, image);
+        _requestOverlayImage(key);
+    }
+}
+
+void SurfacePatchModel::_requestOverlayImage(const TileMath::TileKey& key)
+{
+    const int overlayId = _overlaySource->requestTileImage(TileMath::canonicalKey(key));
+    _overlayRequestKey.insert(overlayId, key);
+    _overlayRequestByKey.insert(key, overlayId);
+}
+
+void SurfacePatchModel::_acceptTileImage(const TileMath::TileKey& key, const QImage& image)
+{
     _tileImages.insert(key, image);
     _fallbackCache.remove(key);  // own image supersedes any cached miss
     qCDebug(GeoMapSurfacePatchModelVerboseLog) << "tile image ready for" << key;
     _invalidateFallbacks(key);
     _notifyTileImageChanged(key);
+}
+
+void SurfacePatchModel::_overlayImageReady(int requestId, const QImage& overlay)
+{
+    const auto it = _overlayRequestKey.constFind(requestId);
+    if (it == _overlayRequestKey.constEnd()) {
+        return;
+    }
+    const TileMath::TileKey key = it.value();
+    _overlayRequestKey.erase(it);
+    _overlayRequestByKey.remove(key);
+    QImage image = _awaitingOverlay.take(key);
+    if (image.isNull() || !_keys.contains(key)) {
+        return;
+    }
+    image.convertTo(QImage::Format_ARGB32_Premultiplied);
+    QPainter painter(&image);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform);
+    painter.drawImage(image.rect(), overlay);
+    painter.end();
+    _acceptTileImage(key, image);
+}
+
+void SurfacePatchModel::_overlayImageFailed(int requestId)
+{
+    const auto it = _overlayRequestKey.constFind(requestId);
+    if (it == _overlayRequestKey.constEnd()) {
+        return;
+    }
+    const TileMath::TileKey key = it.value();
+    _overlayRequestKey.erase(it);
+    _overlayRequestByKey.remove(key);
+    // Most tiles have no overlay: their imagery, already shown, stays as it is. Any other failure (offline, timeout,
+    // server error) is tried again, so the marks appear once the overlay can be reached.
+    if (!_keys.contains(key) || _overlaySource->hasNoImagery(TileMath::canonicalKey(key))) {
+        _awaitingOverlay.remove(key);
+        return;
+    }
+    _failedOverlayKeys.insert(key);
+    _scheduleImageRetry();
+}
+
+void SurfacePatchModel::_cancelOverlayRequest(const TileMath::TileKey& key)
+{
+    _awaitingOverlay.remove(key);
+    _failedOverlayKeys.remove(key);
+    const auto it = _overlayRequestByKey.constFind(key);
+    if (it == _overlayRequestByKey.constEnd()) {
+        return;
+    }
+    _overlaySource->cancelRequest(it.value());
+    _overlayRequestKey.remove(it.value());
+    _overlayRequestByKey.erase(it);
 }
 
 void SurfacePatchModel::_invalidateFallbacks(const TileMath::TileKey& tile)
@@ -250,6 +373,11 @@ void SurfacePatchModel::_tileImageFailed(int requestId)
     }
     qCDebug(GeoMapSurfacePatchModelLog) << "tile image failed for" << key << "(retry scheduled)";
     _failedImageKeys.insert(key);
+    _scheduleImageRetry();
+}
+
+void SurfacePatchModel::_scheduleImageRetry()
+{
     if (!_imageRetryTimer) {
         _imageRetryTimer = new QTimer(this);
         _imageRetryTimer->setSingleShot(true);
@@ -272,6 +400,15 @@ void SurfacePatchModel::_retryFailedImages()
         }
         _requestTileImage(key);
     }
+
+    const QSet<TileMath::TileKey> failedOverlays = std::exchange(_failedOverlayKeys, {});
+    for (const TileMath::TileKey& key : failedOverlays) {
+        if (!_overlaySource || !_keys.contains(key) || !_awaitingOverlay.contains(key) ||
+            _overlayRequestByKey.contains(key)) {
+            continue;
+        }
+        _requestOverlayImage(key);
+    }
 }
 
 void SurfacePatchModel::_rebuildSurfaceModel()
@@ -291,7 +428,7 @@ void SurfacePatchModel::_rebuildSurfaceModel()
         if (_debugHills) {
             _heightSource = new DebugHeightSource(this);
         } else if (_terrain) {
-            _heightSource = new TerrariumTileFetcher(this);
+            _heightSource = new TerrariumTileFetcher(this, nullptr, nullptr, _elevationProvider);
         } else {
             _heightSource = new FlatHeightSource(this);
         }
@@ -956,6 +1093,7 @@ void SurfacePatchModel::_patchRemoved(const TileMath::TileKey& key)
     }
     _fallbackCache.remove(key);  // row gone: keep the cache bounded by live rows
     _failedImageKeys.remove(key);
+    _cancelOverlayRequest(key);
     const auto requestIt = _imageRequestByKey.constFind(key);
     if (requestIt != _imageRequestByKey.constEnd()) {
         _tileSource->cancelRequest(requestIt.value());

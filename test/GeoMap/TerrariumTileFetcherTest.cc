@@ -985,4 +985,40 @@ void TerrariumTileFetcherTest::_edgePatchKeepsItsHeightsWhereNoDataLiesBeyond()
     }
 }
 
+void TerrariumTileFetcherTest::_mapboxTerrainProvider()
+{
+    const auto provider = std::dynamic_pointer_cast<const ElevationProvider>(
+        UrlFactory::getMapProviderFromProviderType(QString::fromLatin1(MapboxTerrainElevationProvider::kProviderKey)));
+    QVERIFY(provider);
+
+    // Terrain-RGB: -10000 m plus a tenth of a meter for each step of the 24 bit value
+    QCOMPARE(provider->heightAt(qRgb(1, 134, 160)), 0.0);
+    QCOMPARE(provider->heightAt(qRgb(0, 0, 0)), -10000.0);
+    QCOMPARE(provider->heightAt(qRgb(1, 140, 124)), 150.0);
+    QCOMPARE(provider->maxZoom(), 15);
+
+    // The fetcher reads Mapbox's tiles up to their top zoom, finer than QGC's
+    TerrariumTileFetcher fetcher(nullptr, nullptr, nullptr, QString::fromLatin1(MapboxTerrainElevationProvider::kProviderKey));
+    QCOMPARE(fetcher.maxTileZoom(), 15);
+    TerrariumTileFetcher defaultFetcher;
+    QCOMPARE(defaultFetcher.maxTileZoom(), TerrariumTileFetcher::kMaxTileZoom);
+}
+
+void TerrariumTileFetcherTest::_unknownProviderUsesQGCTerrain()
+{
+    // A stale or hand-edited setting names no elevation provider: QGC's terrain is used, for fetching too
+    ignoreLogMessage("MapTiles.QGCMapUrlEngine", QtWarningMsg, QRegularExpression(QStringLiteral("type not found")));
+    expectLogMessage("GeoMap.TerrariumTileFetcher", QtWarningMsg,
+                     QRegularExpression(QStringLiteral("unknown elevation provider")));
+    TerrariumTileFetcher source(nullptr, nullptr, nullptr, QStringLiteral("No Such Elevation"));
+    verifyExpectedLogMessage();
+    QCOMPARE(source.maxTileZoom(), TerrariumTileFetcher::kMaxTileZoom);
+
+    QSignalSpy readySpy(&source, &HeightSource::patchHeightsReady);
+    const int requestId = source.requestPatchHeights(keyOver(flat10Region().center(), kFineZoom), kGridSize);
+    QCOMPARE_GT(requestId, 0);
+    QTRY_COMPARE_WITH_TIMEOUT(readySpy.count(), 1, TestTimeout::mediumMs());
+    QCOMPARE(readySpy.first().at(0).toInt(), requestId);
+}
+
 UT_REGISTER_TEST(TerrariumTileFetcherTest, TestLabel::Integration, TestLabel::Terrain)

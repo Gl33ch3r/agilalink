@@ -32,6 +32,11 @@ class Viewer3DTerrainTexture : public QQuick3DTextureData
 public:
     explicit Viewer3DTerrainTexture();
 
+    static constexpr uint kImagerySatellite = 1;  ///< Viewer3DSettings::imagery value
+
+    /// The map type the ground shows for the Viewer3DSettings::imagery value
+    static QString imageryMapType(uint imagery, const QString &flightMapType, bool hasMapboxToken);
+
     Q_INVOKABLE void loadTexture();
 
     Viewer3DMapProvider *mapProvider() const { return _mapProvider; }

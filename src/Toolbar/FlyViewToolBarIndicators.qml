@@ -5,15 +5,16 @@ import QGroundControl
 import QGroundControl.Controls
 import QGroundControl.Toolbar
 
-// Status rail readouts after flight mode and motors: battery, GPS and link first, then the remaining indicators
+// Status pills: battery, GPS and link first, then the remaining indicators
 RowLayout {
     objectName: "flyViewToolBarIndicators"
-    spacing:    0
+    spacing:    ScreenTools.defaultFontPixelWidth
 
-    property real segmentPadding: ScreenTools.defaultFontPixelWidth * 1.75
+    property real pillHeight:       ScreenTools.defaultFontPixelHeight * 2.25
+    property real segmentPadding:   ScreenTools.defaultFontPixelHeight * 0.75
 
     // Icon-only indicators fill their height, so inset them as the original toolbar did
-    property real _iconMargins:     ScreenTools.defaultFontPixelHeight * 0.66
+    property real _iconMargins:     pillHeight * 0.24
     property var _activeVehicle:    QGroundControl.multiVehicleManager.activeVehicle
     property var _indicators:       _orderedIndicators(QGroundControl.corePlugin.toolBarIndicators,
                                                        _activeVehicle ? _activeVehicle.toolIndicators : [])
@@ -41,36 +42,25 @@ RowLayout {
     Repeater {
         model: _indicators
 
-        RowLayout {
+        Rectangle {
             required property var modelData
 
-            Layout.fillHeight:  true
-            spacing:            0
-            visible:            indicatorLoader.item ? indicatorLoader.item.showIndicator : false
-
-            Rectangle {
-                Layout.fillHeight:      true
-                Layout.topMargin:       ScreenTools.defaultFontPixelHeight * 0.6
-                Layout.bottomMargin:    ScreenTools.defaultFontPixelHeight * 0.6
-                Layout.preferredWidth:  1
-                color:                  qgcPal.borderSubtle
-            }
+            Layout.preferredHeight: pillHeight
+            Layout.preferredWidth:  indicatorLoader.width + segmentPadding * 2
+            radius:                 height / 2
+            color:                  qgcPal.windowPanel
+            border.color:           qgcPal.borderSubtle
+            visible:                indicatorLoader.item ? indicatorLoader.item.showIndicator : false
 
             // The Loader has no explicit width so it follows the indicator's own width
-            Item {
-                Layout.fillHeight:  true
-                Layout.leftMargin:  segmentPadding
-                Layout.rightMargin: segmentPadding
-                implicitWidth:      indicatorLoader.width
-
-                Loader {
-                    id:                     indicatorLoader
-                    anchors.top:            parent.top
-                    anchors.bottom:         parent.bottom
-                    anchors.topMargin:      _iconMargins
-                    anchors.bottomMargin:   _iconMargins
-                    source:                 modelData
-                }
+            Loader {
+                id:                     indicatorLoader
+                x:                      segmentPadding
+                anchors.top:            parent.top
+                anchors.bottom:         parent.bottom
+                anchors.topMargin:      _iconMargins
+                anchors.bottomMargin:   _iconMargins
+                source:                 modelData
             }
         }
     }

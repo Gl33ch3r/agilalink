@@ -53,6 +53,16 @@ else()
     message(WARNING "QGC: No Windows resource file found")
 endif()
 
+# link.exe misreads a response file line longer than about 16K characters, and Ninja puts all of the executable's
+# libraries on one line. The launcher rewrites the response file one argument per line before linking.
+if(MSVC AND CMAKE_GENERATOR MATCHES "Ninja")
+    set_target_properties(
+        ${CMAKE_PROJECT_NAME}
+        PROPERTIES CXX_LINKER_LAUNCHER
+                   "${CMAKE_COMMAND};-P;${CMAKE_SOURCE_DIR}/cmake/modules/SplitResponseFileLink.cmake;--"
+    )
+endif()
+
 # Qt embeds a generated application manifest whose assembly identity otherwise is com.yourcompany.<target>.
 set_target_properties(${CMAKE_PROJECT_NAME} PROPERTIES QT_WINDOWS_APP_PROJECT_IDENTIFIER "${QGC_PACKAGE_NAME}")
 

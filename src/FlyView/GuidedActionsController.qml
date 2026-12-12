@@ -56,7 +56,8 @@ Item {
     readonly property string mvDisarmMessage:                   qsTr("Disarm selected vehicles.")
     readonly property string emergencyStopMessage:              qsTr("WARNING: THIS WILL STOP ALL MOTORS. IF VEHICLE IS CURRENTLY IN THE AIR IT WILL CRASH.")
     readonly property string takeoffMessage:                    qsTr("Takeoff and hold position")
-    readonly property string startMissionMessage:               qsTr("Takeoff and start the current mission")
+    readonly property string startMissionMessage:               takeoffLandSlotHidden ? qsTr("Start the current mission")
+                                                                                      : qsTr("Takeoff and start the current mission")
     readonly property string mvStartMissionMessage:             qsTr("Takeoff and start the current mission for selected vehicles")
     readonly property string continueMissionMessage:            qsTr("Continue the mission from the current waypoint")
     readonly property string resumeMissionUploadFailMessage:    qsTr("Upload of resume mission failed. Confirm to retry upload")
@@ -122,18 +123,20 @@ Item {
 
     // Takeoff and Land share a tool strip slot: Takeoff while on the ground, Land once underway
     readonly property bool takeoffLandSlotShowsLand: _vehicleUnderway
+    // A boat neither takes off, lands nor changes altitude
+    readonly property bool takeoffLandSlotHidden: !!_activeVehicle && _activeVehicle.boat
 
     property bool showEmergencyStop:        !_hideEmergencyStop && _vehicleArmed && _vehicleAirborne
     property bool showArm:                  _guidedActionsEnabled && !_vehicleArmed
     property bool showForceArm:             _guidedActionsEnabled && !_vehicleArmed && _flyViewSettings.allowForceArm.rawValue
     property bool showDisarm:               _vehicleArmed && !_vehicleAirborne
     property bool showRTL:                  _guidedActionsEnabled && _activeVehicle && _vehicleArmed && _activeVehicle.supports.guidedMode && _activeVehicle.rtlFlightMode !== "" && _vehicleUnderway && !_vehicleInRTLMode
-    property bool showTakeoff:              _guidedActionsEnabled && _activeVehicle && (_activeVehicle.supports.guidedTakeoffWithAltitude || _activeVehicle.supports.guidedTakeoffWithoutAltitude) && !_vehicleUnderway
-    property bool showLand:                 _guidedActionsEnabled && _activeVehicle && _activeVehicle.supports.guidedMode && _vehicleArmed && !_activeVehicle.fixedWing && !_vehicleInLandMode
+    property bool showTakeoff:              _guidedActionsEnabled && _activeVehicle && (_activeVehicle.supports.guidedTakeoffWithAltitude || _activeVehicle.supports.guidedTakeoffWithoutAltitude) && !_vehicleUnderway && !takeoffLandSlotHidden
+    property bool showLand:                 _guidedActionsEnabled && _activeVehicle && _activeVehicle.supports.guidedMode && _vehicleArmed && !_activeVehicle.fixedWing && !_vehicleInLandMode && !takeoffLandSlotHidden
     property bool showStartMission:         _guidedActionsEnabled && _missionAvailable && !_missionActive && !_vehicleUnderway
     property bool showContinueMission:      _guidedActionsEnabled && _missionAvailable && !_missionActive && _vehicleArmed && _vehicleUnderway && (_currentMissionIndex < _visualItemsCount - 1)
     property bool showPause:                _guidedActionsEnabled && _activeVehicle && _vehicleArmed && _activeVehicle.supports.pauseVehicle && _vehicleUnderway && !_vehiclePaused && !_fixedWingOnApproach
-    property bool showChangeAlt:            _guidedActionsEnabled && _activeVehicle && _vehicleUnderway && _activeVehicle.supports.guidedMode && _vehicleArmed && !_missionActive
+    property bool showChangeAlt:            _guidedActionsEnabled && _activeVehicle && _vehicleUnderway && _activeVehicle.supports.guidedMode && _vehicleArmed && !_missionActive && !takeoffLandSlotHidden
     property bool showChangeLoiterRadius:   _guidedActionsEnabled && _activeVehicle && _vehicleUnderway && _activeVehicle.supports.guidedMode && _vehicleArmed && !_missionActive && _vehicleInFwdFlight && fwdFlightGotoMapCircle.visible
     property bool showChangeSpeed:          _guidedActionsEnabled && _activeVehicle && _vehicleUnderway && _activeVehicle.supports.guidedMode && _vehicleArmed && !_missionActive && _speedLimitsAvailable
     property bool showOrbit:                _guidedActionsEnabled && _activeVehicle && _vehicleUnderway && __orbitSupported && !_missionActive && _activeVehicle.homePosition.isValid && !isNaN(_activeVehicle.homePosition.altitude)

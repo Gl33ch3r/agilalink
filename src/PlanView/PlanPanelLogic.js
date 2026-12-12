@@ -7,8 +7,8 @@ const TabRally = "rally"
 
 const tabIds = [TabPlan, TabMission, TabFence, TabRally]
 
-// Below this panel height (in default font heights) the list and the inspector no longer fit stacked
-const splitMinHeightInFontHeights = 32
+// Below this height (in default font heights) the list and the inspector no longer fit stacked
+const splitMinHeightInFontHeights = 20
 
 function layoutMode(panelHeight, fontPixelHeight) {
     if (!(fontPixelHeight > 0) || !(panelHeight >= 0)) {
@@ -17,8 +17,8 @@ function layoutMode(panelHeight, fontPixelHeight) {
     return panelHeight >= splitMinHeightInFontHeights * fontPixelHeight ? "split" : "drillIn"
 }
 
-// Below this height (in default font heights) the vertical text tabs no longer fit and the tabs fall back to icons
-const textTabsMinHeightInFontHeights = 28
+// Below this panel height (in default font heights) the tabs fall back to icons, keeping a short panel compact
+const textTabsMinHeightInFontHeights = 18
 
 function tabStyle(availableHeight, fontPixelHeight) {
     if (!(fontPixelHeight > 0) || !(availableHeight >= 0)) {

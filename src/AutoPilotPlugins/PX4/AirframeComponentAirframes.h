@@ -30,6 +30,10 @@ public:
     /// Type and vehicle name of the airframe with the autostart id. Returns false when there is no such airframe.
     static bool find(int autostartId, QString& typeName, QString& vehicleName);
 
+    /// Frame picture shared with the ArduPilot Frame page for a PX4 airframe group, as a qrc url.
+    /// Empty when there is no matching picture.
+    static QString sharedImage(const QString& group, const QString& image);
+
     static void clear();
     static void insert(QString& group, QString& image, QString& name, int id, const QString& vehicleClass);
 

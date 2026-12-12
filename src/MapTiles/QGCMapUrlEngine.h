@@ -31,6 +31,8 @@ public:
     static quint32 averageSizeForType(QStringView type);
 
     static bool isElevation(int mapId);
+    static bool isOverlay(QStringView type);
+    static bool isOverlay(int mapId);
 
     static int long2tileX(QStringView mapType, double lon, int z);
     static int lat2tileY(QStringView mapType, double lat, int z);

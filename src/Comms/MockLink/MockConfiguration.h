@@ -90,6 +90,7 @@ public:
         HomeLocationPX4SITL = 0,    ///< PX4 Gazebo SITL default (Zurich), allows mixing with a SITL vehicle
         HomeLocationArduPilotSITL,  ///< ArduPilot SITL default (CMAC, Canberra)
         HomeLocationTerrainTest,    ///< Location with good terrain elevation variation
+        HomeLocationLagunaDeBay,    ///< Open water on Laguna de Bay, Philippines, for boats
     };
     Q_ENUM(HomeLocation)
 
@@ -213,7 +214,7 @@ public:
     /// Out-of-range values (e.g. corrupted settings) map to HomeLocationPX4SITL.
     static HomeLocation homeLocationFromInt(int value)
     {
-        return ((value >= HomeLocationPX4SITL) && (value <= HomeLocationTerrainTest)) ? static_cast<HomeLocation>(value)
+        return ((value >= HomeLocationPX4SITL) && (value <= HomeLocationLagunaDeBay)) ? static_cast<HomeLocation>(value)
                                                                                       : HomeLocationPX4SITL;
     }
 

@@ -232,12 +232,12 @@ OsmParserThread::~OsmParserThread()
     delete _workerThread;
 }
 
-void OsmParserThread::start(const QString &filePath)
+void OsmParserThread::start(const QString &filePath, const QGeoCoordinate &fixedRef)
 {
-    emit startThread(filePath);
+    emit startThread(filePath, fixedRef);
 }
 
-void OsmParserThread::_parseOsmFile(const QString &filePath)
+void OsmParserThread::_parseOsmFile(const QString &filePath, const QGeoCoordinate &fixedRef)
 {
     _mapNodes.clear();
     _mapBuildings.clear();
@@ -288,6 +288,9 @@ void OsmParserThread::_parseOsmFile(const QString &filePath)
                 0.5 * (_coordinateMin.latitude() + _coordinateMax.latitude()),
                 0.5 * (_coordinateMin.longitude() + _coordinateMax.longitude()), 0);
         }
+        if (fixedRef.isValid()) {
+            _gpsRefPoint = fixedRef;
+        }
 
         OsmBuildingHandler handler(_gpsRefPoint, _singleStoreyBuildings, _doubleStoreyLeisure);
         handler.coordMin = _coordinateMin;
@@ -318,7 +321,7 @@ void OsmParserThread::_parseOsmFile(const QString &filePath)
 
             _coordinateMin = QGeoCoordinate(minLat, minLon, 0);
             _coordinateMax = QGeoCoordinate(maxLat, maxLon, 0);
-            _gpsRefPoint = QGeoCoordinate(0.5 * (minLat + maxLat), 0.5 * (minLon + maxLon), 0);
+            _gpsRefPoint = fixedRef.isValid() ? fixedRef : QGeoCoordinate(0.5 * (minLat + maxLat), 0.5 * (minLon + maxLon), 0);
 
             // Building local coordinates were computed before fallback bounds were known.
             // Recompute with the finalized reference point for consistent geometry.

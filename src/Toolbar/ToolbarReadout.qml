@@ -4,26 +4,12 @@ import QtQuick.Layouts
 import QGroundControl
 import QGroundControl.Controls
 
-/// Status rail readout: a small caption above a large value row.
-ColumnLayout {
+/// Status capsule chip: an icon and value row. The label names the chip for accessibility; the icon carries it visually.
+RowLayout {
     id: control
 
     property string label
 
-    default property alias content: valueRow.data
-
-    spacing: 0
-
-    QGCPalette { id: qgcPal }
-
-    QGCLabel {
-        text:           control.label
-        font.pointSize: ScreenTools.smallFontPointSize
-        color:          qgcPal.textSecondary
-    }
-
-    RowLayout {
-        id:      valueRow
-        spacing: ScreenTools.defaultFontPixelWidth / 2
-    }
+    spacing:            ScreenTools.defaultFontPixelWidth * 0.6
+    Accessible.name:    label
 }

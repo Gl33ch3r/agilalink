@@ -4,8 +4,8 @@ import QtQuick.Controls
 import QGroundControl
 import QGroundControl.Controls
 
-/// Column of tab pills, styled like QGCGroupBox header buttons. Pills show vertical text when there is room and icons
-/// otherwise. The right side of each pill is padding meant to sit under the panel it is attached to.
+/// Segmented control across the top of the plan panel: one segment per tab, labelled when there is room and showing
+/// icons otherwise
 Item {
     id: root
 
@@ -16,6 +16,7 @@ Item {
     signal tabClicked(string tab)
 
     readonly property bool _textStyle: style === "text"
+    readonly property real _inset: ScreenTools.defaultFontPixelHeight * 0.2
     readonly property var _icons: ({
         "plan":     "/qmlimages/Plan.svg",
         "mission":  "/res/waypoint.svg",
@@ -29,13 +30,14 @@ Item {
         "rally":    qsTr("Rally")
     })
 
-    implicitWidth: pillColumn.implicitWidth
-    implicitHeight: pillColumn.implicitHeight
+    implicitWidth:  pillRow.implicitWidth + _inset * 2
+    implicitHeight: ScreenTools.defaultFontPixelHeight * 2.25
 
-    // Disabled pills and the gaps between them would otherwise pass presses through to the map underneath. All buttons
-    // are accepted because right and middle drags orbit the GeoMap camera. Stealing is prevented because the map's drag
-    // handlers would otherwise take the drag over once it moves. The wheel is taken too, so scrolling here does not
-    // zoom the map.
+    QGCPalette { id: qgcPal }
+
+    // Disabled segments and the gaps between them would otherwise pass presses through to what is underneath. All
+    // buttons are accepted because right and middle drags orbit the GeoMap camera. Stealing is prevented because the
+    // map's drag handlers would otherwise take the drag over once it moves. The wheel is taken too.
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
@@ -44,12 +46,24 @@ Item {
         onWheel: (wheel) => wheel.accepted = true
     }
 
-    Column {
-        id: pillColumn
+    Rectangle {
+        anchors.fill:   parent
+        radius:         ScreenTools.defaultFontPixelHeight * 0.625
+        color:          qgcPal.windowCard
+        border.color:   qgcPal.borderSubtle
+    }
 
-        spacing: ScreenTools.defaultFontPixelWidth / 2
+    Row {
+        id: pillRow
+
+        x:          root._inset
+        y:          root._inset
+        height:     root.height - root._inset * 2
+        spacing:    root._inset
 
         Repeater {
+            id: pillRepeater
+
             model: root.model
 
             AbstractButton {
@@ -62,9 +76,9 @@ Item {
                 objectName:     "planPanel_tab_" + modelData.id
                 text:           root._labels[modelData.id]
                 enabled:        modelData.enabled
-                implicitWidth:  ScreenTools.defaultFontPixelHeight * 2.2
-                implicitHeight: root._textStyle ? ScreenTools.defaultFontPixelHeight * 1.5 + tabText.implicitWidth : ScreenTools.defaultFontPixelHeight * 2.6
-                rightPadding:   ScreenTools.defaultBorderRadius * 2
+                width:          (root.width - root._inset * 2 - pillRow.spacing * (pillRepeater.count - 1)) / Math.max(1, pillRepeater.count)
+                height:         pillRow.height
+                implicitWidth:  tabContent.implicitWidth + ScreenTools.defaultFontPixelHeight
                 hoverEnabled:   !ScreenTools.isMobile
                 focusPolicy:    Qt.ClickFocus
 
@@ -75,45 +89,52 @@ Item {
                 QGCPalette { id: pillPal; colorGroupEnabled: pill.enabled }
 
                 background: Rectangle {
-                    radius:         ScreenTools.defaultBorderRadius
-                    color:          pill.current ? pillPal.accentSubtle : pillPal.windowPanel
-                    border.width:   1
-                    border.color:   pill.current || pill.hovered || pill.pressed ? pillPal.accent : pillPal.borderSubtle
+                    radius:         ScreenTools.defaultFontPixelHeight * 0.45
+                    color:          pill.current ? Qt.alpha(pillPal.accent, 0.18) : (pill.hovered ? pillPal.windowInset : "transparent")
+                    border.width:   pill.current ? 1 : 0
+                    border.color:   Qt.alpha(pillPal.accent, 0.5)
                 }
 
                 contentItem: Item {
-                    QGCColoredImage {
-                        anchors.centerIn:       parent
-                        width:                  ScreenTools.defaultFontPixelHeight
-                        height:                 width
-                        visible:                !root._textStyle
-                        source:                 root._icons[pill.modelData.id]
-                        color:                  pillPal.textPrimary
-                        fillMode:               Image.PreserveAspectFit
-                        sourceSize.height:      height
-                    }
-
-                    QGCLabel {
-                        id:                 tabText
+                    Row {
+                        id:                 tabContent
                         anchors.centerIn:   parent
-                        rotation:           -90
-                        visible:            root._textStyle
-                        text:               pill.text
-                        color:              pillPal.textPrimary
+                        spacing:            ScreenTools.defaultFontPixelWidth * 0.6
+
+                        QGCColoredImage {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width:                  ScreenTools.defaultFontPixelHeight * 0.9
+                            height:                 width
+                            visible:                !root._textStyle
+                            source:                 root._icons[pill.modelData.id]
+                            color:                  pill.current ? pillPal.textPrimary : pillPal.textSecondary
+                            fillMode:               Image.PreserveAspectFit
+                            sourceSize.height:      height
+                        }
+
+                        QGCLabel {
+                            id:                     tabText
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible:                root._textStyle
+                            text:                   pill.text
+                            color:                  pill.current ? pillPal.textPrimary : pillPal.textSecondary
+                            font.weight:            pill.current ? Font.DemiBold : Font.Medium
+                            font.pointSize:         ScreenTools.defaultFontPointSize * 0.95
+                        }
                     }
                 }
 
-                // Warning dot at the top-left corner of the pill, overlapping the icon or the end of the text a little
+                // Warning dot at the segment's top right
                 Rectangle {
                     id: badge
 
-                    readonly property real margin: ScreenTools.defaultFontPixelHeight * 0.25
+                    readonly property real margin: ScreenTools.defaultFontPixelHeight * 0.2
 
                     objectName:         "planPanel_tabBadge_" + pill.modelData.id
-                    x:                  margin
+                    x:                  pill.width - width - margin
                     y:                  margin
                     z:                  1
-                    width:              ScreenTools.defaultFontPixelHeight * 0.6
+                    width:              ScreenTools.defaultFontPixelHeight * 0.5
                     height:             width
                     radius:             width / 2
                     visible:            pill.modelData.warn

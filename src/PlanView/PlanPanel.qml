@@ -8,7 +8,7 @@ import QGroundControl.PlanView
 
 import "PlanPanelLogic.js" as Logic
 
-/// Tabbed Plan View panel: Plan, Mission, GeoFence and Rally Points. The tab pills hang off the left edge of the panel.
+/// Tabbed Plan View panel: Plan, Mission, GeoFence and Rally Points, chosen with a segmented control along the top.
 Item {
     id: root
 
@@ -151,16 +151,32 @@ Item {
 
         objectName:     "planPanel_card"
         anchors.fill:   parent
-        radius:         ScreenTools.defaultBorderRadius * 2
         color:          qgcPal.windowPanel
-        border.color:   qgcPal.borderSubtle
+    }
+
+    PlanPanelTabBar {
+        id: tabBar
+
+        objectName:         "planPanel_tabBar"
+        anchors.left:       parent.left
+        anchors.right:      parent.right
+        anchors.top:        parent.top
+        anchors.margins:    ScreenTools.defaultFontPixelHeight * 0.75
+        model:              root.tabModel
+        currentTab:         root.currentTab
+        style:              Logic.tabStyle(root.height, ScreenTools.defaultFontPixelHeight)
+
+        onTabClicked: (tab) => root.selectTab(tab)
     }
 
     StackLayout {
         id: pages
 
         objectName:         "planPanel_pages"
-        anchors.fill:       parent
+        anchors.left:       parent.left
+        anchors.right:      parent.right
+        anchors.top:        tabBar.bottom
+        anchors.bottom:     parent.bottom
         anchors.margins:    ScreenTools.defaultFontPixelWidth * 0.5
         currentIndex:       Math.max(Logic.tabIds.indexOf(root.currentTab), 0)
 
@@ -193,24 +209,4 @@ Item {
         }
     }
 
-    // Disabled tab pills do not take mouse events, which would otherwise reach the map under the tabs
-    DeadMouseArea {
-        anchors.fill:   tabBar
-        z:              tabBar.z - 1
-    }
-
-    PlanPanelTabBar {
-        id: tabBar
-
-        objectName:     "planPanel_tabBar"
-        // Hangs off the left edge with its inner side tucked under the card
-        x:              -width + ScreenTools.defaultBorderRadius * 2
-        y:              ScreenTools.defaultFontPixelHeight
-        z:              -1
-        model:          root.tabModel
-        currentTab:     root.currentTab
-        style:          Logic.tabStyle(root.height - y, ScreenTools.defaultFontPixelHeight)
-
-        onTabClicked: (tab) => root.selectTab(tab)
-    }
 }

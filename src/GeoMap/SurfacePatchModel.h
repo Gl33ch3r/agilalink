@@ -50,6 +50,10 @@ class SurfacePatchModel : public QAbstractListModel
     Q_PROPERTY(bool terrain READ terrain WRITE setTerrain NOTIFY terrainChanged)
     Q_PROPERTY(bool debugHills READ debugHills WRITE setDebugHills NOTIFY debugHillsChanged)
     Q_PROPERTY(QString mapType READ mapType WRITE setMapType NOTIFY mapTypeChanged)
+    /// Provider type of transparent tiles drawn over the imagery (e.g. OpenSeaMap sea marks); empty for none
+    Q_PROPERTY(QString overlayMapType READ overlayMapType WRITE setOverlayMapType NOTIFY overlayMapTypeChanged)
+    /// The elevation provider type the terrain is shaped from; empty for QGC's terrain tiles
+    Q_PROPERTY(QString elevationProvider READ elevationProvider WRITE setElevationProvider NOTIFY elevationProviderChanged)
     Q_PROPERTY(int gridSize READ gridSize CONSTANT)
     Q_PROPERTY(double maxRangeMultiplier READ maxRangeMultiplier CONSTANT)
     Q_PROPERTY(int patchCount READ patchCount NOTIFY statsChanged)
@@ -94,10 +98,14 @@ public:
     void setDebugHills(bool debugHills);
 
     QString mapType() const { return _mapType; }
+    QString overlayMapType() const { return _overlayMapType; }
+    QString elevationProvider() const { return _elevationProvider; }
 
     /// Provider type string for tile imagery (see TileImageSource). Empty
     /// disables imagery: TileImageRole stays a null QImage for every patch.
     void setMapType(const QString& mapType);
+    void setOverlayMapType(const QString& overlayMapType);
+    void setElevationProvider(const QString& elevationProvider);
 
     int gridSize() const;
 
@@ -205,6 +213,8 @@ signals:
     void terrainChanged();
     void debugHillsChanged();
     void mapTypeChanged();
+    void overlayMapTypeChanged();
+    void elevationProviderChanged();
     void statsChanged();
     void statsEnabledChanged();
     void statsTextChanged();
@@ -222,6 +232,8 @@ private slots:
     void _sceneOriginChanged();
     void _tileImageReady(int requestId, const QImage& image);
     void _tileImageFailed(int requestId);
+    void _overlayImageReady(int requestId, const QImage& image);
+    void _overlayImageFailed(int requestId);
     void _statsTick();
 
 private:
@@ -229,6 +241,12 @@ private:
     double _surfaceHeightAt(const QPointF& world) const;
     void _resetImagery();
     void _requestTileImage(const TileMath::TileKey& key);
+    void _createTileSources();
+    /// Shows a tile's delivered image, with its overlay already drawn on it if there is one
+    void _acceptTileImage(const TileMath::TileKey& key, const QImage& image);
+    void _cancelOverlayRequest(const TileMath::TileKey& key);
+    void _requestOverlayImage(const TileMath::TileKey& key);
+    void _scheduleImageRetry();
     void _retryFailedImages();
     void _notifyTileImageChanged(const TileMath::TileKey& key);
     void _invalidateFallbacks(const TileMath::TileKey& tile);
@@ -254,7 +272,14 @@ private:
     bool _terrain = false;
     bool _debugHills = false;
     QString _mapType;
+    QString _elevationProvider;
     TileImageSource* _tileSource = nullptr;
+    QString _overlayMapType;
+    TileImageSource* _overlaySource = nullptr;
+    QHash<int, TileMath::TileKey> _overlayRequestKey;    ///< in-flight overlay request id -> patch
+    QHash<TileMath::TileKey, int> _overlayRequestByKey;  ///< reverse map for cancellation
+    QHash<TileMath::TileKey, QImage> _awaitingOverlay;   ///< imagery shown without its overlay yet, to draw it on
+    QSet<TileMath::TileKey> _failedOverlayKeys;          ///< resident patches awaiting an overlay retry
     QNetworkAccessManager* _tileImageNetworkManager = nullptr;  ///< test injection seam
     QHash<TileMath::TileKey, QImage> _tileImages;               ///< delivered images: live patches + retired fallbacks
     /// Built fallbacks (incl. null misses) keyed by patch; rebuilding on every

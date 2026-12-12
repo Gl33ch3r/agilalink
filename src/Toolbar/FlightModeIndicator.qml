@@ -9,6 +9,7 @@ import QGroundControl.FactControls
 Item {
     id:                     control
     Layout.preferredWidth:  mainLayout.width
+    implicitWidth:          mainLayout.width
 
     property bool   showIndicator:          true
     property bool   waitForParameters:      false
@@ -23,15 +24,26 @@ Item {
 
     QGCPalette { id: qgcPal }
 
-    ToolbarReadout {
+    RowLayout {
         id:                     mainLayout
         anchors.verticalCenter: parent.verticalCenter
-        label:                  qsTr("Flight mode")
+        spacing:                ScreenTools.defaultFontPixelWidth * 0.8
 
-        ToolbarValueLabel {
-            id:     flightModeLabel
-            text:   activeVehicle ? activeVehicle.flightMode : qsTr("N/A", "No data to display")
-            color:  qgcPal.accent
+        // Status dot: green while the vehicle is armed
+        Rectangle {
+            Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 0.45
+            Layout.preferredHeight: Layout.preferredWidth
+            radius:                 width / 2
+            color:                  activeVehicle && activeVehicle.armed ? qgcPal.successText : qgcPal.textTertiary
+            border.color:           Qt.alpha(color, 0.2)
+            border.width:           ScreenTools.defaultFontPixelHeight * 0.19
+        }
+
+        QGCLabel {
+            id:             flightModeLabel
+            text:           activeVehicle ? activeVehicle.flightMode : qsTr("N/A", "No data to display")
+            color:          qgcPal.textPrimary
+            font.weight:    Font.DemiBold
         }
 
         QGCLabel {

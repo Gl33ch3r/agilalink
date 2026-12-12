@@ -38,7 +38,7 @@ Item {
     FlyViewOccluders {
         id:         _occluders
         pipView:    pipViewRect
-        toolStrip:  toolStrip.visible ? Qt.rect(toolStrip.x, toolStrip.y, toolStrip.width, toolStrip.height) : Qt.rect(0, 0, 0, 0)
+        toolStrip:  missionChip.visible ? Qt.rect(missionChip.x, missionChip.y, missionChip.width, missionChip.height) : Qt.rect(0, 0, 0, 0)
         mapScale:   mapScaleRow.coversMap ? Qt.rect(mapScaleRow.x, mapScaleRow.y, mapScaleRow.width, mapScaleRow.height) : Qt.rect(mapScaleRow.x, mapScaleRow.y, 0, 0)
         topRight: {
             if (topRightPanel.visible) {
@@ -75,14 +75,17 @@ Item {
         anchors.right:      parent.right
         spacing:            _layoutSpacing
         visible:           !topRightPanel.visible
+        mapControl:         _root.mapControl
     }
 
     FlyViewBottomRightRowLayout {
-        id:                 bottomRightRowLayout
-        objectName:         "flyViewBottomRightRowLayout"
-        anchors.bottom:     parent.bottom
-        anchors.right:      parent.right
-        spacing:            _layoutSpacing
+        id:                         bottomRightRowLayout
+        objectName:                 "flyViewBottomRightRowLayout"
+        anchors.bottom:             parent.bottom
+        anchors.horizontalCenter:   parent.horizontalCenter
+        z:                          QGroundControl.zOrderWidgets
+        maxWidth:                   parent.width - (pipViewRect.width + _toolsMargin) * 2
+        visible:                    !QGroundControl.videoManager.fullScreen
     }
 
     FlyViewMissionCompleteDialog {
@@ -109,7 +112,7 @@ Item {
         anchors.bottom:             parent.bottom
         anchors.bottomMargin:       bottomLoaderMargin
         anchors.left:               parent.left
-        anchors.leftMargin:         ( y > toolStrip.y + toolStrip.height ? toolStrip.width / 2 : toolStrip.width * 1.05 + toolStrip.x)
+        anchors.leftMargin:         _toolsMargin
         source:                     "qrc:/qml/QGroundControl/FlyView/VirtualJoystick.qml"
         active:                     _virtualJoystickEnabled && !(_activeVehicle ? _activeVehicle.usingHighLatencyLink : false)
 
@@ -139,36 +142,85 @@ Item {
         }
     }
 
-    FlyViewToolStrip {
-        id:                     toolStrip
-        anchors.left:           parent.left
-        anchors.top:            parent.top
-        z:                      QGroundControl.zOrderWidgets
-        maxHeight:              pipViewRect.y - y - _toolsMargin
-        visible:                !QGroundControl.videoManager.fullScreen
+    // Where the vehicle is in its mission, at the top left of the map
+    GlassPanel {
+        id:             missionChip
+        objectName:     "flyViewMissionChip"
+        anchors.left:   parent.left
+        anchors.top:    parent.top
+        width:          missionChipRow.implicitWidth + ScreenTools.defaultFontPixelHeight * 1.5
+        height:         ScreenTools.defaultFontPixelHeight * 2.25
+        radius:         ScreenTools.defaultFontPixelHeight * 0.875
+        z:              QGroundControl.zOrderWidgets
+        visible:        !QGroundControl.videoManager.fullScreen && !!_activeVehicle && _missionItemCount > 0
+
+        readonly property int _missionItemCount: Math.max(0, _missionController.visualItems.count - 1)
+        readonly property int _currentItem:      Math.max(0, _missionController.currentMissionIndex)
+        readonly property var _nextWPDistance:   _activeVehicle ? _activeVehicle.distanceToNextWP : null
+
+        Row {
+            id:                 missionChipRow
+            anchors.centerIn:   parent
+            spacing:            ScreenTools.defaultFontPixelWidth * 0.8
+
+            QGCColoredImage {
+                anchors.verticalCenter: parent.verticalCenter
+                width:                  ScreenTools.defaultFontPixelHeight * 0.9
+                height:                 width
+                sourceSize.height:      height
+                source:                 "/qmlimages/Pin.svg"
+                color:                  QGroundControl.globalPalette.accentAlt
+            }
+
+            QGCLabel {
+                anchors.verticalCenter: parent.verticalCenter
+                text:                   qsTr("Mission")
+                font.weight:            Font.DemiBold
+                font.pointSize:         ScreenTools.smallFontPointSize * 1.05
+            }
+
+            QGCLabel {
+                anchors.verticalCenter: parent.verticalCenter
+                text:                   qsTr("· WP %1 of %2 ·").arg(missionChip._currentItem).arg(missionChip._missionItemCount)
+                color:                  QGroundControl.globalPalette.textSecondary
+                font.pointSize:         ScreenTools.smallFontPointSize * 1.05
+            }
+
+            QGCLabel {
+                anchors.verticalCenter: parent.verticalCenter
+                text:                   missionChip._nextWPDistance && !isNaN(missionChip._nextWPDistance.rawValue)
+                                        ? missionChip._nextWPDistance.valueString + " " + missionChip._nextWPDistance.units : "--"
+                font.family:            ScreenTools.numericFontFamily
+                font.weight:            Font.DemiBold
+                font.pointSize:         ScreenTools.smallFontPointSize * 1.05
+            }
+        }
     }
 
+    // Caution banner centred at the top of the map
     VehicleWarnings {
-        anchors.centerIn:   parent
+        anchors.top:                parent.top
+        anchors.horizontalCenter:   parent.horizontalCenter
+        z:                          QGroundControl.zOrderWidgets
+    }
+
+    CriticalBatteryBanner {
+        anchors.top:        parent.top
+        anchors.left:       parent.left
+        anchors.right:      parent.right
         z:                  QGroundControl.zOrderTopMost
+        guidedController:   _guidedController
     }
 
     Row {
         id:                 mapScaleRow
-        anchors.left:       toolStrip.right
-        anchors.leftMargin: _toolsMargin
-        anchors.top:        parent.top
+        anchors.left:       parent.left
+        anchors.top:        missionChip.visible ? missionChip.bottom : parent.top
+        anchors.topMargin:  missionChip.visible ? _toolsMargin : 0
         spacing:            _toolsMargin
 
         // MapScale auto-hides by fading opacity, not visibility
-        property bool coversMap: geoMapControls.visible || (mapScale.visible && mapScale.opacity > 0)
-
-        // Google Earth-style camera controls, GeoMap engine only
-        GeoMapControls {
-            id:      geoMapControls
-            geoMap:  mapControl && mapControl.geoMap ? mapControl.geoMap : null
-            visible: !!geoMap && !ScreenTools.isTinyScreen && QGCViewer3DManager.displayMode !== QGCViewer3DManager.View3D && mapControl.pipState.state === mapControl.pipState.fullState
-        }
+        property bool coversMap: mapScale.visible && mapScale.opacity > 0
 
         MapScale {
             id:                     mapScale
@@ -184,9 +236,8 @@ Item {
 
     Viewer3DScaleBar {
         objectName:         "viewer3DScaleBar"
-        anchors.left:       toolStrip.right
-        anchors.leftMargin: _toolsMargin
-        anchors.top:        parent.top
+        anchors.left:       parent.left
+        anchors.top:        mapScaleRow.top
         controller:         _root.viewer3DCameraController
         autoHide:           true
         visible:            !ScreenTools.isTinyScreen && QGroundControl.corePlugin.options.flyView.showMapScale && QGCViewer3DManager.displayMode === QGCViewer3DManager.View3D && !!_root.viewer3DCameraController

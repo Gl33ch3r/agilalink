@@ -227,16 +227,18 @@ Rectangle {
         return Qt.rgba(colorIn.r, colorIn.g, colorIn.b, opacity)
     }
 
+    // A mission with no length yet (only a takeoff) would give the axis an empty range, which the chart cannot map
     function _axisXMax() {
-        return _unitsConversion.metersToAppSettingsHorizontalDistanceUnits(_missionTotalDistance)
+        return Math.max(1, _unitsConversion.metersToAppSettingsHorizontalDistanceUnits(_missionTotalDistance))
     }
 
     function _axisYMin() {
         return _unitsConversion.metersToAppSettingsVerticalDistanceUnits(_minAMSLAltitude)
     }
 
+    // Flat terrain at a single altitude would give the axis an empty range too
     function _axisYMax() {
-        return _unitsConversion.metersToAppSettingsVerticalDistanceUnits(_maxAMSLAltitude)
+        return Math.max(_axisYMin() + 1, _unitsConversion.metersToAppSettingsVerticalDistanceUnits(_maxAMSLAltitude))
     }
 
     Connections {

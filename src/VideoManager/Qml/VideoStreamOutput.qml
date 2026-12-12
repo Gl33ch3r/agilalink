@@ -14,6 +14,12 @@ VideoOutput {
     required property VideoStreamController stream
     /// Crops the picture to the output, instead of fitting it inside. In place of fillMode, which the output sets.
     property bool crop: false
+    /// Blends the fields of interlaced video, as the deinterlace setting asks.
+    property bool deinterlace: QGroundControl.settingsManager.videoSettings.videoDeinterlace.rawValue
+    /// A source without an input signal, as a capture card's, turns black rather than keep its last frame, as the
+    /// setting asks.
+    property bool blackWithoutSignal: QGroundControl.settingsManager.videoSettings.videoSignalLostAction.rawValue
+                                      === VideoSettings.SignalLostBlack
 
     /// Width over height the picture is stretched to, and a screenshot of it with it; 0 for the video's own.
     readonly property real forcedAspectRatio: root.stream.forcedAspectRatio
@@ -56,7 +62,15 @@ VideoOutput {
     orientation: root.stream.rotation
     mirrored: root.stream.mirrored
     endOfStreamPolicy: VideoOutput.KeepLastFrame
-    opacity: root.stream.decoding ? 1 : 0.5
+    opacity: (root.stream.noSignal && root.blackWithoutSignal) ? 0 : (root.stream.decoding ? 1 : 0.5)
+    // The fields are blended at the video's own size, so that a line step is one of its lines.
+    layer.enabled: root.deinterlace && (root.stream.videoSize.height > 0)
+    layer.textureSize: root.stream.videoSize
+    layer.effect: ShaderEffect {
+        readonly property real lineStep: 1 / Math.max(1, root.stream.videoSize.height)
+
+        fragmentShader: "qrc:/qml/QGroundControl/VideoManager/Shaders/deinterlace.frag.qsb"
+    }
     // A forced ratio fills the output with the video, then scales it to the picture's size about the centre.
     fillMode: root.forcedAspectRatio > 0 ? VideoOutput.Stretch
                                          : (root.crop ? VideoOutput.PreserveAspectCrop : VideoOutput.PreserveAspectFit)

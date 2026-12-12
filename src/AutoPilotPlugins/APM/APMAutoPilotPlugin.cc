@@ -1,6 +1,7 @@
 #include "APMAutoPilotPlugin.h"
 #include "APMAirframeComponent.h"
 #include "APMAirspeedComponent.h"
+#include "APMBoatComponent.h"
 #include "APMGimbalComponent.h"
 #include "APMFlightModesComponent.h"
 #include "APMHeliComponent.h"
@@ -111,6 +112,12 @@ const QVariantList &APMAutoPilotPlugin::vehicleComponents()
                 _servoComponent = new APMServoComponent(_vehicle, this);
                 _servoComponent->setupTriggerSignals();
                 _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_servoComponent)));
+            }
+
+            if (_vehicle->boat()) {
+                _boatComponent = new APMBoatComponent(_vehicle, this);
+                _boatComponent->setupTriggerSignals();
+                _components.append(QVariant::fromValue(qobject_cast<VehicleComponent*>(_boatComponent)));
             }
 
             _flightSafetyComponent = new APMFlightSafetyComponent(_vehicle, this);

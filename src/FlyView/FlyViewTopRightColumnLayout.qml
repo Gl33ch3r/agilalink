@@ -5,9 +5,27 @@ import QGroundControl
 import QGroundControl.Controls
 import QGroundControl.FlyView
 import QGroundControl.FlightMap
+import QGroundControl.GeoMap
+import QGroundControl.Viewer3D
 
 ColumnLayout {
+    property var mapControl
+
     spacing: ScreenTools.defaultFontPixelHeight / 2
+
+    HeadingDial {
+        Layout.alignment:       Qt.AlignRight
+        Layout.preferredWidth:  implicitWidth
+        Layout.preferredHeight: implicitHeight
+    }
+
+    // Google Earth-style camera controls, GeoMap engine only
+    GeoMapControls {
+        Layout.alignment:   Qt.AlignRight
+        geoMap:             mapControl && mapControl.geoMap ? mapControl.geoMap : null
+        visible:            !!geoMap && !ScreenTools.isTinyScreen && QGCViewer3DManager.displayMode !== QGCViewer3DManager.View3D &&
+                            mapControl.pipState.state === mapControl.pipState.fullState
+    }
 
     TerrainProgress {
         Layout.fillWidth: true

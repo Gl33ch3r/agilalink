@@ -10,11 +10,13 @@ import QGroundControl.Controls
 ///     If icon only, icon will be centered
 Button {
     property bool primary: false
+    /// Outlined in the error color, for actions that end or override what the vehicle is doing (such as Land here)
+    property bool destructive: false
     property bool showBorder: true
-    property real backRadius: ScreenTools.defaultBorderRadius
+    property real backRadius: ScreenTools.defaultFontPixelHeight * 0.625
     property real heightFactor: small ? 0.2 : 0.3
     property string iconSource: ""
-    property real fontWeight: Font.Normal // default for qml Text
+    property real fontWeight: Font.DemiBold
     property real pointSize: small ? ScreenTools.smallFontPointSize : ScreenTools.defaultFontPointSize
 
     /// Compact variant for secondary actions in dense areas (indicator drop-downs, list headers).
@@ -53,9 +55,15 @@ Button {
         radius: backRadius
         implicitWidth: ScreenTools.implicitButtonWidth
         implicitHeight: control.small ? control.implicitContentHeight + control.topPadding + control.bottomPadding : ScreenTools.implicitButtonHeight
-        border.width: showBorder ? 1 : 0
-        border.color: primary || _showHighlight || (control.enabled && control.hovered) ? qgcPal.accent : qgcPal.borderSubtle
+        border.width: showBorder && !primary ? 1 : 0
+        border.color: destructive ? qgcPal.colorRed
+                    : _showHighlight || (control.enabled && control.hovered) ? qgcPal.accent : qgcPal.glassBorder
         color: !control._solidFill && control._showHighlight ? qgcPal.accentSubtle : control.backgroundColor
+        // The primary action carries the accent gradient
+        gradient: control.primary && control.enabled ? primaryGradient : null
+        opacity: control.primary && !control.enabled ? 0.5 : 1
+
+        AccentGradient { id: primaryGradient }
 
         Rectangle {
             anchors.fill: parent
@@ -88,7 +96,7 @@ Button {
             font.pointSize: control.pointSize
             font.family: control.font.family
             font.weight: fontWeight
-            color: primary ? qgcPal.accentText : qgcPal.textPrimary
+            color: primary ? qgcPal.accentText : destructive ? qgcPal.errorText : qgcPal.textPrimary
             visible: control.text !== ""
         }
     }

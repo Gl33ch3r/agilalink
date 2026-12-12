@@ -16,6 +16,17 @@ static const QString kQGCTerrain = QStringLiteral("QGC Terrain");
 
 // --- Provider registry ---
 
+void UrlFactoryTest::_testOpenSeaMapIsOverlay()
+{
+    const QString seamarks = QStringLiteral("OpenSeaMap Seamarks");
+    QVERIFY(UrlFactory::getProviderTypes().contains(seamarks));
+    QVERIFY(UrlFactory::isOverlay(seamarks));
+    QVERIFY(!UrlFactory::isOverlay(kBingSatellite));
+    QVERIFY(!UrlFactory::isOverlay(QString()));
+    QCOMPARE(UrlFactory::getTileURL(seamarks, 3, 5, 10),
+             QUrl(QStringLiteral("https://tiles.openseamap.org/seamark/10/3/5.png")));
+}
+
 void UrlFactoryTest::_testGetProviderTypesNotEmpty()
 {
     const QStringList types = UrlFactory::getProviderTypes();
@@ -110,6 +121,7 @@ void UrlFactoryTest::_testCacheIdsArePermanent()
         {QStringLiteral("Street Map"), 37},          {QStringLiteral("OpenAIP"), 38},
         {QStringLiteral("CustomURL Custom"), 39},    {QStringLiteral("Copernicus"), 40},
         {QStringLiteral("Terrarium"), 41},           {QStringLiteral("QGC Terrain"), 42},
+        {QStringLiteral("Mapbox Terrain"), 43},      {QStringLiteral("OpenSeaMap Seamarks"), 44},
     };
 
     // The whole table, not only the providers of this build: some are compiled out or removed

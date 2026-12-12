@@ -96,14 +96,17 @@ qt_add_qml_module(
     VERSION 1.0
     RESOURCE_PREFIX /qml
     QML_FILES
+        AccentGradient.qml
         AltFrameCombo.qml
         AltFrameDialog.qml
         AppSettings.qml
         APMSubMotorDisplay.qml
         AutotuneUI.qml
         AxisMonitor.qml
+        BentoTile.qml
         CameraTriggerIcon.qml
         ClickableColor.qml
+        ColorSchemeCards.qml
         ConfigButton.qml
         ConfigSection.qml
         ConnectionStatusRow.qml
@@ -116,6 +119,7 @@ qt_add_qml_module(
         FileButton.qml
         FixStatusDot.qml
         FlightModeMenu.qml
+        GlassPanel.qml
         HorizontalFactValueGrid.qml
         IndicatorButton.qml
         InstrumentValueEditDialog.qml
@@ -123,10 +127,13 @@ qt_add_qml_module(
         InstrumentValueValue.qml
         JoystickThumbPad.qml
         KMLOrSHPFileDialog.qml
+        KeyCap.qml
         LabelledButton.qml
         LabelledComboBox.qml
         LabelledLabel.qml
         LogReplayStatusBar.qml
+        LogReplayVideoPanel.qml
+        MapTileFrame.qml
         MapViewportTools.qml
         MissionCommandDialog.qml
         MvPanelPage.qml
@@ -135,6 +142,7 @@ qt_add_qml_module(
         ParameterEditor.qml
         ParameterEditorDialog.qml
         PIDTuning.qml
+        ProgressRing.qml
         PipState.qml
         PipView.qml
         PreFlightCheckButton.qml
@@ -174,6 +182,7 @@ qt_add_qml_module(
         QGCRadioButtonBar.qml
         QGCRoundButton.qml
         QGCSimpleMessageDialog.qml
+        QGCSegmentedControl.qml
         QGCSlider.qml
         QGCSwipeView.qml
         QGCTextField.qml
@@ -187,6 +196,7 @@ qt_add_qml_module(
         SetupPage.qml
         SidebarDivider.qml
         SliderSwitch.qml
+        Sparkline.qml
         SubMenuButton.qml
         TimedProgressTracker.qml
         ToolIndicatorPage.qml

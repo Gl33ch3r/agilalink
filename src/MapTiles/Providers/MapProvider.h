@@ -57,6 +57,8 @@ public:
     virtual double tileY2lat(int y, int z) const;
 
     virtual bool isElevationProvider() const { return false; }
+    /// True for transparent tiles drawn over another provider's imagery, never a map of their own
+    virtual bool isOverlayProvider() const { return false; }
     virtual bool isBingProvider() const { return false; }
 
     /// True if the provider's tiles are replaced in place on its server. The tile cache then

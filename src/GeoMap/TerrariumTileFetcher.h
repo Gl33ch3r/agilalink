@@ -9,6 +9,8 @@
 
 #pragma once
 
+#include <memory>
+
 #include <QtCore/QElapsedTimer>
 #include <QtCore/QHash>
 #include <QtCore/QRectF>
@@ -17,6 +19,7 @@
 #include "ElevationTilePyramid.h"
 #include "HeightSource.h"
 
+class ElevationProvider;
 class HeightField;
 class QImage;
 class QNetworkAccessManager;
@@ -46,11 +49,16 @@ class TerrariumTileFetcher : public HeightSource
 public:
     /// \a networkManager overrides the internally created one, and \a dataMonitor
     /// TerrainDataMonitor::instance() (test injection seams)
+    /// \a providerType names the elevation provider read: QGC's terrain tiles by default, or another one such as
+    /// Mapbox Terrain-RGB, decoded with that provider's encoding
     explicit TerrariumTileFetcher(QObject* parent = nullptr, QNetworkAccessManager* networkManager = nullptr,
-                                  TerrainDataMonitor* dataMonitor = nullptr);
+                                  TerrainDataMonitor* dataMonitor = nullptr, const QString& providerType = QString());
 
-    /// Highest zoom the terrarium dataset serves (deeper patches sample the ancestor)
+    /// Highest zoom QGC's terrain tiles serve (deeper patches sample the ancestor)
     static constexpr int kMaxTileZoom = 13;
+
+    /// Highest zoom the provider read serves
+    int maxTileZoom() const { return _maxTileZoom; }
 
     /// Coarse ancestor zoom fetched alongside every finer tile, for the tile and
     /// its neighbors; finer tiles wait for all of them so no region ever has fine
@@ -102,6 +110,12 @@ private:
     bool _shouldWarnFailure();
 
     static constexpr int kFailureWarnIntervalMs = 10000;  ///< throttle for fetch-failure warnings
+
+    /// The provider read, which decodes its tiles' heights
+
+    std::shared_ptr<const ElevationProvider> _provider;
+
+    int _maxTileZoom = kMaxTileZoom;
 
     TerrainTileLoader* _loader = nullptr;
     QHash<int, PendingRequest> _pending;

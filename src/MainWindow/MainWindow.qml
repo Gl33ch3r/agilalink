@@ -134,6 +134,24 @@ ApplicationWindow {
     /// Which main view is showing: "fly", "plan", "setup", "analyze", "settings", or "" for other tools
     readonly property string activeView: toolDrawer.visible ? toolDrawer.toolKind : (planView.visible ? "plan" : "fly")
 
+    /// Title of the current view, shown after the vehicle in the top bar
+    readonly property string activeViewTitle: {
+        switch (activeView) {
+        case "fly":     return qsTr("Fly")
+        case "plan":    return qsTr("Plan")
+        default:        return toolDrawer.toolTitle
+        }
+    }
+
+    // Narrow windows get a slimmer rail and tighter margins so pages keep their width
+    readonly property bool _compactChrome: width < ScreenTools.defaultFontPixelHeight * 70
+
+    function showCommandPalette() {
+        if (allowViewSwitch()) {
+            commandPalette.open()
+        }
+    }
+
     function showPlanView() {
         flyView.visible = false
         planView.visible = true
@@ -156,7 +174,7 @@ ApplicationWindow {
     }
 
     function showAnalyzeTool() {
-        showTool(qsTr("Analyze tools"), "qrc:/qml/QGroundControl/AnalyzeView/AnalyzeView.qml", "/qmlimages/Analyze.svg", "analyze")
+        showTool(qsTr("Analyze"), "qrc:/qml/QGroundControl/AnalyzeView/AnalyzeView.qml", "/qmlimages/Analyze.svg", "analyze")
     }
 
     function showVehicleConfig() {
@@ -166,6 +184,11 @@ ApplicationWindow {
     function showVehicleConfigParametersPage() {
         showVehicleConfig()
         toolDrawerLoader.item.showParametersPanel()
+    }
+
+    function showVehicleComponentConfigPage(vehicleComponent) {
+        showVehicleConfig()
+        toolDrawerLoader.item.showVehicleComponentPanel(vehicleComponent)
     }
 
     function showKnownVehicleComponentConfigPage(knownVehicleComponent) {
@@ -344,20 +367,66 @@ ApplicationWindow {
         color:          QGroundControl.globalPalette.window
     }
 
-    // Disabled under the tool drawer: pointer handlers (e.g. GeoMap DragHandler) still get presses through it and steal drags
-    FlyView {
-        id:                     flyView
-        objectName:             "mainView_fly"
-        anchors.fill:           parent
-        enabled:                !toolDrawer.visible
+    NavRail {
+        id:             navRail
+        anchors.left:   parent.left
+        anchors.top:    parent.top
+        anchors.bottom: parent.bottom
+        width:          implicitWidth
+        compact:        mainWindow._compactChrome
+        visible:        !QGroundControl.videoManager.fullScreen
     }
 
-    PlanView {
-        id:             planView
-        objectName:     "mainView_plan"
-        anchors.fill:   parent
-        visible:        false
-        enabled:        !toolDrawer.visible
+    MainToolBar {
+        id:             mainToolBar
+        anchors.left:   navRail.visible ? navRail.right : parent.left
+        anchors.right:  parent.right
+        anchors.top:    parent.top
+        height:         implicitHeight
+        viewTitle:      mainWindow.activeViewTitle
+        visible:        !QGroundControl.videoManager.fullScreen
+        onCommandSearchRequested: mainWindow.showCommandPalette()
+    }
+
+    // Everything below the top bar; each view lays out its own tiles inside
+    Item {
+        id:                     contentArea
+        anchors.left:           navRail.visible ? navRail.right : parent.left
+        anchors.right:          parent.right
+        anchors.top:            mainToolBar.visible ? mainToolBar.bottom : parent.top
+        anchors.bottom:         parent.bottom
+        anchors.leftMargin:     _contentMargin
+        anchors.rightMargin:    _contentMargin
+        anchors.bottomMargin:   _contentMargin
+
+        readonly property real _contentMargin: QGroundControl.videoManager.fullScreen ? 0
+                                               : ScreenTools.defaultFontPixelHeight * (mainWindow._compactChrome ? 0.5 : 1.25)
+
+        // Disabled under the tool drawer: pointer handlers (e.g. GeoMap DragHandler) still get presses through it and steal drags
+        FlyView {
+            id:                     flyView
+            objectName:             "mainView_fly"
+            anchors.fill:           parent
+            enabled:                !toolDrawer.visible
+        }
+
+        PlanView {
+            id:             planView
+            objectName:     "mainView_plan"
+            anchors.fill:   parent
+            visible:        false
+            enabled:        !toolDrawer.visible
+        }
+    }
+
+    Shortcut {
+        sequences:      [ "Ctrl+K" ]
+        context:        Qt.ApplicationShortcut
+        onActivated:    mainWindow.showCommandPalette()
+    }
+
+    CommandPalette {
+        id: commandPalette
     }
 
     footer: LogReplayStatusBar {
@@ -428,9 +497,11 @@ ApplicationWindow {
         }
     }
 
+    // Setup, Analyze, Settings and other tools fill the content area and lay out their own tiles
     Rectangle {
         id:             toolDrawer
         objectName:     "mainView_toolDrawer"
+        parent:         contentArea
         anchors.fill:   parent
         visible:        false
         color:          qgcPal.window
@@ -452,69 +523,10 @@ ApplicationWindow {
             anchors.fill: parent
         }
 
-        // Same floating rail as the Fly view: logo menu, page title and the view switcher
-        Item {
-            id:             toolDrawerToolbar
-            anchors.left:   parent.left
-            anchors.right:  parent.right
-            anchors.top:    parent.top
-            height:         ScreenTools.toolbarHeight + _railMargin
-
-            readonly property real _railMargin: ScreenTools.defaultFontPixelHeight * 0.75
-
-            QGCPanel {
-                id:                     toolDrawerRail
-                anchors.fill:           parent
-                anchors.leftMargin:     toolDrawerToolbar._railMargin
-                anchors.rightMargin:    toolDrawerToolbar._railMargin
-                anchors.topMargin:      toolDrawerToolbar._railMargin
-                showShadow:             false
-            }
-
-            RowLayout {
-                id:                     toolDrawerToolbarLayout
-                anchors.fill:           toolDrawerRail
-                anchors.leftMargin:     ScreenTools.defaultFontPixelWidth
-                anchors.rightMargin:    ScreenTools.defaultFontPixelWidth
-                spacing:                ScreenTools.defaultFontPixelWidth * 1.5
-
-                Rectangle {
-                    Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 2.4
-                    Layout.preferredHeight: Layout.preferredWidth
-                    radius:                 ScreenTools.defaultFontPixelHeight * 0.5
-                    color:                  qgcPal.brandPrimary
-
-                    QGCToolBarButton {
-                        id:                 qgcButton
-                        objectName:         "toolbar_qgcLogo"
-                        anchors.centerIn:   parent
-                        height:             parent.height
-                        leftPadding:        0
-                        rightPadding:       0
-                        icon.source:        "/res/QGCLogoFull.svg"
-                        logo:               true
-                        onClicked:          mainWindow.showToolSelectDialog()
-                    }
-                }
-
-                QGCLabel {
-                    id:                 toolbarDrawerText
-                    Layout.fillWidth:   true
-                    text:               toolDrawer.toolTitle
-                    font.pointSize:     ScreenTools.mediumFontPointSize
-                    font.weight:        Font.Bold
-                }
-
-                ViewSwitcher { }
-            }
-        }
-
         Loader {
-            id:             toolDrawerLoader
-            anchors.left:   parent.left
-            anchors.right:  parent.right
-            anchors.top:    toolDrawerToolbar.bottom
-            anchors.bottom: parent.bottom
+            id:                 toolDrawerLoader
+            anchors.fill:       parent
+            clip:               true
         }
     }
 
@@ -549,7 +561,7 @@ ApplicationWindow {
     Popup {
         id:                 criticalVehicleMessagePopup
         objectName:         "criticalVehicleMessage_popup"
-        y:                  ScreenTools.toolbarHeight + ScreenTools.defaultFontPixelHeight - topInset
+        y:                  mainToolBar.y + mainToolBar.height + ScreenTools.defaultFontPixelHeight - topInset
         x:                  Math.round((mainWindow.width - width) * 0.5)
         width:              mainWindow.width  * 0.55
         height:             criticalVehicleMessageText.contentHeight + _chromeHeight
@@ -584,7 +596,7 @@ ApplicationWindow {
             close()
             if (additionalCriticalMessagesReceived) {
                 additionalCriticalMessagesReceived = false
-                flyView.dropMainStatusIndicatorTool(true /* showMessages */)
+                mainToolBar.dropMainStatusIndicatorTool(true /* showMessages */)
             }
         }
 
@@ -677,7 +689,7 @@ ApplicationWindow {
     Popup {
         id:             indicatorDrawer
         x:              calcXPosition()
-        y:              ScreenTools.toolbarHeight + _margins
+        y:              mainToolBar.y + mainToolBar.height
         leftInset:      0
         rightInset:     0
         topInset:       0
@@ -721,10 +733,9 @@ ApplicationWindow {
             Rectangle {
                 id:             backgroundRect
                 anchors.fill:   parent
-                color:          QGroundControl.globalPalette.window
-                border.color:   QGroundControl.globalPalette.borderSubtle
-                radius:         indicatorDrawer._margins
-                opacity:        0.85
+                color:          QGroundControl.globalPalette.windowPanel
+                border.color:   QGroundControl.globalPalette.glassBorder
+                radius:         ScreenTools.defaultFontPixelHeight * 0.875
             }
 
             Rectangle {
@@ -759,7 +770,7 @@ ApplicationWindow {
             contentHeight:  indicatorDrawerLoader.height
 
             property real _availableWidth:  mainWindow.contentItem.width - (2 * indicatorDrawer._margins) - (indicatorDrawer.padding * 2)
-            property real _availableHeight: mainWindow.contentItem.height - ScreenTools.toolbarHeight - (2 * indicatorDrawer._margins) - (indicatorDrawer.padding * 2)
+            property real _availableHeight: mainWindow.contentItem.height - (mainToolBar.y + mainToolBar.height) - (2 * indicatorDrawer._margins) - (indicatorDrawer.padding * 2)
 
             Loader {
                 id:         indicatorDrawerLoader

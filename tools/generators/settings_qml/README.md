@@ -58,6 +58,8 @@ Defines the ordered list of pages in the Settings sidebar.
 | `pageDefinition` | string | `*.SettingsUI.json` file to generate from |
 | `url` | string | `qrc:` URL of a hand-written QML page (bypasses generation) |
 | `visible` | string | QML expression; entry hidden when falsy |
+| `group` | string | Sidebar heading shown above the first available page of a run of pages with the same group |
+| `description` | string | One-line summary shown under the page title |
 | `divider` | bool | Insert a visual divider instead of a page entry |
 
 A page entry must have exactly one of `pageDefinition` (generated) or `url` (hand-written).
@@ -130,6 +132,7 @@ A collapsible group with an optional heading.
 | --- | --- | --- | --- |
 | `heading` | string | no | Group heading (translatable) |
 | `headingDescription` | string | no | QML expression for a dynamic description under the heading |
+| `icon` | string | no | `qrc:` path for an icon shown before the heading |
 | `showWhen` | string | no | QML expression; group hidden when falsy |
 | `enableWhen` | string | no | QML expression; group disabled when falsy |
 | `sectionName` | string | no | Tree-nav display name; falls back to `heading` |
@@ -155,7 +158,7 @@ A collapsible group with an optional heading.
 | `placeholder` | string | no | Placeholder text for text fields |
 | `value` | string | no | QML expression shown by an `info` control |
 | `component` | string | no | Hand-written QML component a `component` control embeds; it needs no `setting` |
-| `properties` | object | no | Extra QML property bindings for `browse`/`scaler`/`component` controls (see below) |
+| `properties` | object | no | Extra QML property bindings for `browse`/`scaler`/`segmented`/`cards`/`component` controls (see below) |
 | `enableCheckbox` | object | no | Enable-checkbox for sliders (see below) |
 | `button` | object | no | Adjacent button for `slider` or `info` controls (see below) |
 
@@ -186,6 +189,8 @@ Explicit `control` values:
 | `slider` | Slider with optional enable-checkbox and adjacent button |
 | `browse` | `LabelledFactBrowse` file/path browser (desktop only; pair with `showWhen: "!ScreenTools.isMobile"`) |
 | `scaler` | `LabelledFactIncrementer` percentage scaler (for `uiScalePercent`) |
+| `segmented` | `LabelledFactSegmented` enum choices side by side; `displayStrings` sets short labels |
+| `cards` | `FactChoiceCards` enum choices as cards; `iconSources` and `descriptions` decorate them |
 | `component` | The hand-written QML component named by `component`, inside the group |
 | `info` | Read-only `LabelledLabel` showing `label` and `value`; an optional `button` adds an action |
 
@@ -196,7 +201,7 @@ Explicit `control` values:
 | `enableCheckbox` | object | `{ "checked": "expr", "onClicked": "body" }` |
 | `button` | object | `{ "text": "label", "onClicked": "body", "enabled": "expr" }` |
 
-#### `browse` / `scaler` / `component` extra keys
+#### `browse` / `scaler` / `segmented` / `cards` / `component` extra keys
 
 `properties` maps QML property names to values emitted into the control.
 Booleans and numbers map to their QML literals; strings are emitted verbatim

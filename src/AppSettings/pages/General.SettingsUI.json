@@ -6,19 +6,100 @@
     },
     "groups": [
         {
-            "heading": "General",
-            "keywords": ["language", "locale", "color scheme", "dark mode", "theme", "palette", "follow me", "audio", "volume", "sound", "gstreamer", "debug level", "ui scale", "font size", "zoom", "save path", "storage", "reset", "clear settings", "factory reset"],
+            "heading": "Appearance",
+            "icon": "qrc:/qmlimages/SetAppearance.svg",
+            "keywords": ["language", "locale", "color scheme", "dark mode", "theme", "palette", "ui scale", "font size", "zoom"],
             "controls": [
+                {
+                    "control": "component",
+                    "component": "ColorSchemeCards",
+                    "showWhen": "_appSettings.indoorPalette.userVisible"
+                },
                 {
                     "setting": "appSettings.qLocaleLanguage",
                     "control": "combobox"
                 },
                 {
-                    "setting": "appSettings.indoorPalette"
+                    "setting": "appSettings.uiScalePercent",
+                    "control": "scaler"
+                }
+            ]
+        },
+        {
+            "heading": "Units",
+            "icon": "qrc:/qmlimages/SetUnits.svg",
+            "keywords": ["units", "metric", "imperial", "distance", "speed", "area", "temperature", "feet", "meters", "coordinates", "dms", "utm", "mgrs"],
+            "showWhen": "QGroundControl.settingsManager.unitsSettings.userVisible",
+            "controls": [
+                {
+                    "setting": "unitsSettings.horizontalDistanceUnits",
+                    "control": "segmented",
+                    "properties": {
+                        "displayStrings": "[qsTr(\"ft\"), qsTr(\"m\")]"
+                    }
                 },
                 {
-                    "setting": "appSettings.followTarget"
+                    "setting": "unitsSettings.verticalDistanceUnits",
+                    "control": "segmented",
+                    "properties": {
+                        "displayStrings": "[qsTr(\"ft\"), qsTr(\"m\")]"
+                    }
                 },
+                {
+                    "setting": "unitsSettings.speedUnits",
+                    "control": "segmented",
+                    "properties": {
+                        "displayStrings": "[qsTr(\"ft/s\"), qsTr(\"m/s\"), qsTr(\"mph\"), qsTr(\"km/h\"), qsTr(\"kn\")]"
+                    }
+                },
+                {
+                    "setting": "unitsSettings.areaUnits",
+                    "control": "segmented",
+                    "properties": {
+                        "displayStrings": "[qsTr(\"ft²\"), qsTr(\"m²\"), qsTr(\"km²\"), qsTr(\"ha\"), qsTr(\"acre\"), qsTr(\"mi²\")]"
+                    }
+                },
+                {
+                    "setting": "unitsSettings.temperatureUnits",
+                    "control": "segmented",
+                    "properties": {
+                        "displayStrings": "[qsTr(\"°C\"), qsTr(\"°F\")]"
+                    }
+                },
+                {
+                    "setting": "unitsSettings.coordinateFormat",
+                    "control": "combobox"
+                }
+            ]
+        },
+        {
+            "heading": "Vehicle Preferences",
+            "icon": "qrc:/qmlimages/SetVehicle.svg",
+            "keywords": ["firmware", "ardupilot", "px4", "vehicle", "multirotor", "fixed wing", "vtol", "rover", "sub"],
+            "showWhen": "_appSettings.preferredFirmwareClass.userVisible || _appSettings.preferredVehicleClass.userVisible",
+            "controls": [
+                {
+                    "setting": "appSettings.preferredFirmwareClass",
+                    "control": "cards",
+                    "properties": {
+                        "iconSources": "[\"/qmlimages/SetLayers.svg\", \"/qmlimages/SetCpu.svg\", \"/qmlimages/SetCpu.svg\"]",
+                        "descriptions": "[qsTr(\"Show everything\"), qsTr(\"Autopilot stack\"), qsTr(\"Autopilot stack\")]"
+                    }
+                },
+                {
+                    "setting": "appSettings.preferredVehicleClass",
+                    "control": "cards",
+                    "properties": {
+                        "iconSources": "[\"/qmlimages/SetLayers.svg\", \"/qmlimages/SetADSB.svg\", \"/qmlimages/SetVehicle.svg\", \"/qmlimages/SetVehicle.svg\", \"/qmlimages/Set3D.svg\", \"/qmlimages/Set3D.svg\"]"
+                    }
+                }
+            ]
+        },
+        {
+            "heading": "Audio & Position",
+            "icon": "qrc:/qmlimages/SetAudio.svg",
+            "keywords": ["audio", "volume", "sound", "voice", "follow me", "gcs position"],
+            "controls": [
                 {
                     "setting": "appSettings.audioVolume",
                     "control": "slider",
@@ -33,65 +114,33 @@
                     }
                 },
                 {
-                    "setting": "appSettings.androidDontSaveToSDCard",
-                    "showWhen": "ScreenTools.isMobile"
-                },
-                {
-                    "setting": "appSettings.uiScalePercent",
-                    "control": "scaler"
-                },
+                    "setting": "appSettings.followTarget"
+                }
+            ]
+        },
+        {
+            "heading": "Storage",
+            "icon": "qrc:/qmlimages/SetFolder.svg",
+            "keywords": ["save path", "storage", "folder", "directory", "sd card"],
+            "controls": [
                 {
                     "setting": "appSettings.savePath",
                     "control": "browse",
                     "showWhen": "!ScreenTools.isMobile"
                 },
                 {
+                    "setting": "appSettings.androidDontSaveToSDCard",
+                    "showWhen": "ScreenTools.isMobile"
+                }
+            ]
+        },
+        {
+            "heading": "Reset",
+            "icon": "qrc:/qmlimages/SetWarning.svg",
+            "keywords": ["reset", "clear settings", "factory reset", "defaults"],
+            "controls": [
+                {
                     "setting": "appSettings.clearSettingsNextBoot"
-                }
-            ]
-        },
-        {
-            "heading": "Vehicle Preferences",
-            "keywords": ["firmware", "ardupilot", "px4", "vehicle", "multirotor", "fixed wing", "vtol", "rover", "sub"],
-            "controls": [
-                {
-                    "setting": "appSettings.preferredFirmwareClass",
-                    "control": "combobox"
-                },
-                {
-                    "setting": "appSettings.preferredVehicleClass",
-                    "control": "combobox"
-                }
-            ]
-        },
-        {
-            "heading": "Units",
-            "keywords": ["units", "metric", "imperial", "distance", "speed", "area", "temperature", "feet", "meters", "coordinates", "dms", "utm", "mgrs"],
-            "showWhen": "QGroundControl.settingsManager.unitsSettings.userVisible",
-            "controls": [
-                {
-                    "setting": "unitsSettings.horizontalDistanceUnits",
-                    "control": "combobox"
-                },
-                {
-                    "setting": "unitsSettings.verticalDistanceUnits",
-                    "control": "combobox"
-                },
-                {
-                    "setting": "unitsSettings.areaUnits",
-                    "control": "combobox"
-                },
-                {
-                    "setting": "unitsSettings.speedUnits",
-                    "control": "combobox"
-                },
-                {
-                    "setting": "unitsSettings.temperatureUnits",
-                    "control": "combobox"
-                },
-                {
-                    "setting": "unitsSettings.coordinateFormat",
-                    "control": "combobox"
                 }
             ]
         }

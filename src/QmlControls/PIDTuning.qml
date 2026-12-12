@@ -7,8 +7,11 @@ import QGroundControl
 import QGroundControl.Controls
 import QGroundControl.FactControls
 
-RowLayout {
-    spacing: _margins
+// Chart beside the tuning controls, or below them when the page is too narrow for both
+GridLayout {
+    columns:        _stacked ? 1 : 2
+    columnSpacing:  _margins
+    rowSpacing:     _margins
 
     QGCPalette { id: qgcPal }
 
@@ -24,6 +27,8 @@ RowLayout {
     property bool   useAutoTuning:      false
 
     property real   _margins:           ScreenTools.defaultFontPixelHeight / 2
+    readonly property real _minChartWidth: ScreenTools.defaultFontPixelWidth * 40
+    readonly property bool _stacked:    availableWidth < _minChartWidth + rightPanel.implicitWidth + _margins * 2
     property int    _currentAxis:       0
     property var    _xAxis:             xAxis
     property var    _yAxis:             yAxis
@@ -61,14 +66,21 @@ RowLayout {
         yAxis.max = newMax
     }
 
+    // A flat signal (or the first sample) would leave the axis an empty range, which the chart cannot map
+    function _keepYAxisOpen() {
+        if (!(_yAxis.max > _yAxis.min)) {
+            _yAxis.max = _yAxis.min + _tickSeparation
+        }
+    }
+
     function resetGraphs() {
         for (var i = 0; i < chart.seriesList.length; ++i) {
             chart.seriesList[i].clear()
         }
-        _xAxis.min = 0
+        _xAxis.min = -chartDisplaySec
         _xAxis.max = 0
         _yAxis.min = 0
-        _yAxis.max = 0
+        _yAxis.max = _tickSeparation
         _msecs = 0
         _last_t = 0
     }
@@ -150,6 +162,7 @@ RowLayout {
                         adjustYAxisMin(_yAxis, value)
                         adjustYAxisMax(_yAxis, value)
                     }
+                    _keepYAxisOpen()
                     // limit history
                     var minSec = _msecs/1000 - 3*60
                     while (chart.seriesList[i].count > 0 && chart.seriesList[i].at(0).x < minSec) {
@@ -170,6 +183,8 @@ RowLayout {
     Column {
         id:                 leftPanel
         Layout.fillWidth:   true
+        Layout.row:         _stacked ? 1 : 0
+        Layout.column:      0
         Layout.alignment:   Qt.AlignTop
         spacing:            ScreenTools.defaultFontPixelHeight / 4
         clip:               true // chart has redraw problems
@@ -184,10 +199,10 @@ RowLayout {
 
         GraphsView {
             id:                     chart
-            width:                  Math.max(_minChartWidth, availableWidth - rightPanel.width - parent.spacing - _margins)
+            width:                  _stacked ? Math.max(_minChartWidth, availableWidth - _margins)
+                                             : Math.max(_minChartWidth, availableWidth - rightPanel.width - parent.spacing - _margins)
             height:                 Math.max(_minChartHeight, availableHeight - leftPanelBottomColumn.height - chartTitleLabel.height - legendRow.height - parent.spacing * 3 - _margins)
 
-            property real _minChartWidth:   ScreenTools.defaultFontPixelWidth * 40
             property real _minChartHeight:  ScreenTools.defaultFontPixelHeight * 15
 
             theme: GraphsTheme {
@@ -202,7 +217,7 @@ RowLayout {
 
             axisX: ValueAxis {
                 id:                     xAxis
-                min:                    0
+                min:                    -chartDisplaySec
                 max:                    0
                 labelFormat:            "%.1f"
                 titleText:              ScreenTools.isShortScreen ? "" : qsTr("sec")
@@ -341,6 +356,9 @@ RowLayout {
     ColumnLayout {
         id:                 rightPanel
         Layout.alignment:   Qt.AlignTop
+        // Stacked, the controls come first so they stay in view above the chart
+        Layout.row:         0
+        Layout.column:      _stacked ? 0 : 1
 
         RowLayout {
             visible: showAutoTuning

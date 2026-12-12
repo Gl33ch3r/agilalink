@@ -9,11 +9,11 @@ ToolStripActionList {
 
     model: [
         Viewer3DShowAction { },
-        GuidedActionTakeoff { },
-        GuidedActionLand { },
-        GuidedActionRTL { },
         GuidedActionPause { },
         FlyViewAdditionalActionsButton { },
+        GuidedActionRTL { },
+        GuidedActionTakeoff { },
+        GuidedActionLand { },
         FlyViewGripperButton { }
     ]
 }

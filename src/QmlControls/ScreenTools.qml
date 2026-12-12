@@ -113,14 +113,14 @@ Item {
     property real comboBoxPadding:                  defaultFontPixelWidth
     property real controlVerticalPadding:           Math.round(defaultFontPixelHeight * 0.3)
     property real implicitSliderHeight:             defaultFontPixelHeight
-    property real defaultBorderRadius:              defaultFontPixelWidth / 2
+    property real defaultBorderRadius:              defaultFontPixelHeight * 0.5
 
     // It's not possible to centralize an even number of pixels, checkBoxIndicatorSize should be an odd number to allow centralization
     property real checkBoxIndicatorSize:            2 * Math.floor(defaultFontPixelHeight / 2) + 1
     property real radioButtonIndicatorSize:         checkBoxIndicatorSize
 
     readonly property string normalFontFamily:      ScreenToolsController.normalFontFamily
-    readonly property string condensedFontFamily:   ScreenToolsController.condensedFontFamily ///< Telemetry readouts
+    readonly property string numericFontFamily:     ScreenToolsController.numericFontFamily ///< Large telemetry numbers
     readonly property string fixedFontFamily:       ScreenToolsController.fixedFontFamily
     /* This mostly works but for some reason, reflowWidths() in SetupView doesn't change size.
        I've disabled (in release builds) until I figure out why. Changes require a restart for now.

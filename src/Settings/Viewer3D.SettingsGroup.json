@@ -13,12 +13,33 @@
         {
             "name": "mapProvider",
             "shortDesc": "Data source for 3D map terrain and building information.",
+            "longDesc": "OpenStreetMap file reads buildings from an .osm file you download yourself. OpenStreetMap online downloads the buildings around the vehicle, or around the map view without one, from the Overpass API: about 1.5 km across, fetched again when the vehicle leaves it, and kept in the cache for use offline.",
             "type": "uint32",
-            "enumStrings": "OpenStreetMap",
-            "enumValues": "0",
+            "enumStrings": "OpenStreetMap file,OpenStreetMap online",
+            "enumValues": "0,1",
             "default": 0,
             "label": "3D map data provider",
-            "keywords": "3d map"
+            "keywords": "3d map,overpass,online,buildings"
+        },
+        {
+            "name": "imagery",
+            "shortDesc": "Imagery draped over the ground of the 3D View.",
+            "longDesc": "Same as the map uses the map type of the Fly View. Satellite uses Mapbox Satellite when a Mapbox token is set, else Bing Satellite.",
+            "type": "uint32",
+            "enumStrings": "Same as the map,Satellite",
+            "enumValues": "0,1",
+            "default": 1,
+            "label": "Ground imagery",
+            "keywords": "3d view,satellite,imagery"
+        },
+        {
+            "name": "terrainRelief",
+            "shortDesc": "Shapes the ground of the 3D View from terrain heights, and stands the buildings, vehicles and missions on it.",
+            "longDesc": "Heights come from the AgilaLink terrain tiles, so they need an internet connection or an offline elevation tile set. Without them the ground is flat.",
+            "type": "bool",
+            "default": true,
+            "label": "Terrain relief",
+            "keywords": "3d view,terrain,relief,elevation"
         },
         {
             "name": "osmFilePath",

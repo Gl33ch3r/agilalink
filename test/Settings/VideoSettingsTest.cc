@@ -14,6 +14,8 @@ namespace {
 
 const QString kTestCamera = QStringLiteral("QGC Test Camera");
 const QString kOtherTestCamera = QStringLiteral("QGC Other Test Camera");
+// How videoSource lists a camera, so that it reads as a USB device among the stream sources
+const QString kOtherTestCameraLabel = QStringLiteral("USB video: QGC Other Test Camera");
 
 // The control the settings page shows for videoSource.
 constexpr const char* kVideoSourceComboBoxQml = R"QML(
@@ -84,15 +86,22 @@ void VideoSettingsTest::_videoSourcesFollowCameras()
     videoSettings._updateVideoSources();
     QCOMPARE(videoSource->enumValues(), fixedSources + QVariantList({kTestCamera, kOtherTestCamera}));
     QCOMPARE(comboBox->property("count").toInt(), fixedSources.size() + 2);
+    // The settings page tells cameras from streams, and plugged-in cameras from the others.
+    QVERIFY(videoSettings.isCameraSource(kTestCamera));
+    QVERIFY(!videoSettings.isCameraSource(QString::fromLatin1(VideoSettings::videoSourceRTSP)));
+    QVERIFY(!videoSettings.isCameraSource(QString::fromLatin1(VideoSettings::videoDisabled)));
+    QVERIFY(!videoSettings.isCameraSource(QString()));
+    QVERIFY(videoSettings.cameraAttached(kTestCamera));
     videoSource->setRawValue(kOtherTestCamera);
-    QTRY_COMPARE_WITH_TIMEOUT(comboBox->property("currentText").toString(), kOtherTestCamera, TestTimeout::shortMs());
+    QTRY_COMPARE_WITH_TIMEOUT(comboBox->property("currentText").toString(), kOtherTestCameraLabel, TestTimeout::shortMs());
 
     // An unplugged camera that isn't selected is no longer offered, and the selected one still is.
     cameras = {kOtherTestCamera};
     videoSettings._updateVideoSources();
+    QVERIFY(!videoSettings.cameraAttached(kTestCamera));
     QCOMPARE(videoSource->enumValues(), fixedSources + QVariantList({kOtherTestCamera}));
     QCOMPARE(comboBox->property("count").toInt(), fixedSources.size() + 1);
-    QTRY_COMPARE_WITH_TIMEOUT(comboBox->property("currentText").toString(), kOtherTestCamera, TestTimeout::shortMs());
+    QTRY_COMPARE_WITH_TIMEOUT(comboBox->property("currentText").toString(), kOtherTestCameraLabel, TestTimeout::shortMs());
 
     // With the cameras as they were, the combo box is left alone.
     QSignalSpy enumsSpy(videoSource, &Fact::enumsChanged);
@@ -104,18 +113,21 @@ void VideoSettingsTest::_absentStoredCameraStaysSelected_data()
 {
     QTest::addColumn<QString>("setting");
     QTest::addColumn<QString>("noCamera");  ///< The setting's first choice, which selects no camera
+    QTest::addColumn<QString>("label");     ///< How the setting lists kTestCamera
 
     QTest::newRow("video source") << QString::fromLatin1(VideoSettings::videoSourceName)
-                                  << QString::fromLatin1(VideoSettings::videoDisabled);
-    QTest::newRow("tile camera") << QString::fromLatin1(VideoSettings::uvcTileCameraName) << QString();
+                                  << QString::fromLatin1(VideoSettings::videoDisabled)
+                                  << QStringLiteral("USB video: QGC Test Camera");
+    QTest::newRow("tile camera") << QString::fromLatin1(VideoSettings::uvcTileCameraName) << QString() << kTestCamera;
 }
 
 void VideoSettingsTest::_absentStoredCameraStaysSelected()
 {
     QFETCH(QString, setting);
     QFETCH(QString, noCamera);
+    QFETCH(QString, label);
 
-    const QString notConnected = QStringLiteral("QGC Test Camera (not connected)");
+    const QString notConnected = label + QStringLiteral(" (not connected)");
 
     QStringList cameras;
     VideoSettings videoSettings;
@@ -135,7 +147,7 @@ void VideoSettingsTest::_absentStoredCameraStaysSelected()
     cameras = {kOtherTestCamera, kTestCamera};
     videoSettings._updateVideoSources();
     QCOMPARE(fact->enumValues().mid(fact->enumValues().size() - 2), QVariantList({kOtherTestCamera, kTestCamera}));
-    QCOMPARE(fact->enumStringValue(), kTestCamera);
+    QCOMPARE(fact->enumStringValue(), label);
 
     // Unplugged while selected, it stays selected.
     cameras.clear();

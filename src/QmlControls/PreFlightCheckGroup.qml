@@ -11,6 +11,7 @@ Column  {
     property bool   passed: false
     readonly property bool failed: failedCount > 0
     readonly property Item headerItem: groupHeader
+    readonly property Item contentColumn: innerColumn   ///< where checks created after the group go
 
     readonly property int failedCount: {
         let count = 0

@@ -6,7 +6,8 @@ GuidedToolStripAction {
     text:       _guidedController.landTitle
     message:    _guidedController.landMessage
     iconSource: "/res/land.svg"
-    visible:    _guidedController.takeoffLandSlotShowsLand
+    visible:    _guidedController.takeoffLandSlotShowsLand && !_guidedController.takeoffLandSlotHidden
     enabled:    _guidedController.showLand
     actionID:   _guidedController.actionLand
+    emphasis:   "danger"
 }

@@ -22,7 +22,7 @@ _env = make_env(Path(__file__).parent / "templates")
 
 # Only textfield and auto-detected controls can render a string text field
 _NON_TEXTFIELD_CONTROLS = frozenset(
-    {"component", "info", "checkbox", "combobox", "slider", "browse", "scaler"}
+    {"component", "info", "checkbox", "combobox", "slider", "browse", "scaler", "segmented", "cards"}
 )
 
 
@@ -100,8 +100,13 @@ def _qml_control(
             tr_context=json_context,
         )
         return _wrap_with_description(control_qml, fact_ref, _vis_expr(), indent)
-    elif ctrl.control in ("browse", "scaler"):
-        qml_type = "LabelledFactBrowse" if ctrl.control == "browse" else "LabelledFactIncrementer"
+    elif ctrl.control in ("browse", "scaler", "segmented", "cards"):
+        qml_type = {
+            "browse": "LabelledFactBrowse",
+            "scaler": "LabelledFactIncrementer",
+            "segmented": "LabelledFactSegmented",
+            "cards": "FactChoiceCards",
+        }[ctrl.control]
         label_expr = qml_tr(ctrl.label, json_context) if ctrl.label else "fact.label"
         control_qml = _env.get_template("control_labelled_fact.qml.j2").render(
             indent=indent,
@@ -268,6 +273,7 @@ def generate_page_qml(
                 object_name=group_object_name,
                 heading=qml_tr(grp.heading, json_context) if grp.heading else None,
                 heading_description=grp.headingDescription,
+                icon=grp.icon,
                 visible=visible_expr,
                 enable_when=grp.enableWhen,
                 blocks=blocks,
@@ -372,6 +378,10 @@ def generate_pages_model_qml(pages_json_path: Path, custom_pages_dir: Path | Non
                 "section_bindings": section_bindings,
                 "section_state_name": section_state_name,
                 "visible": entry.get("visible", ""),
+                "group": require_qml_safe_string(entry.get("group", ""), "page group", pages_json_path),
+                "description": require_qml_safe_string(
+                    entry.get("description", ""), "page description", pages_json_path
+                ),
             }
         )
 

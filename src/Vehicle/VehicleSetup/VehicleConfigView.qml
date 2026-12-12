@@ -22,6 +22,7 @@ Rectangle {
     readonly property real      _defaultTextWidth:  ScreenTools.defaultFontPixelWidth
     readonly property real      _horizontalMargin:  _defaultTextWidth / 2
     readonly property real      _verticalMargin:    _defaultTextHeight / 2
+    readonly property real      _navPadding:        _defaultTextHeight * 0.75
     readonly property real      _buttonWidth:       _defaultTextWidth * 18
     readonly property string    _armedVehicleText:  qsTr("This operation cannot be performed while the vehicle is armed.")
 
@@ -142,6 +143,41 @@ Rectangle {
             }
         }
         return false
+    }
+
+    // Required components first in setup order, then the rest in plugin order. Each entry keeps the component's
+    // index in vehicleComponents, which navigation uses.
+    readonly property var _sidebarComponents: {
+        if (!_fullParameterVehicleAvailable) {
+            return []
+        }
+        const components = _activeVehicle.autopilotPlugin.vehicleComponents
+        let entries = []
+        for (let i = 0; i < components.length; i++) {
+            entries.push({ comp: components[i], index: i, required: components[i].requiresSetup })
+        }
+        const required = entries.filter(entry => entry.required).sort((a, b) => a.comp.setupOrder - b.comp.setupOrder)
+        const others = entries.filter(entry => !entry.required)
+        return required.concat(others)
+    }
+    readonly property int _requiredCount:   _sidebarComponents.filter(entry => entry.required).length
+    readonly property int _readyCount:      _sidebarComponents.filter(entry => entry.required && entry.comp.setupComplete).length
+
+    // Heading above the first visible component of its group
+    function _groupHeadingVisible(position) {
+        if (_searchQuery.trim() !== "") {
+            return false
+        }
+        const entry = _sidebarComponents[position]
+        if (!_componentVisible(entry.comp)) {
+            return false
+        }
+        for (let i = position - 1; i >= 0; i--) {
+            if (_componentVisible(_sidebarComponents[i].comp)) {
+                return _sidebarComponents[i].required !== entry.required
+            }
+        }
+        return true
     }
 
     function _componentVisible(component) {
@@ -371,28 +407,81 @@ Rectangle {
 
     Rectangle {
         anchors.fill:       leftPanel
-        anchors.margins:    -_horizontalMargin * 2
+        anchors.margins:    -_navPadding
         color:              qgcPal.windowPanel
         border.color:       qgcPal.borderSubtle
-        radius:             ScreenTools.defaultBorderRadius
+        radius:             ScreenTools.defaultFontPixelHeight * 1.1
     }
 
     ColumnLayout {
         id:                 leftPanel
-        width:              Math.max(buttonColumn.implicitWidth, _fullListWidth, ScreenTools.isMobile ? 0 : ScreenTools.defaultFontPixelWidth * 22)
-        anchors.topMargin:  _verticalMargin * 1.5
-        anchors.bottomMargin: _verticalMargin * 1.5
+        width:              Math.max(buttonColumn.implicitWidth, _fullListWidth, ScreenTools.isMobile ? 0 : ScreenTools.defaultFontPixelHeight * 14)
+        anchors.topMargin:  _navPadding
+        anchors.bottomMargin: _navPadding
         anchors.top:        parent.top
         anchors.bottom:     parent.bottom
-        anchors.leftMargin: _horizontalMargin * 3
+        anchors.leftMargin: _navPadding
         anchors.left:       parent.left
         spacing:            _verticalMargin / 2
+
+        // The vehicle and how much of its required setup is done
+        RowLayout {
+            objectName:             "vehicleConfig_vehicleCard"
+            Layout.fillWidth:       true
+            Layout.bottomMargin:    _verticalMargin / 2
+            spacing:                ScreenTools.defaultFontPixelWidth
+            visible:                _fullParameterVehicleAvailable && !ScreenTools.isShortScreen
+
+            Rectangle {
+                Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 2.4
+                Layout.preferredHeight: Layout.preferredWidth
+                radius:                 ScreenTools.defaultFontPixelHeight * 0.7
+                gradient:               AccentGradient { }
+
+                QGCColoredImage {
+                    anchors.centerIn:   parent
+                    width:              parent.width * 0.55
+                    height:             width
+                    sourceSize.height:  height
+                    source:             "/qmlimages/SetVehicle.svg"
+                    color:              qgcPal.accentText
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth:   true
+                spacing:            0
+
+                QGCLabel {
+                    Layout.fillWidth:   true
+                    text:               _activeVehicle ? qsTr("%1 %2").arg(_activeVehicle.firmwareTypeString).arg(_activeVehicle.vehicleTypeString) : ""
+                    font.weight:        Font.DemiBold
+                    elide:              Text.ElideRight
+                }
+
+                QGCLabel {
+                    Layout.fillWidth:   true
+                    text:               _requiredCount > 0 ? qsTr("%1 of %2 required done").arg(_readyCount).arg(_requiredCount) : ""
+                    color:              qgcPal.textTertiary
+                    font.pointSize:     ScreenTools.smallFontPointSize
+                    elide:              Text.ElideRight
+                }
+            }
+
+            ProgressRing {
+                Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 2.1
+                Layout.preferredHeight: Layout.preferredWidth
+                value:                  _requiredCount > 0 ? _readyCount / _requiredCount : 0
+                visible:                _requiredCount > 0
+            }
+        }
 
         QGCTextField {
             id:                 searchField
             objectName:         "vehicleConfig_searchField"
             Layout.fillWidth:   true
-            placeholderText:    qsTr("Search configuration...")
+            Layout.bottomMargin: _verticalMargin / 2
+            placeholderText:    qsTr("Find a setup page")
             visible:            _fullParameterVehicleAvailable
 
             onTextChanged: {
@@ -417,7 +506,7 @@ Rectangle {
                 ConfigButton {
                     id:                 summaryButton
                     objectName:         "vehicleConfig_summary"
-                    icon.source:        "/qmlimages/VehicleSummaryIcon.png"
+                    icon.source:        "/qmlimages/SetLayers.svg"
                     checked:            vehicleConfigView._selectedSpecial === "summary"
                     text:               qsTr("Overview")
                     Layout.fillWidth:   true
@@ -427,8 +516,9 @@ Rectangle {
                 }
 
                 // When the component group is empty only this divider shows, not the second one
-                SidebarDivider {
-                    objectName: "vehicleConfig_summaryDivider"
+                Item {
+                    objectName:             "vehicleConfig_summaryDivider"
+                    Layout.preferredHeight: _verticalMargin / 2
                     visible:    summaryButton.visible &&
                                 (vehicleConfigView._anyComponentVisible() || opticalFlowButton.visible ||
                                  parametersButton.visible || firmwareButton.visible)
@@ -437,32 +527,48 @@ Rectangle {
                 // Vehicle component tree
                 Repeater {
                     id:     componentRepeater
-                    model:  _fullParameterVehicleAvailable ? _activeVehicle.autopilotPlugin.vehicleComponents : 0
+                    model:  vehicleConfigView._sidebarComponents
 
                     ColumnLayout {
                         id:             compColumn
                         spacing:        0
                         Layout.fillWidth: true
 
-                        required property int index
+                        required property int index     // Position in the sidebar
                         required property var modelData
 
-                        property var    comp:           modelData
+                        property var    comp:           modelData.comp
+                        property int    compIndex:      modelData.index    // Index in vehicleComponents
                         property string compName:       comp ? comp.name : ""
                         property var    compSectionIds: comp ? comp.sectionIds : []
-                        property bool   isSelected:     vehicleConfigView._selectedComponentIndex === index && vehicleConfigView._selectedSpecial === ""
+                        property bool   isSelected:     vehicleConfigView._selectedComponentIndex === compIndex && vehicleConfigView._selectedSpecial === ""
                         property bool   hasSections:    compSectionIds.length > 1
                         property bool   isSearching:    vehicleConfigView._searchQuery.trim() !== ""
                         property bool   matchesSearch:  comp ? vehicleConfigView._componentMatchesSearch(comp) : false
-                        property bool   isExpanded:     hasSections && (isSearching ? matchesSearch : vehicleConfigView._isExpanded(index))
+                        property bool   isExpanded:     hasSections && (isSearching ? matchesSearch : vehicleConfigView._isExpanded(compIndex))
 
                         visible: vehicleConfigView._componentVisible(comp)
+
+                        QGCLabel {
+                            objectName:             "vehicleConfig_groupHeading_" + compColumn.index
+                            Layout.fillWidth:       true
+                            Layout.topMargin:       compColumn.index === 0 ? _verticalMargin / 2 : _verticalMargin * 1.5
+                            Layout.bottomMargin:    _verticalMargin / 2
+                            Layout.leftMargin:      ScreenTools.defaultFontPixelWidth * 1.25
+                            text:                   (compColumn.modelData.required ? qsTr("Required") : qsTr("More")).toUpperCase()
+                            color:                  qgcPal.textTertiary
+                            font.pointSize:         ScreenTools.smallFontPointSize * 0.92
+                            font.weight:            Font.DemiBold
+                            font.letterSpacing:     ScreenTools.defaultFontPixelWidth * 0.08
+                            visible:                vehicleConfigView._groupHeadingVisible(compColumn.index)
+                        }
 
                         ConfigButton {
                             Layout.fillWidth:   true
                             objectName:         "vehicleConfig_comp_" + compColumn.compName.replace(/ /g, "")
                             icon.source:        compColumn.comp ? compColumn.comp.iconResource : ""
                             setupComplete:      compColumn.comp ? compColumn.comp.setupComplete : true
+                            showStatus:         compColumn.modelData.required
                             text:               compColumn.compName
                             expandable:         compColumn.hasSections
                             expanded:           compColumn.isExpanded
@@ -471,12 +577,12 @@ Rectangle {
                             onClicked: {
                                 // Only a click on the already-selected component collapses it
                                 const wasSelected = compColumn.isSelected
-                                vehicleConfigView._navigateToComponent(compColumn.index, -1)
+                                vehicleConfigView._navigateToComponent(compColumn.compIndex, -1)
                                 if (compColumn.hasSections) {
                                     if (wasSelected && compColumn.isExpanded) {
-                                        vehicleConfigView._setExpanded(compColumn.index, false)
+                                        vehicleConfigView._setExpanded(compColumn.compIndex, false)
                                     } else if (!compColumn.isExpanded) {
-                                        vehicleConfigView._setExpanded(compColumn.index, true)
+                                        vehicleConfigView._setExpanded(compColumn.compIndex, true)
                                     }
                                 }
                             }
@@ -484,9 +590,9 @@ Rectangle {
                             onToggleExpand: {
                                 if (!mainWindow.allowViewSwitch()) return
                                 var expanding = !compColumn.isExpanded
-                                vehicleConfigView._setExpanded(compColumn.index, expanding)
+                                vehicleConfigView._setExpanded(compColumn.compIndex, expanding)
                                 if (!expanding && compColumn.isSelected) {
-                                    vehicleConfigView._navigateToComponent(compColumn.index, -1)
+                                    vehicleConfigView._navigateToComponent(compColumn.compIndex, -1)
                                 }
                             }
                         }
@@ -558,7 +664,7 @@ Rectangle {
                                 }
 
                                 onClicked: {
-                                    vehicleConfigView._navigateToComponent(compColumn.index, sectionIndex)
+                                    vehicleConfigView._navigateToComponent(compColumn.compIndex, sectionIndex)
                                 }
                             }
                         }
@@ -575,10 +681,19 @@ Rectangle {
                     onClicked:          showPanel("opticalflow", "qrc:/qml/QGroundControl/VehicleSetup/OpticalFlowSensor.qml")
                 }
 
-                SidebarDivider {
-                    objectName: "vehicleConfig_componentsDivider"
-                    visible:    (vehicleConfigView._anyComponentVisible() || opticalFlowButton.visible) &&
-                                (parametersButton.visible || firmwareButton.visible)
+                QGCLabel {
+                    objectName:             "vehicleConfig_componentsDivider"
+                    Layout.fillWidth:       true
+                    Layout.topMargin:       _verticalMargin * 1.5
+                    Layout.bottomMargin:    _verticalMargin / 2
+                    Layout.leftMargin:      ScreenTools.defaultFontPixelWidth * 1.25
+                    text:                   qsTr("Advanced").toUpperCase()
+                    color:                  qgcPal.textTertiary
+                    font.pointSize:         ScreenTools.smallFontPointSize * 0.92
+                    font.weight:            Font.DemiBold
+                    font.letterSpacing:     ScreenTools.defaultFontPixelWidth * 0.08
+                    visible:                (vehicleConfigView._anyComponentVisible() || opticalFlowButton.visible) &&
+                                            (parametersButton.visible || firmwareButton.visible)
                 }
 
                 ConfigButton {
@@ -590,7 +705,7 @@ Rectangle {
                                         vehicleConfigView._searchQuery.trim() === ""
                     text:               qsTr("Parameters")
                     Layout.fillWidth:   true
-                    icon.source:        "/qmlimages/subMenuButtonImage.png"
+                    icon.source:        "/qmlimages/SetTelemetry.svg"
                     checked:            vehicleConfigView._selectedSpecial === "parameters"
                     onClicked:          showPanel("parameters", "qrc:/qml/QGroundControl/VehicleSetup/SetupParameterEditor.qml")
                 }
@@ -598,7 +713,7 @@ Rectangle {
                 ConfigButton {
                     id:                 firmwareButton
                     objectName:         "vehicleConfig_firmwareButton"
-                    icon.source:        "/qmlimages/FirmwareUpgradeIcon.png"
+                    icon.source:        "/qmlimages/SetFolder.svg"
                     visible:            !ScreenTools.isMobile && _corePlugin.options.showFirmwareUpgrade &&
                                         vehicleConfigView._searchQuery.trim() === ""
                     text:               qsTr("Firmware")
@@ -614,10 +729,7 @@ Rectangle {
     Loader {
         id:                     panelLoader
         objectName:             "vehicleConfig_panelLoader"
-        anchors.topMargin:      _verticalMargin
-        anchors.bottomMargin:   _verticalMargin
-        anchors.leftMargin:     _horizontalMargin * 4
-        anchors.rightMargin:    _horizontalMargin
+        anchors.leftMargin:     _navPadding + ScreenTools.defaultFontPixelHeight * 1.1
         anchors.left:           leftPanel.right
         anchors.right:          parent.right
         anchors.top:            parent.top

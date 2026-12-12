@@ -188,6 +188,8 @@ QGeoCoordinate MockConfiguration::homeCoordinate(HomeLocation location)
             return QGeoCoordinate(-35.363261, 149.165230, 584.0);
         case HomeLocationTerrainTest:
             return QGeoCoordinate(47.6305111, -122.0863806, 9.26);
+        case HomeLocationLagunaDeBay:
+            return QGeoCoordinate(14.4300, 121.1200, 1.0);
         case HomeLocationPX4SITL:
             break;
     }

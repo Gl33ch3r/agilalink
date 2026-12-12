@@ -13,6 +13,7 @@ Rectangle {
 
     property real _margins: ScreenTools.defaultFontPixelHeight / 4
     property var _logReplayLink: null
+    property string _videoFile: ""     ///< the recording played with the log, "" for none
 
     function pickLogFile() {
         if (globals.activeVehicle) {
@@ -38,10 +39,45 @@ Rectangle {
         property string _logFileExtension: QGroundControl.settingsManager.appSettings.telemetryFileExtension
     }
 
+    QGCFileDialog {
+        id: videoPicker
+        title: qsTr("Select Video Recording")
+        nameFilters: [ qsTr("Video recordings") + " (*.mkv *.mov *.mp4)", videoPicker.allFilesFilter ]
+        folder: QGroundControl.settingsManager.appSettings.videoSavePath
+        onAcceptedForLoad: (file) => {
+            _root._videoFile = file
+            close()
+        }
+    }
+
     LogReplayLinkController {
         id: controller
 
         onPercentCompleteChanged: (percentComplete) => slider.updatePercentComplete(percentComplete)
+        // The recording made during the flight, if it is in the video folder
+        onLogTimeRangeChanged: {
+            if (logStartMSecs > 0 && _root._videoFile === "") {
+                _root._videoFile = findVideoForLog()
+            }
+        }
+        onLinkChanged: {
+            if (!link) {
+                _root._videoFile = ""
+            }
+        }
+    }
+
+    LogReplayVideoPanel {
+        objectName:     "logReplayVideoPanel"
+        parent:         Overlay.overlay
+        x:              parent ? parent.width - width - ScreenTools.defaultFontPixelHeight : 0
+        y:              parent ? parent.height - height - _root.height - ScreenTools.defaultFontPixelHeight : 0
+        z:              1
+        visible:        _root.visible && _root._videoFile !== ""
+        controller:     controller
+        videoFile:      _root._videoFile
+
+        onCloseRequested: _root._videoFile = ""
     }
 
     RowLayout {
@@ -101,6 +137,14 @@ Rectangle {
         }
 
         QGCLabel { text: controller.totalTime }
+
+        QGCButton {
+            objectName: "logReplayLoadVideoButton"
+            text:       qsTr("Load Video")
+            enabled:    controller.link
+            visible:    _root._videoFile === ""
+            onClicked:  videoPicker.openForLoad()
+        }
 
         QGCButton {
             text: qsTr("Load Telemetry Log")

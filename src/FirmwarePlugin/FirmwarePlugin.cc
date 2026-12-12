@@ -707,3 +707,15 @@ FirmwarePluginInstanceData::CommandSupportedResult FirmwarePluginInstanceData::g
 
     return MAV_CMD_supported.value(cmd, CommandSupportedResult::UNKNOWN);
 }
+
+QString FirmwarePlugin::vehicleImageOpaque(const Vehicle* vehicle) const
+{
+    return (vehicle && vehicle->boat()) ? QStringLiteral("/qmlimages/vehicleBoatOpaque.svg")
+                                        : QStringLiteral("/qmlimages/vehicleArrowOpaque.svg");
+}
+
+QString FirmwarePlugin::vehicleImageOutline(const Vehicle* vehicle) const
+{
+    return (vehicle && vehicle->boat()) ? QStringLiteral("/qmlimages/vehicleBoatOutline.svg")
+                                        : QStringLiteral("/qmlimages/vehicleArrowOutline.svg");
+}

@@ -266,6 +266,14 @@ void LogReplayWorker::_readNextLogEntry()
 void LogReplayWorker::_signalCurrentLogTimeSecs()
 {
     emit currentLogTimeSecs((_logCurrentTimeUSecs - _logStartTimeUSecs) / 1000000);
+
+    // Ten times a second is plenty to follow, and seeks backwards are always told
+    constexpr quint64 logTimeIntervalUSecs = 100000;
+    if ((_logCurrentTimeUSecs < _signalledLogTimeUSecs) ||
+        (_logCurrentTimeUSecs - _signalledLogTimeUSecs >= logTimeIntervalUSecs)) {
+        _signalledLogTimeUSecs = _logCurrentTimeUSecs;
+        emit logTimeUSecs(_logCurrentTimeUSecs);
+    }
 }
 
 bool LogReplayWorker::_loadLogFile()
@@ -306,6 +314,8 @@ bool LogReplayWorker::_loadLogFile()
 
     const quint64 logDurationSecondsTotal = _logDurationUSecs / 1000000;
     emit logFileStats(logDurationSecondsTotal);
+    emit logTimeRange(_logStartTimeUSecs, _logEndTimeUSecs);
+    _signalledLogTimeUSecs = 0;
 
     return true;
 }
@@ -447,6 +457,8 @@ LogReplayLink::LogReplayLink(SharedLinkConfigurationPtr &config, QObject *parent
     (void) connect(_worker, &LogReplayWorker::playbackPaused, this, &LogReplayLink::playbackPaused, Qt::QueuedConnection);
     (void) connect(_worker, &LogReplayWorker::playbackPercentCompleteChanged, this, &LogReplayLink::playbackPercentCompleteChanged, Qt::QueuedConnection);
     (void) connect(_worker, &LogReplayWorker::currentLogTimeSecs, this, &LogReplayLink::currentLogTimeSecs, Qt::QueuedConnection);
+    (void) connect(_worker, &LogReplayWorker::logTimeUSecs, this, &LogReplayLink::logTimeUSecs, Qt::QueuedConnection);
+    (void) connect(_worker, &LogReplayWorker::logTimeRange, this, &LogReplayLink::logTimeRange, Qt::QueuedConnection);
     (void) connect(_worker, &LogReplayWorker::disconnected, this, &LogReplayLink::disconnected, Qt::QueuedConnection);
 
     _workerThread->start();

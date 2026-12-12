@@ -1,4 +1,6 @@
 #include "Viewer3DTerrainGeometryTest.h"
+
+#include <algorithm>
 #include <QtTest/QSignalSpy>
 
 
@@ -197,6 +199,58 @@ void Viewer3DTerrainGeometryTest::_testPropertySetters()
 
         geo.setStackCount(20);
         QCOMPARE(spy.count(), 1);
+    }
+}
+
+void Viewer3DTerrainGeometryTest::_testReliefCells()
+{
+    QCOMPARE(Viewer3DTerrainGeometry::reliefCells(1000, 4), 40);
+    QCOMPARE(Viewer3DTerrainGeometry::reliefCells(10, 4), 4);
+    QCOMPARE(Viewer3DTerrainGeometry::reliefCells(100000, 4), Viewer3DTerrainGeometry::kMaxReliefCells);
+}
+
+void Viewer3DTerrainGeometryTest::_testReliefAt()
+{
+    Viewer3DTerrainGeometry geo;
+    QCOMPARE(geo.reliefAt(QGeoCoordinate(14.5, 121.0)), 0.0);
+
+    // A 1 x 1 cell grid: north row 0 and 10 m, south row 20 and 30 m
+    geo._gridColumns = 1;
+    geo._gridRows = 1;
+    geo._gridMin = QGeoCoordinate(14.0, 121.0);
+    geo._gridMax = QGeoCoordinate(14.1, 121.1);
+    geo._gridRef = QGeoCoordinate(14.05, 121.05);
+    geo._heights = {0, 10, 20, 30};
+    QVERIFY(geo.relief());
+
+    QCOMPARE_FUZZY(geo.reliefAt(QGeoCoordinate(14.1, 121.0)), 0.0, 1e-6);
+    QCOMPARE_FUZZY(geo.reliefAt(QGeoCoordinate(14.1, 121.1)), 10.0, 1e-6);
+    QCOMPARE_FUZZY(geo.reliefAt(QGeoCoordinate(14.0, 121.0)), 20.0, 1e-6);
+    QCOMPARE_FUZZY(geo.reliefAt(QGeoCoordinate(14.05, 121.05)), 15.0, 1e-6);
+    QCOMPARE_FUZZY(geo.reliefAtLocal(0, 0), 15.0, 0.01);
+    QCOMPARE(geo.reliefAt(QGeoCoordinate(15.0, 121.05)), 0.0);
+}
+
+void Viewer3DTerrainGeometryTest::_testBuildTerrainWithHeights()
+{
+    Viewer3DTerrainGeometry geo;
+    geo.setSectorCount(1);
+    geo.setStackCount(1);
+    geo._heights = {0, 10, 20, 30};
+
+    const QGeoCoordinate roiMin(14.0, 121.0);
+    const QGeoCoordinate roiMax(14.1, 121.1);
+    QVERIFY(geo._buildTerrain(roiMin, roiMax, QGeoCoordinate(14.05, 121.05), true, 1, 1));
+    float highest = 0;
+    for (const QVector3D &vertex : geo._vertices) {
+        highest = std::max(highest, vertex.z());
+    }
+    QCOMPARE(highest, 30.0f);
+
+    // Heights of another grid are not used
+    QVERIFY(geo._buildTerrain(roiMin, roiMax, QGeoCoordinate(14.05, 121.05), true, 2, 2));
+    for (const QVector3D &vertex : geo._vertices) {
+        QCOMPARE(vertex.z(), 0.0f);
     }
 }
 

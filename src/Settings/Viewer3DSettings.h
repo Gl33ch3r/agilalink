@@ -21,6 +21,8 @@ public:
 
     DEFINE_SETTINGFACT(enabled)
     DEFINE_SETTINGFACT(mapProvider)
+    DEFINE_SETTINGFACT(imagery)
+    DEFINE_SETTINGFACT(terrainRelief)
     DEFINE_SETTINGFACT(osmFilePath)
     DEFINE_SETTINGFACT(buildingLevelHeight)
     DEFINE_SETTINGFACT(altitudeBias)

@@ -46,6 +46,11 @@ constexpr bool kExposureAndFocusControls = true;
 #endif
 
 constexpr std::chrono::milliseconds kSampleInterval{1000};
+// A capture card without an input signal shows one flat colour, or stops sending frames. Brief flat frames, as a fade
+// to black, are not a lost signal.
+constexpr qint64 kUniformCheckIntervalMs = 500;
+constexpr qint64 kNoSignalAfterMs = 1500;
+constexpr qint64 kFramesStoppedAfterMs = 2000;
 
 constexpr QCamera::WhiteBalanceMode kWhiteBalancePresets[] = {
     QCamera::WhiteBalanceSunlight, QCamera::WhiteBalanceCloudy,      QCamera::WhiteBalanceShade,
@@ -403,6 +408,10 @@ void UVCCameraController::_sample()
         return;
     }
     const qint64 nowMs = _clock();
+    // A card that stops sending when its input goes has no signal either.
+    if (_lastFrameMs && ((nowMs - *_lastFrameMs) >= kFramesStoppedAfterMs)) {
+        setNoSignal(true);
+    }
     if (!_streamingSinceMs) {
         _streamingSinceMs = nowMs;
     }
@@ -431,6 +440,34 @@ void UVCCameraController::_restartStats()
     _meter.reset();
     _streamingSinceMs.reset();
     setStats(VideoStreamStats());
+    _lastFrameMs.reset();
+    _uniformSinceMs.reset();
+    _lastUniformCheckMs = 0;
+    _lastBrightnessGrid.clear();
+    setNoSignal(false);
+}
+
+void UVCCameraController::_checkSignal(const QVideoFrame& frame)
+{
+    const qint64 nowMs = _clock();
+    _lastFrameMs = nowMs;
+    // Only some frames are looked at, and only a few of their pixels.
+    if ((_lastUniformCheckMs != 0) && ((nowMs - _lastUniformCheckMs) < kUniformCheckIntervalMs)) {
+        return;
+    }
+    _lastUniformCheckMs = nowMs;
+    QByteArray grid = UVCDevices::brightnessGrid(frame);
+    const bool noSignalScreen = UVCDevices::isNoSignalScreen(grid, _lastBrightnessGrid);
+    _lastBrightnessGrid = std::move(grid);
+    if (!noSignalScreen) {
+        _uniformSinceMs.reset();
+        setNoSignal(false);
+        return;
+    }
+    if (!_uniformSinceMs) {
+        _uniformSinceMs = nowMs;
+    }
+    setNoSignal((nowMs - *_uniformSinceMs) >= kNoSignalAfterMs);
 }
 
 void UVCCameraController::_onVideoFrame(const QVideoFrame& frame)
@@ -441,6 +478,7 @@ void UVCCameraController::_onVideoFrame(const QVideoFrame& frame)
     }
     _frameCounters.count(frame);
     setVideoSize(presentedSize(frame));
+    _checkSignal(frame);
     if (!_framesArriving) {
         _framesArriving = true;
         _updateState();

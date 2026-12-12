@@ -370,15 +370,16 @@ set_source_files_properties(
         QT_RESOURCE_ALIAS "SplashScreen"
 )
 
-# Barlow (SIL Open Font License, resources/fonts/Barlow-OFL.txt): UI text and condensed telemetry readouts
+# Inter for UI text and JetBrains Mono for telemetry numbers, both under the SIL Open Font License
+# (resources/fonts/Inter-OFL.txt, resources/fonts/JetBrainsMono-OFL.txt)
 set(QGC_FONT_RESOURCES
-    "${CMAKE_SOURCE_DIR}/resources/fonts/Barlow-Regular.ttf"
-    "${CMAKE_SOURCE_DIR}/resources/fonts/Barlow-Medium.ttf"
-    "${CMAKE_SOURCE_DIR}/resources/fonts/Barlow-SemiBold.ttf"
-    "${CMAKE_SOURCE_DIR}/resources/fonts/Barlow-Bold.ttf"
-    "${CMAKE_SOURCE_DIR}/resources/fonts/BarlowCondensed-Medium.ttf"
-    "${CMAKE_SOURCE_DIR}/resources/fonts/BarlowCondensed-SemiBold.ttf"
-    "${CMAKE_SOURCE_DIR}/resources/fonts/BarlowCondensed-Bold.ttf"
+    "${CMAKE_SOURCE_DIR}/resources/fonts/Inter-Regular.ttf"
+    "${CMAKE_SOURCE_DIR}/resources/fonts/Inter-Medium.ttf"
+    "${CMAKE_SOURCE_DIR}/resources/fonts/Inter-SemiBold.ttf"
+    "${CMAKE_SOURCE_DIR}/resources/fonts/Inter-Bold.ttf"
+    "${CMAKE_SOURCE_DIR}/resources/fonts/JetBrainsMono-Regular.ttf"
+    "${CMAKE_SOURCE_DIR}/resources/fonts/JetBrainsMono-Medium.ttf"
+    "${CMAKE_SOURCE_DIR}/resources/fonts/JetBrainsMono-SemiBold.ttf"
     "${CMAKE_SOURCE_DIR}/resources/fonts/NanumGothic-Regular.ttf"
     "${CMAKE_SOURCE_DIR}/resources/fonts/NanumGothic-Bold.ttf"
 )

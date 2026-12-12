@@ -1,6 +1,9 @@
 #include "Viewer3DManager.h"
 
+#include "GPSManager.h"
 #include "MultiVehicleManager.h"
+#include "PositionManager.h"
+#include "QGroundControlQmlGlobal.h"
 #include "OsmParser.h"
 #include "QGCLoggingCategory.h"
 #include "Fact.h"
@@ -23,6 +26,29 @@ Viewer3DManager::Viewer3DManager(QObject *parent)
     connect(_mapProvider, &Viewer3DMapProvider::mapChanged, this, &Viewer3DManager::_updateVehicleOutsideMapRegion);
     connect(MultiVehicleManager::instance(), &MultiVehicleManager::activeVehicleChanged, this, &Viewer3DManager::_onActiveVehicleChanged);
     connect(SettingsManager::instance()->viewer3DSettings()->enabled(), &Fact::rawValueChanged, this, &Viewer3DManager::_onEnabledChanged);
+
+    PositionManager *const positionManager = GPSManager::instance()->positionManager();
+    connect(positionManager, &PositionManager::gcsPositionChanged, this, &Viewer3DManager::_onGroundStationPositionChanged);
+    _onGroundStationPositionChanged(positionManager->gcsPosition());
+}
+
+void Viewer3DManager::_onGroundStationPositionChanged(const QGeoCoordinate &position)
+{
+    // The ground station places the scene only while nothing better does, and once: the scene does not follow it.
+    // Without a ground station position, the area the map last showed does.
+    if (_gpsRefSource != GpsRefSource::None) {
+        return;
+    }
+    const QGeoCoordinate place = position.isValid() ? position : QGroundControlQmlGlobal::flightMapPosition();
+    if (!place.isValid()) {
+        return;
+    }
+    _gpsRef = place;
+    _gpsRef.setAltitude(0);
+    _gpsRefSource = GpsRefSource::GroundStation;
+    emit gpsRefChanged();
+    qCDebug(Viewer3DManagerLog) << "GPS ref set by" << (position.isValid() ? "ground station:" : "map view:")
+                                << _gpsRef.latitude() << _gpsRef.longitude();
 }
 
 void Viewer3DManager::setDisplayMode(DisplayMode mode)
@@ -54,6 +80,7 @@ void Viewer3DManager::_onActiveVehicleChanged(Vehicle *vehicle)
             _gpsRefSource = GpsRefSource::None;
             _gpsRef = QGeoCoordinate();
             emit gpsRefChanged();
+            _onGroundStationPositionChanged(GPSManager::instance()->positionManager()->gcsPosition());
         }
     } else {
         _onActiveVehicleCoordinateChanged(_activeVehicle->coordinate());
@@ -65,7 +92,8 @@ void Viewer3DManager::_onActiveVehicleChanged(Vehicle *vehicle)
 
 void Viewer3DManager::_onActiveVehicleCoordinateChanged(const QGeoCoordinate &newCoordinate)
 {
-    if (_gpsRefSource == GpsRefSource::None) {
+    // A vehicle's position takes over from the ground station's
+    if ((_gpsRefSource == GpsRefSource::None) || (_gpsRefSource == GpsRefSource::GroundStation)) {
         if (newCoordinate.isValid()) {
             _gpsRef = newCoordinate;
             _gpsRef.setAltitude(0);
@@ -100,6 +128,7 @@ void Viewer3DManager::_onGpsRefChanged(const QGeoCoordinate &newGpsRef, bool isR
             _gpsRef = QGeoCoordinate();
         }
         emit gpsRefChanged();
+        _onGroundStationPositionChanged(GPSManager::instance()->positionManager()->gcsPosition());
     }
 }
 

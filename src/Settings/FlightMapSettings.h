@@ -16,4 +16,7 @@ public:
     DEFINE_SETTING_NAME_GROUP()
     DEFINE_SETTINGFACT(mapProvider)
     DEFINE_SETTINGFACT(mapType)
+    /// The elevation provider the 3D map's terrain is shaped from, by its provider type
+    DEFINE_SETTINGFACT(elevationProvider)
+    DEFINE_SETTINGFACT(seaMarksOverlay)
 };

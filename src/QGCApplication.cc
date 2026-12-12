@@ -37,6 +37,7 @@
 #include "QGCNetworkHelper.h"
 #include "QGCVersionCheck.h"
 #include "SettingsManager.h"
+#include "SplashWindow.h"
 #include "TerrainDataMonitor.h"
 #include "Vehicle.h"
 #include "VideoBackend.h"
@@ -74,6 +75,7 @@ QGCApplication::QGCApplication(int& argc, char* argv[], const QGCCommandLinePars
       _runningUnitTests(cli.runningUnitTests),
       _simpleBootTest(cli.simpleBootTest),
       _fakeMobile(cli.fakeMobile),
+      _noSplash(cli.noSplash),
       _logOutput(cli.logOutput),
       _systemId(cli.systemId.value_or(0))
 {
@@ -268,10 +270,9 @@ void QGCApplication::init()
     // Although this should really be in _initForNormalAppBoot putting it here allowws us to create unit tests which pop
     // up more easily
     static constexpr const char* uiFonts[] = {
-        ":/fonts/Barlow-Regular.ttf",         ":/fonts/Barlow-Medium.ttf",
-        ":/fonts/Barlow-SemiBold.ttf",        ":/fonts/Barlow-Bold.ttf",
-        ":/fonts/BarlowCondensed-Medium.ttf", ":/fonts/BarlowCondensed-SemiBold.ttf",
-        ":/fonts/BarlowCondensed-Bold.ttf",
+        ":/fonts/Inter-Regular.ttf",         ":/fonts/Inter-Medium.ttf",         ":/fonts/Inter-SemiBold.ttf",
+        ":/fonts/Inter-Bold.ttf",            ":/fonts/JetBrainsMono-Regular.ttf", ":/fonts/JetBrainsMono-Medium.ttf",
+        ":/fonts/JetBrainsMono-SemiBold.ttf",
     };
     for (const char* font : uiFonts) {
         if (QFontDatabase::addApplicationFont(QString::fromLatin1(font)) < 0) {
@@ -329,9 +330,21 @@ bool QGCApplication::_initQmlRootWindow()
 
 void QGCApplication::_initForNormalAppBoot()
 {
+    if (!_noSplash) {
+        _splash = new SplashWindow();
+        _splash->showSplash();
+        _splash->setStatus(tr("Loading video…"));
+    }
     (void) _initVideo();
 
+    if (_splash) {
+        _splash->setStatus(tr("Loading interface…"));
+    }
     (void) _initQmlRootWindow();
+
+    if (_splash) {
+        _splash->setStatus(tr("Starting links…"));
+    }
 
     AudioOutput::instance()->init(SettingsManager::instance()->appSettings()->audioVolume(),
                                   SettingsManager::instance()->appSettings()->audioMuted());
@@ -396,6 +409,10 @@ void QGCApplication::_initForNormalAppBoot()
 
     // Connect links with flag AutoconnectLink
     LinkManager::instance()->startAutoConnectedLinks();
+
+    if (_splash) {
+        _splash->finish(mainRootWindow());
+    }
 
 #ifndef QGC_DAILY_BUILD
     QGCVersionCheck::instance()->start();

@@ -47,6 +47,7 @@ class VideoStreamController : public QObject
     Q_PROPERTY(QString displayName READ displayName NOTIFY displayNameChanged FINAL)
     Q_PROPERTY(bool decoding READ decoding NOTIFY decodingChanged FINAL)
     Q_PROPERTY(bool reconnecting READ reconnecting NOTIFY reconnectingChanged FINAL)
+    Q_PROPERTY(bool noSignal READ noSignal NOTIFY noSignalChanged FINAL)
     Q_PROPERTY(bool encodesRecordings READ encodesRecordings NOTIFY encodesRecordingsChanged FINAL)
     Q_PROPERTY(QSize videoSize READ videoSize NOTIFY videoSizeChanged FINAL)
     Q_PROPERTY(int rotation READ rotation NOTIFY rotationChanged FINAL)
@@ -138,8 +139,9 @@ public:
 
     QQuickItem* videoOutput() const;
 
-    /// Displays the stream in @p videoOutput, a QML VideoOutput, replacing any other. Registering the current output
-    /// again re-attaches it: a VideoOutput that moved to another window must do this.
+    /// Displays the stream in @p videoOutput, a QML VideoOutput, in place of the current one, which is remembered: it
+    /// displays the stream again once @p videoOutput unregisters, as when a preview closes. Registering the current
+    /// output again re-attaches it: a VideoOutput that moved to another window must do this.
     Q_INVOKABLE void registerVideoOutput(QQuickItem* videoOutput);
     /// Stops displaying in @p videoOutput, if it is the registered output. The receiver is told on the next event
     /// loop pass, unless another output registered by then.
@@ -172,6 +174,8 @@ public:
     /// False again once it decodes, when the receiver gives up, and after a stop or a change of URI. Never for the
     /// local camera, whose picture goes with it.
     bool reconnecting() const { return _reconnecting; }
+    /// The receiver's source is connected but sends no picture, as a capture card without an input signal.
+    bool noSignal() const { return _receiver && _receiver->noSignal(); }
 
     bool recording() const;
 
@@ -209,6 +213,7 @@ signals:
     void displayNameChanged();
     void decodingChanged();
     void reconnectingChanged();
+    void noSignalChanged();
     void recordingChanged(bool recording);
     void encodesRecordingsChanged();
     void videoSizeChanged();
@@ -226,6 +231,8 @@ signals:
     void errorOccurred(const QString& message);
 
 private:
+    /// Stops displaying in @p videoOutput: the stream goes back to an earlier output, or to none
+    void _giveUpVideoOutput(QQuickItem* videoOutput);
     /// What the receiver is (or will be) configured with; nullopt when there is no stream to play.
     std::optional<VideoReceiver::Config> _resolvedConfig() const;
     VideoReceiver::DisplayConfig _resolvedDisplayConfig() const;
@@ -255,6 +262,9 @@ private:
     QPointer<QGCVideoStreamInfo> _streamInfo;
     QString _camera;
     QPointer<QQuickItem> _videoOutput;
+    /// The outputs the current one took the place of, latest last: the stream goes back to them as they are given up.
+    /// An output that moves on to another stream leaves this list.
+    QList<QPointer<QQuickItem>> _earlierVideoOutputs;
     bool _displaySuspended = false;
     /// The URI the receiver was last configured with.
     QString _uri;

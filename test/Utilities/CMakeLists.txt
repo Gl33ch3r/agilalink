@@ -1,4 +1,4 @@
-# ============================================================================
+﻿# ============================================================================
 # Utilities Unit Tests
 # Tests for various utility modules
 # ============================================================================
@@ -30,6 +30,10 @@ target_sources(
         QGCVersionCheckTest.h
         SecureMemoryTest.cc
         SecureMemoryTest.h
+        SplashWindowTest.cc
+        SplashWindowTest.h
+        WeatherCheckTest.cc
+        WeatherCheckTest.h
 )
 
 target_include_directories(QGCUnitTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -49,3 +53,5 @@ add_qgc_test(QGCCommandLineParserTest LABELS Unit Utilities)
 add_qgc_test(QGCMathTest LABELS Unit Utilities)
 add_qgc_test(QGCVersionCheckTest LABELS Unit Utilities)
 add_qgc_test(SecureMemoryTest LABELS Unit Utilities)
+add_qgc_test(SplashWindowTest LABELS Unit Utilities)
+add_qgc_test(WeatherCheckTest LABELS Unit Utilities)

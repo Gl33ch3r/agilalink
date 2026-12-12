@@ -199,6 +199,15 @@
             "keywords": "checklist,preflight"
         },
         {
+            "name": "customChecklists",
+            "shortDesc": "Your own checks, added to the preflight checklist of each vehicle type.",
+            "longDesc": "A JSON object keyed by vehicle type (multiRotor, fixedWing, vtol, rover, boat, sub, other), each a list of check texts. Edited from the checklist.",
+            "type": "string",
+            "default": "{}",
+            "label": "Custom checklist items",
+            "keywords": "checklist,preflight,custom"
+        },
+        {
             "name": "enableMultiVehiclePanel",
             "shortDesc": "Shows a panel for managing multiple connected vehicles simultaneously.",
             "longDesc": "Enable Multi-Vehicle Panel when multiple vehicles are connected.",

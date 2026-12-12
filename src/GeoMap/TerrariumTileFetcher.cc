@@ -19,6 +19,7 @@
 #include "HeightField.h"
 #include "PatchGeometry.h"
 #include "QGCLoggingCategory.h"
+#include "QGCMapUrlEngine.h"
 #include "TerrainDataMonitor.h"
 #include "TerrainTileLoader.h"
 
@@ -32,24 +33,23 @@ static_assert(TerrariumTileFetcher::kMaxTileZoom == QGCTerrainElevationProvider:
 
 namespace {
 
-/// Terrarium decode at one pixel
-double heightAtPixel(const QImage& image, int px, int py)
+/// The provider's decode at one pixel
+double heightAtPixel(const ElevationProvider& provider, const QImage& image, int px, int py)
 {
-    const QRgb rgb = image.pixel(px, py);
-    return QGCTerrainElevationProvider::terrariumHeight(qRed(rgb), qGreen(rgb), qBlue(rgb));
+    return provider.heightAt(image.pixel(px, py));
 }
 
 /// Bilinear height at a unit-UV position (origin NW corner), pixel-center
-/// convention, clamped at tile edges; terrarium decode per pixel
-double heightAtUV(const QImage& image, double u, double v)
+/// convention, clamped at tile edges; the provider's decode per pixel
+double heightAtUV(const ElevationProvider& provider, const QImage& image, double u, double v)
 {
-    const auto at = [&image](int x, int y) { return heightAtPixel(image, x, y); };
+    const auto at = [&provider, &image](int x, int y) { return heightAtPixel(provider, image, x, y); };
     return bilinearAtUV(image.width(), image.height(), u, v, at);
 }
 
 /// Samples the (gridSize+1)^2 vertex grid, row-major from the NW corner, from the
 /// tile sub-window covering the patch
-QList<float> sampleGrid(const QImage& image, const QRectF& subWindow, int gridSize)
+QList<float> sampleGrid(const ElevationProvider& provider, const QImage& image, const QRectF& subWindow, int gridSize)
 {
     QList<float> heights;
     heights.reserve(qsizetype(gridSize + 1) * (gridSize + 1));
@@ -57,14 +57,14 @@ QList<float> sampleGrid(const QImage& image, const QRectF& subWindow, int gridSi
         const double v = subWindow.y() + (subWindow.height() * row / gridSize);
         for (int col = 0; col <= gridSize; col++) {
             const double u = subWindow.x() + (subWindow.width() * col / gridSize);
-            heights.append(static_cast<float>(heightAtUV(image, u, v)));
+            heights.append(static_cast<float>(heightAtUV(provider, image, u, v)));
         }
     }
     return heights;
 }
 
 /// Full-tile decode to a pyramid grid, row-major from the NW corner
-ElevationTilePyramid::Grid gridFromImage(const QImage& image)
+ElevationTilePyramid::Grid gridFromImage(const ElevationProvider& provider, const QImage& image)
 {
     ElevationTilePyramid::Grid grid;
     grid.width = image.width();
@@ -72,7 +72,7 @@ ElevationTilePyramid::Grid gridFromImage(const QImage& image)
     grid.heights.reserve(qsizetype(grid.width) * grid.height);
     for (int py = 0; py < grid.height; py++) {
         for (int px = 0; px < grid.width; px++) {
-            grid.heights.append(static_cast<float>(heightAtPixel(image, px, py)));
+            grid.heights.append(static_cast<float>(heightAtPixel(provider, image, px, py)));
         }
     }
     return grid;
@@ -80,13 +80,13 @@ ElevationTilePyramid::Grid gridFromImage(const QImage& image)
 
 /// Tile actually fetched for a key: the key itself, or its ancestor at the
 /// dataset's top zoom for deeper keys
-TileMath::TileKey fetchKeyFor(const TileMath::TileKey& key)
+TileMath::TileKey fetchKeyFor(const TileMath::TileKey& key, int maxTileZoom)
 {
-    if (key.zoom <= TerrariumTileFetcher::kMaxTileZoom) {
+    if (key.zoom <= maxTileZoom) {
         return key;
     }
-    const int shift = key.zoom - TerrariumTileFetcher::kMaxTileZoom;
-    return TileMath::TileKey{key.x >> shift, key.y >> shift, TerrariumTileFetcher::kMaxTileZoom};
+    const int shift = key.zoom - maxTileZoom;
+    return TileMath::TileKey{key.x >> shift, key.y >> shift, maxTileZoom};
 }
 
 /// kAnchorZoom ancestors of a fetched tile and of its 8 neighbors, own first:
@@ -124,14 +124,26 @@ TerrainTileLoader::TileKey loaderKey(const TileMath::TileKey& key)
 }  // namespace
 
 TerrariumTileFetcher::TerrariumTileFetcher(QObject* parent, QNetworkAccessManager* networkManager,
-                                           TerrainDataMonitor* dataMonitor)
+                                           TerrainDataMonitor* dataMonitor, const QString& providerType)
     : HeightSource(parent)
+    , _provider(std::dynamic_pointer_cast<const ElevationProvider>(UrlFactory::getMapProviderFromProviderType(
+          providerType.isEmpty() ? QString::fromLatin1(QGCTerrainElevationProvider::kProviderKey) : providerType)))
     // No limit on downloads: the map requests tiles as it moves and gives none of them up, so
     // behind a limit the tiles in view would wait for those of everywhere it has been
-    , _loader(new TerrainTileLoader(this, networkManager, dataMonitor, TerrainTileLoader::kNoDownloadLimit))
+    , _loader(new TerrainTileLoader(this, networkManager, dataMonitor, TerrainTileLoader::kNoDownloadLimit, providerType))
 {
-    TerrainDataMonitor* const monitor = dataMonitor ? dataMonitor : TerrainDataMonitor::instance();
-    connect(monitor, &TerrainDataMonitor::dataVersionChanged, this, &TerrariumTileFetcher::sourceDataReplaced);
+    if (!_provider) {
+        qCWarning(GeoMapTerrariumTileFetcherLog) << "unknown elevation provider" << providerType << "- using QGC Terrain";
+        _provider = std::dynamic_pointer_cast<const ElevationProvider>(UrlFactory::getMapProviderFromProviderType(
+            QString::fromLatin1(QGCTerrainElevationProvider::kProviderKey)));
+    }
+    _maxTileZoom = _provider->maxZoom();
+
+    // Only QGC's own tiles are replaced in place when their data is corrected
+    if (_provider->hasDataVersion()) {
+        TerrainDataMonitor* const monitor = dataMonitor ? dataMonitor : TerrainDataMonitor::instance();
+        connect(monitor, &TerrainDataMonitor::dataVersionChanged, this, &TerrariumTileFetcher::sourceDataReplaced);
+    }
 
     connect(_loader, &TerrainTileLoader::tileLoaded, this,
             [this](const TerrainTileLoader::TileKey& key, const QImage& image) {
@@ -168,11 +180,11 @@ int TerrariumTileFetcher::requestPatchHeights(const TileMath::TileKey& key, int 
     // patch's sub-window of it
     PendingRequest pending;
     pending.gridSize = gridSize;
-    pending.fetchKey = fetchKeyFor(key);
-    if (key.zoom <= kMaxTileZoom) {
+    pending.fetchKey = fetchKeyFor(key, _maxTileZoom);
+    if (key.zoom <= _maxTileZoom) {
         pending.subWindow = QRectF(0, 0, 1, 1);
     } else {
-        const int shift = key.zoom - kMaxTileZoom;
+        const int shift = key.zoom - _maxTileZoom;
         const double scale = 1.0 / (1LL << shift);
         pending.subWindow = QRectF((key.x - (qint64(pending.fetchKey.x) << shift)) * scale,
                                    (key.y - (qint64(pending.fetchKey.y) << shift)) * scale, scale, scale);
@@ -199,7 +211,7 @@ bool TerrariumTileFetcher::requestTile(const TileMath::TileKey& key)
         return false;
     }
 
-    const TileMath::TileKey fetchKey = fetchKeyFor(key);
+    const TileMath::TileKey fetchKey = fetchKeyFor(key, _maxTileZoom);
     if (_heightField->hasTile(fetchKey) || _fieldRequests.contains(fetchKey) || _held.contains(fetchKey)) {
         return true;
     }
@@ -268,7 +280,7 @@ void TerrariumTileFetcher::_deliverAll(const TileMath::TileKey& fetchKey, const 
 {
     const bool forField = _fieldRequests.remove(fetchKey) && _heightField;
     if (forField) {
-        _insertIntoField(fetchKey, gridFromImage(image));
+        _insertIntoField(fetchKey, gridFromImage(*_provider, image));
     }
 
     const QList<int> requestIds = _waiters.take(fetchKey);
@@ -356,7 +368,7 @@ int TerrariumTileFetcher::_releaseHeld(const TileMath::TileKey& anchor)
 void TerrariumTileFetcher::_deliver(int requestId, const QImage& image)
 {
     const PendingRequest pending = _pending.take(requestId);
-    emit patchHeightsReady(requestId, sampleGrid(image, pending.subWindow, pending.gridSize));
+    emit patchHeightsReady(requestId, sampleGrid(*_provider, image, pending.subWindow, pending.gridSize));
 }
 
 void TerrariumTileFetcher::_finishFailed(int requestId)

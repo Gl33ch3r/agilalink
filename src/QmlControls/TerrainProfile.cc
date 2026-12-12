@@ -201,6 +201,12 @@ void TerrainProfile::updateSeries(QXYSeries* terrainSeries, QXYSeries* flightSer
         }
     }
 
+    // A segment whose altitudes are not known yet (for example just after a plan loads) yields NaN points, which the
+    // chart cannot map
+    for (QList<QPointF>* points : {&terrainPoints, &flightPoints, &missingPoints, &collisionPoints}) {
+        points->removeIf([](const QPointF& point) { return !qIsFinite(point.x()) || !qIsFinite(point.y()); });
+    }
+
     // Using clear/append instead of replace works around bugs in QtGraphs where you end up with parts of old series data showing.
     if (terrainSeries) {
         terrainSeries->clear();

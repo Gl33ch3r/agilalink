@@ -166,6 +166,7 @@ public:
     Q_PROPERTY(bool                 vtol                        READ vtol                                                           NOTIFY vehicleTypeChanged)
     Q_PROPERTY(bool                 rover                       READ rover                                                          NOTIFY vehicleTypeChanged)
     Q_PROPERTY(bool                 sub                         READ sub                                                            NOTIFY vehicleTypeChanged)
+    Q_PROPERTY(bool                 boat                        READ boat                                                           NOTIFY vehicleTypeChanged)
     Q_PROPERTY(VehicleSupports*     supports                    READ supports                                                       CONSTANT)
     Q_PROPERTY(VehicleReadiness* readiness READ readiness CONSTANT)
     Q_PROPERTY(QString              prearmError                 READ prearmError                WRITE setPrearmError                NOTIFY prearmErrorChanged)
@@ -186,8 +187,8 @@ public:
     Q_PROPERTY(QString              stabilizedFlightMode        READ stabilizedFlightMode                                           CONSTANT)
     Q_PROPERTY(QString              firmwareTypeString          READ firmwareTypeString                                             NOTIFY firmwareTypeChanged)
     Q_PROPERTY(QString              vehicleTypeString           READ vehicleTypeString                                              NOTIFY vehicleTypeChanged)
-    Q_PROPERTY(QString              vehicleImageOpaque          READ vehicleImageOpaque                                             CONSTANT)
-    Q_PROPERTY(QString              vehicleImageOutline         READ vehicleImageOutline                                            CONSTANT)
+    Q_PROPERTY(QString              vehicleImageOpaque          READ vehicleImageOpaque                                             NOTIFY vehicleTypeChanged)
+    Q_PROPERTY(QString              vehicleImageOutline         READ vehicleImageOutline                                            NOTIFY vehicleTypeChanged)
     Q_PROPERTY(QVariantList         toolIndicators              READ toolIndicators                                                 NOTIFY toolIndicatorsChanged)
     Q_PROPERTY(bool              initialPlanRequestComplete     READ initialPlanRequestComplete                                     NOTIFY initialPlanRequestCompleteChanged)
     Q_PROPERTY(QString              hobbsMeter                  READ hobbsMeter                                                     NOTIFY hobbsMeterChanged)
@@ -486,6 +487,8 @@ public:
     bool vtol() const;
     bool rover() const;
     bool sub() const;
+    /// A surface vessel: ArduPilot Rover with the boat frame, or a PX4 boat airframe, both report MAV_TYPE_SURFACE_BOAT
+    bool boat() const { return vehicleType() == MAV_TYPE_SURFACE_BOAT; }
     bool spacecraft() const;
 
 

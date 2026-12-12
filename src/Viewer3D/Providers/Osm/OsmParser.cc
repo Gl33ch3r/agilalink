@@ -10,7 +10,9 @@
 
 #include <mapbox/earcut.hpp>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 
 QGC_LOGGING_CATEGORY(OsmParserLog, "Viewer3d.OsmParser")
 
@@ -57,11 +59,10 @@ void OsmParser::_setBuildingLevelHeight(const QVariant &value)
 void OsmParser::_onOsmParserFinished(bool isValid)
 {
     if (isValid) {
+        _coordinateMin = _osmParserWorker->coordinateMin();
+        _coordinateMax = _osmParserWorker->coordinateMax();
         if (!_gpsRefSet) {
             setGpsRef(_osmParserWorker->gpsRefPoint());
-
-            _coordinateMin = _osmParserWorker->coordinateMin();
-            _coordinateMax = _osmParserWorker->coordinateMax();
         }
         _mapLoadedFlag = true;
         emit mapChanged();
@@ -69,12 +70,16 @@ void OsmParser::_onOsmParserFinished(bool isValid)
     }
 }
 
-void OsmParser::parseOsmFile(const QString &filePath)
+void OsmParser::parseOsmFile(const QString &filePath, bool keepGpsRef)
 {
-    _gpsRefSet = false;
     if (_mapLoadedFlag) {
         _mapLoadedFlag = false;
         emit mapChanged();
+    }
+    if (keepGpsRef && _gpsRefSet) {
+        // The terrain and everything else in the scene stay where they are
+        _osmParserWorker->start(filePath, _gpsRefPoint);
+        return;
     }
     resetGpsRef();
 
@@ -86,6 +91,8 @@ QByteArray OsmParser::buildingToMesh()
     QByteArray vertexData;
     const auto &buildings = _osmParserWorker->mapBuildings();
     vertexData.reserve(static_cast<qsizetype>(buildings.size()) * 1000);
+    _footprints.clear();
+    _footprints.reserve(buildings.size());
 
     for (auto it = buildings.begin(), end = buildings.end(); it != end; ++it) {
         const auto &building = it.value();
@@ -102,6 +109,18 @@ QByteArray OsmParser::buildingToMesh()
             buildingHeight = static_cast<float>(building.levels) * _buildingLevelHeight;
         } else {
             continue;
+        }
+
+        if ((buildingHeight > 0) && (building.points_local.size() >= 3)) {
+            Footprint footprint;
+            footprint.outline = building.points_local;
+            footprint.bbMin = footprint.bbMax = building.points_local.front();
+            for (const QVector2D &point : building.points_local) {
+                footprint.bbMin = QVector2D(std::min(footprint.bbMin.x(), point.x()), std::min(footprint.bbMin.y(), point.y()));
+                footprint.bbMax = QVector2D(std::max(footprint.bbMax.x(), point.x()), std::max(footprint.bbMax.y(), point.y()));
+            }
+            footprint.height = buildingHeight;
+            _footprints.push_back(std::move(footprint));
         }
 
         for (const auto &pt : building.points_local) {
@@ -157,6 +176,65 @@ QByteArray OsmParser::buildingToMesh()
         vertexData.append(buildingData);
     }
     return vertexData;
+}
+
+bool OsmParser::insideOutline(const std::vector<QVector2D> &outline, const QVector2D &point)
+{
+    bool inside = false;
+    const size_t count = outline.size();
+    for (size_t i = 0, j = count - 1; i < count; j = i++) {
+        const QVector2D &a = outline[i];
+        const QVector2D &b = outline[j];
+        if (((a.y() > point.y()) != (b.y() > point.y())) &&
+            (point.x() < (b.x() - a.x()) * (point.y() - a.y()) / (b.y() - a.y()) + a.x())) {
+            inside = !inside;
+        }
+    }
+    return inside;
+}
+
+QList<int> OsmParser::pathConflicts(const std::vector<Footprint> &footprints, const std::vector<QVector3D> &path,
+                                    float clearance, const std::function<float(const QVector2D &)> &groundAt)
+{
+    QList<int> conflicts;
+    for (size_t segment = 0; segment + 1 < path.size(); ++segment) {
+        const QVector3D &from = path[segment];
+        const QVector3D &to = path[segment + 1];
+        const QVector2D segmentMin(std::min(from.x(), to.x()), std::min(from.y(), to.y()));
+        const QVector2D segmentMax(std::max(from.x(), to.x()), std::max(from.y(), to.y()));
+        const float length = QVector2D(to.x() - from.x(), to.y() - from.y()).length();
+        const int steps = std::max(1, static_cast<int>(std::ceil(length / kConflictStepMeters)));
+
+        bool conflict = false;
+        for (const Footprint &footprint : footprints) {
+            if ((footprint.bbMax.x() < segmentMin.x()) || (footprint.bbMin.x() > segmentMax.x()) ||
+                (footprint.bbMax.y() < segmentMin.y()) || (footprint.bbMin.y() > segmentMax.y())) {
+                continue;
+            }
+            for (int step = 0; step <= steps; ++step) {
+                const QVector3D point = from + (to - from) * (static_cast<float>(step) / steps);
+                const QVector2D ground(point.x(), point.y());
+                if ((point.x() < footprint.bbMin.x()) || (point.x() > footprint.bbMax.x()) ||
+                    (point.y() < footprint.bbMin.y()) || (point.y() > footprint.bbMax.y())) {
+                    continue;
+                }
+                if (!insideOutline(footprint.outline, ground)) {
+                    continue;
+                }
+                if (point.z() < groundAt(ground) + footprint.height + clearance) {
+                    conflict = true;
+                    break;
+                }
+            }
+            if (conflict) {
+                break;
+            }
+        }
+        if (conflict) {
+            conflicts.append(static_cast<int>(segment));
+        }
+    }
+    return conflicts;
 }
 
 void OsmParser::_triangulateWallsExtrudedPolygon(std::vector<QVector3D> &triangulatedMesh, const std::vector<QVector2D> &verticesCcw, float h, bool inverseOrder)

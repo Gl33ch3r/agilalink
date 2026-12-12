@@ -2,6 +2,9 @@
 #include <QtTest/QSignalSpy>
 
 
+#include "PositionManager.h"
+#include "GPSManager.h"
+#include "QGroundControlQmlGlobal.h"
 #include "Viewer3DManager.h"
 
 void Viewer3DManagerTest::_testInitialState()
@@ -10,7 +13,11 @@ void Viewer3DManagerTest::_testInitialState()
 
     QCOMPARE(mgr.displayMode(), Viewer3DManager::Map);
     QVERIFY(mgr.mapProvider() != nullptr);
-    QVERIFY(!mgr.gpsRef().isValid());
+    // Without a map or a vehicle the scene is placed at the ground station, else where the map last showed
+    const QGeoCoordinate gcs = GPSManager::instance()->positionManager()->gcsPosition();
+    const QGeoCoordinate place = gcs.isValid() ? gcs : QGroundControlQmlGlobal::flightMapPosition();
+    QCOMPARE(mgr.gpsRef().latitude(), place.latitude());
+    QCOMPARE(mgr.gpsRef().longitude(), place.longitude());
 
     // No vehicle and no OSM map loaded: nothing can be outside the region
     QVERIFY(!mgr.vehicleOutsideMapRegion());

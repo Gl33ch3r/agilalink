@@ -767,6 +767,66 @@ void VideoManagerTest::_testVideoOutputRegistration()
     }
     QCOMPARE(receiver->videoOutput(), nullptr);
     QCOMPARE(stream->videoOutput(), nullptr);
+
+    // An output that takes the stream from another, as a preview does, gives it back once it goes: at once, as the one
+    // it took it from didn't go.
+    stream->registerVideoOutput(&first);
+    stream->registerVideoOutput(&second);
+    QCOMPARE(receiver->videoOutput(), &second);
+    stream->unregisterVideoOutput(&second);
+    QCOMPARE(stream->videoOutput(), &first);
+    QCOMPARE(receiver->videoOutput(), &first);
+
+    // One that went in the meantime is skipped.
+    {
+        QQuickItem gone;
+        stream->registerVideoOutput(&gone);
+        stream->registerVideoOutput(&second);
+    }
+    stream->unregisterVideoOutput(&second);
+    QCOMPARE(stream->videoOutput(), &first);
+    stream->unregisterVideoOutput(&first);
+    _settle();
+    QCOMPARE(receiver->videoOutput(), nullptr);
+}
+
+void VideoManagerTest::_testVideoOutputMovesBetweenStreams()
+{
+    VideoStreamController* const primary = _videoManager->primaryStream();
+    VideoStreamController* const thermal = _videoManager->thermalStream();
+    _videoManager->_createVideoReceivers();
+    auto* const primaryReceiver = qobject_cast<FakeVideoReceiver*>(primary->receiver());
+    auto* const thermalReceiver = qobject_cast<FakeVideoReceiver*>(thermal->receiver());
+    QVERIFY(primaryReceiver);
+    QVERIFY(thermalReceiver);
+
+    // A tile shows the primary stream, then the main view takes it and the tile shows the thermal stream instead
+    QQuickItem tile;
+    QQuickItem mainView;
+    primary->registerVideoOutput(&tile);
+    primary->registerVideoOutput(&mainView);
+    thermal->registerVideoOutput(&tile);
+    QCOMPARE(thermalReceiver->videoOutput(), &tile);
+
+    // The main view going does not send the primary stream back into the tile the thermal stream now draws into
+    primary->unregisterVideoOutput(&mainView);
+    _settle();
+    QCOMPARE(primary->videoOutput(), nullptr);
+    QCOMPARE(primaryReceiver->videoOutput(), nullptr);
+    QCOMPARE(thermal->videoOutput(), &tile);
+
+    // An output taken while it is a stream's current one leaves that stream at once
+    QQuickItem preview;
+    primary->registerVideoOutput(&preview);
+    thermal->registerVideoOutput(&preview);
+    QCOMPARE(primary->videoOutput(), nullptr);
+    QCOMPARE(thermal->videoOutput(), &preview);
+
+    thermal->unregisterVideoOutput(&preview);
+    QCOMPARE(thermal->videoOutput(), &tile);
+    thermal->unregisterVideoOutput(&tile);
+    _settle();
+    QCOMPARE(thermalReceiver->videoOutput(), nullptr);
 }
 
 void VideoManagerTest::_testBackgroundSuspendsDisplay()

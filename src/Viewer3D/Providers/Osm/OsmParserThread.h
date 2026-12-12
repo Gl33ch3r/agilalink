@@ -36,7 +36,8 @@ public:
     explicit OsmParserThread(QObject *parent = nullptr);
     ~OsmParserThread();
 
-    void start(const QString &filePath);
+    /// Parses @a filePath on the worker thread. A valid @a fixedRef places the buildings around it, else around the map's middle.
+    void start(const QString &filePath, const QGeoCoordinate &fixedRef = QGeoCoordinate());
 
     const QGeoCoordinate& gpsRefPoint() const { return _gpsRefPoint; }
     const QMap<uint64_t, QGeoCoordinate>& mapNodes() const { return _mapNodes; }
@@ -46,10 +47,10 @@ public:
 
 signals:
     void fileParsed(bool isValid);
-    void startThread(const QString &filePath);
+    void startThread(const QString &filePath, const QGeoCoordinate &fixedRef);
 
 private:
-    void _parseOsmFile(const QString &filePath);
+    void _parseOsmFile(const QString &filePath, const QGeoCoordinate &fixedRef = QGeoCoordinate());
 
     QGeoCoordinate _gpsRefPoint;
     QMap<uint64_t, QGeoCoordinate> _mapNodes;

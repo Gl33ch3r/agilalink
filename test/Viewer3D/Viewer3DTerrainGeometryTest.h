@@ -18,4 +18,7 @@ private slots:
     void _testClearScene();
     void _testPropertySetters();
     void _testRoiSetters();
+    void _testReliefCells();
+    void _testReliefAt();
+    void _testBuildTerrainWithHeights();
 };

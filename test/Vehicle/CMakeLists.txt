@@ -70,6 +70,8 @@ target_sources(
         TrajectoryPointsTest.h
         VehicleAirborneTest.cc
         VehicleAirborneTest.h
+        VehicleBoatTest.cc
+        VehicleBoatTest.h
         VehicleDistanceSensorFactGroupTest.cc
         VehicleDistanceSensorFactGroupTest.h
         VehicleEFIFactGroupTest.cc
@@ -139,6 +141,7 @@ add_qgc_test(StandardModesTest LABELS Integration Vehicle)
 add_qgc_test(TerrainProtocolHandlerTest LABELS Integration Vehicle Terrain)
 add_qgc_test(TrajectoryPointsTest LABELS Unit Vehicle)
 add_qgc_test(VehicleAirborneTest LABELS Integration Vehicle)
+add_qgc_test(VehicleBoatTest LABELS Integration Vehicle)
 add_qgc_test(VehicleDistanceSensorFactGroupTest LABELS Integration Vehicle)
 add_qgc_test(VehicleEFIFactGroupTest LABELS Unit Vehicle)
 add_qgc_test(VehicleEstimatorStatusFactGroupTest LABELS Unit Vehicle)

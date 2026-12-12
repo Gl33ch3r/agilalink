@@ -63,4 +63,14 @@ void Viewer3DTerrainTextureTest::_testFallbackCenterTriggersLoad()
     QVERIFY(texture._terrainTileLoader);
 }
 
+void Viewer3DTerrainTextureTest::_testImageryMapType()
+{
+    const QString flightMap = QStringLiteral("Google Street Map");
+    QCOMPARE(Viewer3DTerrainTexture::imageryMapType(0, flightMap, true), flightMap);
+    QCOMPARE(Viewer3DTerrainTexture::imageryMapType(Viewer3DTerrainTexture::kImagerySatellite, flightMap, true),
+             QStringLiteral("Mapbox Satellite"));
+    QCOMPARE(Viewer3DTerrainTexture::imageryMapType(Viewer3DTerrainTexture::kImagerySatellite, flightMap, false),
+             QStringLiteral("Bing Satellite"));
+}
+
 UT_REGISTER_TEST(Viewer3DTerrainTextureTest, TestLabel::Unit)

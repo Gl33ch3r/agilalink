@@ -4,10 +4,12 @@
 #include "QGCGeo.h"
 #include "QGCLoggingCategory.h"
 #include "SettingsManager.h"
+#include "TerrainElevation.h"
 #include "Viewer3DSettings.h"
 
 #include <QtCore/QByteArray>
 
+#include <algorithm>
 #include <cmath>
 
 QGC_LOGGING_CATEGORY(Viewer3DTerrainGeometryLog, "Viewer3d.Viewer3DTerrainGeometry")
@@ -19,6 +21,13 @@ Viewer3DTerrainGeometry::Viewer3DTerrainGeometry()
     auto *viewer3DSettings = SettingsManager::instance()->viewer3DSettings();
     connect(viewer3DSettings->osmFilePath(), &Fact::rawValueChanged, this, &Viewer3DTerrainGeometry::_clearScene);
     connect(this, &Viewer3DTerrainGeometry::refCoordinateChanged, this, &Viewer3DTerrainGeometry::updateEarthData);
+    connect(viewer3DSettings->terrainRelief(), &Fact::rawValueChanged, this, &Viewer3DTerrainGeometry::updateEarthData);
+}
+
+int Viewer3DTerrainGeometry::reliefCells(double spanMeters, int minimumCells)
+{
+    const int cells = static_cast<int>(std::ceil(spanMeters / kReliefSpacingMeters));
+    return std::max(minimumCells, std::min(cells, kMaxReliefCells));
 }
 
 void Viewer3DTerrainGeometry::updateEarthData()
@@ -28,7 +37,33 @@ void Viewer3DTerrainGeometry::updateEarthData()
                      + 3 * sizeof(float)   // normals
                      + 2 * sizeof(float);  // UV
 
-    if (!_buildTerrain(roiMin(), roiMax(), refCoordinate(), true)) {
+    const bool reliefWanted = SettingsManager::instance()->viewer3DSettings()->terrainRelief()->rawValue().toBool() &&
+                              (_sectorCount > 0) && (_stackCount > 0) && _roiMin.isValid() && _roiMax.isValid() &&
+                              _refCoordinate.isValid();
+    int columns = _sectorCount;
+    int rows = _stackCount;
+    if (reliefWanted) {
+        const double width = _roiMin.distanceTo(QGeoCoordinate(_roiMin.latitude(), _roiMax.longitude()));
+        const double height = _roiMin.distanceTo(QGeoCoordinate(_roiMax.latitude(), _roiMin.longitude()));
+        columns = reliefCells(width, _sectorCount);
+        rows = reliefCells(height, _stackCount);
+    }
+    const bool sameGrid = (columns == _gridColumns) && (rows == _gridRows) && (_roiMin == _gridMin) &&
+                          (_roiMax == _gridMax) && (_refCoordinate == _gridRef);
+    if (!reliefWanted || !sameGrid) {
+        _dropHeights();
+    }
+    _gridColumns = columns;
+    _gridRows = rows;
+    _gridMin = _roiMin;
+    _gridMax = _roiMax;
+    _gridRef = _refCoordinate;
+
+    if (reliefWanted && _heights.empty() && !_heightsRequest.isActive()) {
+        _requestHeights();
+    }
+
+    if (!_buildTerrain(roiMin(), roiMax(), refCoordinate(), true, columns, rows)) {
         qCDebug(Viewer3DTerrainGeometryLog) << "buildTerrain returned false (sector/stack count likely 0)";
         return;
     }
@@ -97,11 +132,90 @@ QVector3D Viewer3DTerrainGeometry::_computeFaceNormal(const QVector3D &x1, const
     return normal;
 }
 
+void Viewer3DTerrainGeometry::_requestHeights()
+{
+    // In the order of the grid's vertices, then the reference
+    QList<QGeoCoordinate> coordinates;
+    coordinates.reserve((_gridRows + 1) * (_gridColumns + 1) + 1);
+    const double latStep = (_gridMax.latitude() - _gridMin.latitude()) / _gridRows;
+    const double lonStep = (_gridMax.longitude() - _gridMin.longitude()) / _gridColumns;
+    for (int i = 0; i <= _gridRows; ++i) {
+        for (int j = 0; j <= _gridColumns; ++j) {
+            coordinates.append(QGeoCoordinate(_gridMax.latitude() - i * latStep, _gridMin.longitude() + j * lonStep));
+        }
+    }
+    coordinates.append(_gridRef);
+
+    qCDebug(Viewer3DTerrainGeometryLog) << "Asking for" << coordinates.size() << "terrain heights";
+    _heightsRequest = TerrainElevation::instance()->requestHeights(coordinates, this, [this](const TerrainHeights &result) {
+        if (!result.ok() || result.heights.isEmpty()) {
+            qCDebug(Viewer3DTerrainGeometryLog) << "No terrain heights, the ground stays flat";
+            return;
+        }
+        const double refHeight = result.heights.last();
+        _heights.assign(static_cast<size_t>(result.heights.size() - 1), 0);
+        for (qsizetype k = 0; k + 1 < result.heights.size(); ++k) {
+            _heights[static_cast<size_t>(k)] = static_cast<float>(result.heights[k] - refHeight);
+        }
+        emit reliefChanged();
+        updateEarthData();
+    });
+}
+
+void Viewer3DTerrainGeometry::_dropHeights()
+{
+    _heightsRequest.cancel();
+    if (_heights.empty()) {
+        return;
+    }
+    _heights.clear();
+    emit reliefChanged();
+}
+
+double Viewer3DTerrainGeometry::reliefAt(const QGeoCoordinate &coordinate) const
+{
+    if (_heights.empty() || !coordinate.isValid() || (_gridColumns <= 0) || (_gridRows <= 0)) {
+        return 0;
+    }
+    const double latSpan = _gridMax.latitude() - _gridMin.latitude();
+    const double lonSpan = _gridMax.longitude() - _gridMin.longitude();
+    if ((latSpan <= 0) || (lonSpan <= 0)) {
+        return 0;
+    }
+    const double row = (_gridMax.latitude() - coordinate.latitude()) / latSpan * _gridRows;
+    const double column = (coordinate.longitude() - _gridMin.longitude()) / lonSpan * _gridColumns;
+    if ((row < 0) || (row > _gridRows) || (column < 0) || (column > _gridColumns)) {
+        return 0;
+    }
+
+    const int i = std::min(static_cast<int>(row), _gridRows - 1);
+    const int j = std::min(static_cast<int>(column), _gridColumns - 1);
+    const double fi = row - i;
+    const double fj = column - j;
+    const auto height = [this](int r, int c) {
+        return static_cast<double>(_heights[static_cast<size_t>(r * (_gridColumns + 1) + c)]);
+    };
+    const double north = height(i, j) * (1 - fj) + height(i, j + 1) * fj;
+    const double south = height(i + 1, j) * (1 - fj) + height(i + 1, j + 1) * fj;
+    return north * (1 - fi) + south * fi;
+}
+
+double Viewer3DTerrainGeometry::reliefAtLocal(float east, float north) const
+{
+    if (_heights.empty()) {
+        return 0;
+    }
+    // Only the place matters, and a reference without an altitude would make the conversion invalid
+    const QGeoCoordinate ref(_gridRef.latitude(), _gridRef.longitude(), 0);
+    return reliefAt(QGCGeo::convertEnuToGps(QVector3D(east, north, 0), ref));
+}
+
 void Viewer3DTerrainGeometry::_clearScene()
 {
     clear();
     setSectorCount(0);
     setStackCount(0);
+    _dropHeights();
     _vertices.clear();
     _normals.clear();
     _texCoords.clear();
@@ -126,11 +240,15 @@ void Viewer3DTerrainGeometry::setStackCount(int newStackCount)
     emit stackCountChanged();
 }
 
-bool Viewer3DTerrainGeometry::_buildTerrain(const QGeoCoordinate &roiMinCoordinate, const QGeoCoordinate &roiMaxCoordinate, const QGeoCoordinate &refCoordinate, bool scale)
+bool Viewer3DTerrainGeometry::_buildTerrain(const QGeoCoordinate &roiMinCoordinate, const QGeoCoordinate &roiMaxCoordinate, const QGeoCoordinate &refCoordinate, bool scale,
+                                            int columns, int rows)
 {
     if (_sectorCount == 0 || _stackCount == 0) {
         return false;
     }
+    const int sectorCount = (columns > 0) ? columns : _sectorCount;
+    const int stackCount = (rows > 0) ? rows : _stackCount;
+    const bool hasHeights = _heights.size() == static_cast<size_t>((sectorCount + 1) * (stackCount + 1));
 
     const float sectorLength = std::abs(roiMaxCoordinate.longitude() - roiMinCoordinate.longitude());
     const float stackLength = std::abs(roiMaxCoordinate.latitude() - roiMinCoordinate.latitude());
@@ -148,21 +266,21 @@ bool Viewer3DTerrainGeometry::_buildTerrain(const QGeoCoordinate &roiMinCoordina
     float maxS = -10;
 
     // Resolution of each polygon changes by the portion
-    const float sectorStep = sectorLength / _sectorCount;
-    const float stackStep = stackLength / _stackCount;
+    const float sectorStep = sectorLength / sectorCount;
+    const float stackStep = stackLength / stackCount;
     float sectorAngle, stackAngle;
 
-    for (int i = 0; i <= _stackCount; ++i) {
+    for (int i = 0; i <= stackCount; ++i) {
         stackAngle = stackRef - i * stackStep;
 
-        for (int j = 0; j <= _sectorCount; ++j) {
+        for (int j = 0; j <= sectorCount; ++j) {
             sectorAngle = sectorRef + j * sectorStep;
 
             Vertex vertex;
             const QVector3D localPoint = QGCGeo::convertGpsToEnu(QGeoCoordinate(stackAngle, sectorAngle, 0), refCoordinate);
             vertex.x = localPoint.x();
             vertex.y = localPoint.y();
-            vertex.z = 0;
+            vertex.z = hasHeights ? _heights[static_cast<size_t>(i * (sectorCount + 1) + j)] : 0;
 
             vertex.s = (sectorAngle + 180.0f) / 360.0f;
             minS = std::fmin(minS, vertex.s);
@@ -191,12 +309,12 @@ bool Viewer3DTerrainGeometry::_buildTerrain(const QGeoCoordinate &roiMinCoordina
     int vi1, vi2;
     QVector3D n;
 
-    for (int i = 0; i < _stackCount; ++i) {
-        vi1 = i * (_sectorCount + 1);
-        vi2 = (i + 1) * (_sectorCount + 1);
+    for (int i = 0; i < stackCount; ++i) {
+        vi1 = i * (sectorCount + 1);
+        vi2 = (i + 1) * (sectorCount + 1);
         stackAngle = stackRef - i * stackStep;
 
-        for (int j = 0; j < _sectorCount; ++j, ++vi1, ++vi2) {
+        for (int j = 0; j < sectorCount; ++j, ++vi1, ++vi2) {
             v1 = tmpVertices[vi1];
             v2 = tmpVertices[vi2];
             v3 = tmpVertices[vi1 + 1];

@@ -70,12 +70,12 @@ QString ScreenToolsController::normalFontFamily()
         return QStringLiteral("NanumGothic");
     }
 
-    return QStringLiteral("Barlow");
+    return QStringLiteral("Inter");
 }
 
-QString ScreenToolsController::condensedFontFamily()
+QString ScreenToolsController::numericFontFamily()
 {
-    return QStringLiteral("Barlow Condensed");
+    return QStringLiteral("JetBrains Mono");
 }
 
 double ScreenToolsController::defaultFontDescent(int pointSize)

@@ -1,4 +1,5 @@
 import QtPositioning
+import QtQuick
 import QtQuick3D
 
 import QGroundControl
@@ -11,10 +12,28 @@ View3D {
 
     readonly property real _viewDistance: 50000
     readonly property var _gpsRef: QGCViewer3DManager.gpsRef
+    readonly property var _vehicle: QGroundControl.multiVehicleManager.activeVehicle
     readonly property bool _mapLoaded: QGCViewer3DManager.mapProvider ? QGCViewer3DManager.mapProvider.mapLoaded : false
 
     // Exposed so FlyView can position the scale bar alongside the other widgets
     readonly property Viewer3DCameraController cameraController: _cameraController
+
+    // Set by the buildings and ground once loaded, for the vehicles' missions and tracks
+    property var cityMap: null
+    property var terrainGeometry: null
+    // The mission legs through buildings of the active vehicle
+    readonly property var _conflictLabels: {
+        if (!vehicle3DLoader.item || !_vehicle) {
+            return [];
+        }
+        for (var i = 0; i < vehicle3DLoader.item.count; i++) {
+            var item = vehicle3DLoader.item.objectAt(i);
+            if (item && item._vehicle === _vehicle) {
+                return item.conflictLabels;
+            }
+        }
+        return [];
+    }
 
     camera: standAloneScene.cameraOne
 
@@ -90,7 +109,10 @@ View3D {
                     id: cityMapGeometry
 
                     mapProvider: QGCViewer3DManager.mapProvider
+                    terrain: terrainGeometryManager
                     modelName: "city_map"
+                    // The online provider loads the buildings around the vehicle, else around the scene's place
+                    center: (topView._vehicle && topView._vehicle.coordinate.isValid) ? topView._vehicle.coordinate : topView._gpsRef
                 }
                 materials: [
                     PrincipledMaterial {
@@ -127,12 +149,18 @@ View3D {
                 }
             }
 
+            Component.onCompleted: {
+                topView.cityMap = cityMapGeometry;
+                topView.terrainGeometry = terrainGeometryManager;
+            }
+
             Viewer3DTerrainTexture {
                 id: _terrainTextureManager
 
                 readonly property var _activeVehicle: QGroundControl.multiVehicleManager.activeVehicle
 
-                fallbackCenter: _activeVehicle ? _activeVehicle.homePosition : QtPositioning.coordinate()
+                // Without an OSM map: around the vehicle's home, else around where the scene is placed
+                fallbackCenter: (_activeVehicle && _activeVehicle.homePosition.isValid) ? _activeVehicle.homePosition : _gpsRef
                 mapProvider: QGCViewer3DManager.mapProvider
 
                 onTextureGeometryDoneChanged: {
@@ -164,6 +192,8 @@ View3D {
             delegate: Viewer3DVehicleItems {
                 _backendQml: QGCViewer3DManager
                 _camera: standAloneScene.cameraOne
+                _cityMap: topView.cityMap
+                _terrain: topView.terrainGeometry
                 _planMasterController: masterController
                 _vehicle: object
 
@@ -186,6 +216,27 @@ View3D {
     Viewer3DCameraControls {
         anchors.fill: parent
         controller: cameraController
+    }
+
+    Rectangle {
+        objectName: "viewer3DBuildingConflict"
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.top
+        anchors.topMargin: ScreenTools.defaultFontPixelHeight
+        width: conflictLabel.implicitWidth + ScreenTools.defaultFontPixelWidth * 3
+        height: conflictLabel.implicitHeight + ScreenTools.defaultFontPixelHeight
+        radius: height / 2
+        color: Qt.alpha(qgcPal.window, 0.9)
+        border.color: qgcPal.colorRed
+        visible: topView._conflictLabels.length > 0
+
+        QGCLabel {
+            id: conflictLabel
+
+            anchors.centerIn: parent
+            color: qgcPal.colorRed
+            text: qsTr("Mission passes through or just over buildings: %1").arg(topView._conflictLabels.join(", "))
+        }
     }
 
     TapHandler {

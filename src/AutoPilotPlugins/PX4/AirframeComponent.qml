@@ -11,7 +11,7 @@ SetupPage {
     id:             airframePage
     pageComponent:  (controller && controller.showCustomConfigPanel) ? customFrame : pageComponent
 
-    readonly property string _unknownImage:     "qrc:/qmlimages/Airframe/AirframeUnknown.svg"
+    readonly property string _unknownImage:     "qrc:/qmlimages/AirframeTypeUnknown.svg"
     // Keys match AirframeType::category
     readonly property var _categoryKeys:        [ "", "Copter", "Plane", "VTOL", "Rover", "Other" ]
     readonly property var _categoryLabels:      [ qsTr("All"), qsTr("Copter"), qsTr("Plane"), qsTr("VTOL"), qsTr("Rover"), qsTr("Other") ]
@@ -110,7 +110,7 @@ SetupPage {
         property alias source: wellImage.source
 
         radius: ScreenTools.defaultBorderRadius
-        color:  "white" // The airframe artwork is black line art on white
+        color:  "transparent" // Same frame pictures as the ArduPilot Frame page, drawn for the dark card
 
         Image {
             id:                 wellImage

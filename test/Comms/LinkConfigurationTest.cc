@@ -500,7 +500,7 @@ void LinkConfigurationTest::_testMockHomeLocationOutOfRangeFallsBackToPX4SITL()
 {
     MockConfiguration config(QStringLiteral("MockHomeRange"));
 
-    config.setHomeLocation(MockConfiguration::HomeLocationTerrainTest + 1);
+    config.setHomeLocation(MockConfiguration::HomeLocationLagunaDeBay + 1);
     QCOMPARE(config.homeLocationEnum(), MockConfiguration::HomeLocationPX4SITL);
 
     config.setHomeLocation(-1);

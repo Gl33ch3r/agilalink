@@ -67,12 +67,14 @@ Rectangle {
                     let entries = []
                     if (QGroundControl.px4ProFirmwareSupported) {
                         entries.push({ name: qsTr("PX4 Vehicle"), linkName: "PX4 MultiRotor MockLink", firmware: MAVLinkEnums.MAV_AUTOPILOT_PX4, vehicle: MAVLinkEnums.MAV_TYPE_QUADROTOR })
+                        entries.push({ name: qsTr("PX4 Boat"), linkName: "PX4 Boat MockLink", firmware: MAVLinkEnums.MAV_AUTOPILOT_PX4, vehicle: MAVLinkEnums.MAV_TYPE_SURFACE_BOAT })
                     }
                     if (QGroundControl.apmFirmwareSupported) {
                         entries.push({ name: qsTr("APM ArduCopter Vehicle"), linkName: "ArduCopter MockLink", firmware: MAVLinkEnums.MAV_AUTOPILOT_ARDUPILOTMEGA, vehicle: MAVLinkEnums.MAV_TYPE_QUADROTOR })
                         entries.push({ name: qsTr("APM ArduPlane Vehicle"), linkName: "ArduPlane MockLink", firmware: MAVLinkEnums.MAV_AUTOPILOT_ARDUPILOTMEGA, vehicle: MAVLinkEnums.MAV_TYPE_FIXED_WING })
                         entries.push({ name: qsTr("APM ArduSub Vehicle"), linkName: "ArduSub MockLink", firmware: MAVLinkEnums.MAV_AUTOPILOT_ARDUPILOTMEGA, vehicle: MAVLinkEnums.MAV_TYPE_SUBMARINE })
                         entries.push({ name: qsTr("APM ArduRover Vehicle"), linkName: "ArduRover MockLink", firmware: MAVLinkEnums.MAV_AUTOPILOT_ARDUPILOTMEGA, vehicle: MAVLinkEnums.MAV_TYPE_GROUND_ROVER })
+                        entries.push({ name: qsTr("APM ArduRover Boat"), linkName: "ArduRover Boat MockLink", firmware: MAVLinkEnums.MAV_AUTOPILOT_ARDUPILOTMEGA, vehicle: MAVLinkEnums.MAV_TYPE_SURFACE_BOAT })
                     }
                     entries.push({ name: qsTr("Generic Vehicle"), linkName: "Generic MockLink", firmware: MAVLinkEnums.MAV_AUTOPILOT_GENERIC, vehicle: MAVLinkEnums.MAV_TYPE_QUADROTOR })
                     return entries
@@ -89,7 +91,8 @@ Rectangle {
                 model: [
                     qsTr("PX4 SITL Default"),
                     qsTr("ArduPilot SITL Default"),
-                    qsTr("Terrain Test")
+                    qsTr("Terrain Test"),
+                    qsTr("Laguna de Bay (water)")
                 ]
             }
             LabelledComboBox {

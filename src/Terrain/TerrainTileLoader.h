@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 #include <limits>
 
 #include <QtCore/QHash>
@@ -11,6 +13,7 @@
 
 class QNetworkAccessManager;
 class QNetworkReply;
+class ElevationProvider;
 class TerrainDataMonitor;
 
 /// Loads QGC terrain tiles (QGCTerrainElevationProvider): from the tile cache first, and from the
@@ -46,9 +49,12 @@ public:
     /// @param networkManager in place of one of its own, and @param dataMonitor in place of
     ///        TerrainDataMonitor::instance(): for unit tests
     /// @param maxConcurrentDownloads downloads beyond these wait their turn, first come first served
+    /// @param providerType the elevation provider whose tiles are loaded: QGC's terrain tiles by default. Only a
+    ///        provider that has a data version waits for its check before going to the network.
     explicit TerrainTileLoader(QObject* parent = nullptr, QNetworkAccessManager* networkManager = nullptr,
                                TerrainDataMonitor* dataMonitor = nullptr,
-                               int maxConcurrentDownloads = kMaxConcurrentDownloads);
+                               int maxConcurrentDownloads = kMaxConcurrentDownloads,
+                               const QString& providerType = QString());
     ~TerrainTileLoader() override;
 
     /// Starts loading the tile unless a load of it is under way. Answered by tileLoaded or
@@ -83,6 +89,8 @@ private:
     QNetworkAccessManager* _networkManager = nullptr;
     TerrainDataMonitor* _dataMonitor = nullptr;
     const QString _providerType;
+    /// The provider of _providerType, null when none is registered under it
+    std::shared_ptr<const ElevationProvider> _provider;
     const int _mapId;
     const int _maxConcurrentDownloads;
 

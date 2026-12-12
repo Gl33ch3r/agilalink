@@ -8,6 +8,7 @@ class UrlFactoryTest : public UnitTest
 
 private slots:
     void _testGetProviderTypesNotEmpty();
+    void _testOpenSeaMapIsOverlay();
     void _testGetProviderTypesContainsBing();
     void _testGetElevationProviderTypes();
     void _testMapIdFromProviderTypeValid();

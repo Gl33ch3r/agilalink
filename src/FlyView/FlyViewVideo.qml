@@ -15,6 +15,8 @@ Item {
     property Item pipState: videoPipState
     /// The manager whose video the view shows.
     property VideoManager videoManager: QGroundControl.videoManager
+    /// The tiles beside the picture-in-picture are shown, in place of the view's own.
+    property bool pipTilesShown: false
 
     PipState {
         id:         videoPipState
@@ -36,6 +38,9 @@ Item {
         thermalPipTopInset: root.pipState.state === root.pipState.fullState ? root.topInset : 0
         showTiles:          root.pipState.state === root.pipState.fullState
         tilesRightInset:    root.rightInset
+        releaseTilesWhenHidden: !root.pipTilesShown
+        showControls:       root.pipState.state === root.pipState.fullState
+        showPipLabels:      root.pipState.state === root.pipState.pipState
         videoManager:       root.videoManager
         showVideo:          root.videoManager.isStreamSource || root.videoManager.isUvc
         interactive:        root.pipState.state === root.pipState.fullState

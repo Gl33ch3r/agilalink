@@ -18,6 +18,7 @@ QGCButton {
     property string name:                           ""
     property string manualText:                     ""      ///< text to show for a manual check, "" signals no manual check
     property string telemetryTextFailure                    ///< text to show if telemetry check failed (override not allowed)
+    property string passedText:                     qsTr("Passed")  ///< text to show for a passed check without a manual check
     property bool   telemetryFailure:               false   ///< true: telemetry check failing, false: telemetry check passing
     property bool   allowTelemetryFailureOverride:  false   ///< true: user can click past telemetry failure
     property bool   passed:                         _manualState === _statePassed && _telemetryState === _statePassed
@@ -37,10 +38,10 @@ QGCButton {
     readonly property color _pendingColor:  qgcPal.warningText
     readonly property color _failedColor:   qgcPal.errorText
 
-    property string _text: "<b>" + name +"</b>: " +
-                           ((_telemetryState !== _statePassed) ?
-                               telemetryTextFailure :
-                               (manualText !== "" ? manualText : qsTr("Passed")))
+    property string _detail: (_telemetryState !== _statePassed) ? telemetryTextFailure :
+                                                                   (manualText !== "" ? manualText : passedText)
+    // A check without a name is shown by its text alone, as the custom checks are
+    property string _text: name === "" ? _detail : ("<b>" + name + "</b>: " + _detail)
     property color  _color: _telemetryState === _statePassed && _manualState === _statePassed ?
                                 _passedColor :
                                 (_telemetryState == _stateFailed ?

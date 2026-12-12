@@ -18,11 +18,12 @@ public:
     QString iconResource() const final { return QStringLiteral("/qmlimages/AirframeComponentIcon.png"); }
     bool requiresSetup() const final { return _requiresFrameSetup; }
     bool setupComplete() const final;
-    QUrl setupSource() const final { return (_requiresFrameSetup ? QUrl::fromUserInput(QStringLiteral("qrc:/qml/QGroundControl/AutoPilotPlugins/APM/APMAirframeComponent.qml")) : QUrl()); }
-    QUrl summaryQmlSource() const final { return (_requiresFrameSetup ? QUrl::fromUserInput(QStringLiteral("qrc:/qml/QGroundControl/AutoPilotPlugins/APM/APMAirframeComponentSummary.qml")) : QUrl()); }
+    QUrl setupSource() const final;
+    QUrl summaryQmlSource() const final;
 
 private:
     bool _requiresFrameSetup = false; ///< true: FRAME parameter must be set
+    bool _typeChooser = false;        ///< true: the airframe type chooser of APMAirframeTypePage, not the frame class boxes
     const QString _name = tr("Frame");
     Fact *_frameClassFact = nullptr;
 

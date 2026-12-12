@@ -478,7 +478,10 @@ void SimpleMissionItem::_rebuildTextFieldFacts(void)
                         paramMetaData->setRawUserMax(userMax);
                     }
                     paramFact->setMetaData(paramMetaData);
-                    if (paramInfo->advanced()) {
+                    // How close a boat must come to a waypoint matters on water: it is not hidden away
+                    const bool boatAcceptance = _controllerVehicle && _controllerVehicle->boat() &&
+                                                (command == MAV_CMD_NAV_WAYPOINT) && (i == 2);
+                    if (paramInfo->advanced() && !boatAcceptance) {
                         _textFieldFactsAdvanced.append(paramFact);
                     } else {
                         _textFieldFacts.append(paramFact);

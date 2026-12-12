@@ -10,7 +10,7 @@ Rectangle {
     anchors.fill:           parent
     anchors.rightMargin:    ScreenTools.defaultFontPixelWidth
     anchors.leftMargin:     ScreenTools.defaultFontPixelWidth
-    color:                  qgcPal.window
+    color:                  "transparent"
 
     signal componentRequested(var vehicleComponent)
 
@@ -22,12 +22,13 @@ Rectangle {
     readonly property int   _remainingCount:        _requiredComponents.length - _readyCount
     readonly property var   _nextComponent:         _findNextComponent()
     readonly property real  _minCardWidth:          ScreenTools.isTinyScreen ? ScreenTools.defaultFontPixelWidth * 28 : ScreenTools.defaultFontPixelWidth * 36
-    readonly property real  _spacing:               ScreenTools.defaultFontPixelHeight * 0.5
+    readonly property real  _spacing:               ScreenTools.defaultFontPixelHeight * 0.75
+    readonly property real  _tileRadius:            ScreenTools.defaultFontPixelHeight * 1.125
+    readonly property real  _minComponentCardWidth: ScreenTools.defaultFontPixelHeight * 14
+    // On a narrow page the hero and the component cards shrink so the current settings stay in view
+    readonly property bool  _compact:               _panelContentWidth < ScreenTools.defaultFontPixelHeight * 50
     // Column counts come from the page width rather than the grid's own, which a grid cannot size itself from
     readonly property real  _panelContentWidth:     width - _spacing * 2
-    readonly property real  _readinessWidth:        ScreenTools.defaultFontPixelWidth * 34
-    readonly property bool  _wideTop:               width >= ScreenTools.defaultFontPixelWidth * 90
-    readonly property real  _checklistWidth:        _panelContentWidth - _spacing * 2 - (_wideTop ? _readinessWidth + _spacing : 0)
 
     function _findNextComponent() {
         for (let i = 0; i < _requiredComponents.length; i++) {
@@ -55,99 +56,112 @@ Rectangle {
             width:      _summaryRoot.width
             spacing:    _summaryRoot._spacing
 
-            GridLayout {
+            // Vehicle and how much of its required setup is done
+            Rectangle {
                 Layout.fillWidth:   true
-                columns:            _summaryRoot._wideTop ? 2 : 1
-                columnSpacing:      _summaryRoot._spacing
-                rowSpacing:         _summaryRoot._spacing
-                visible:            _summaryRoot._requiredComponents.length > 0
+                implicitHeight:     heroLayout.implicitHeight + ScreenTools.defaultFontPixelHeight * (_summaryRoot._compact ? 1.25 : 2.75)
+                radius:             _summaryRoot._tileRadius
+                color:              qgcPal.windowPanel
+                border.color:       qgcPal.borderSubtle
 
-                Rectangle {
-                    Layout.fillHeight:      true
-                    Layout.preferredWidth:  _summaryRoot._readinessWidth
-                    implicitHeight:         readinessLayout.implicitHeight + _summaryRoot._spacing * 2
-                    color:                  qgcPal.windowPanel
-                    border.color:           qgcPal.borderSubtle
-                    radius:                 ScreenTools.defaultBorderRadius * 2
+                RowLayout {
+                    id:                     heroLayout
+                    anchors.left:           parent.left
+                    anchors.right:          parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin:     ScreenTools.defaultFontPixelHeight * 1.5
+                    anchors.rightMargin:    ScreenTools.defaultFontPixelHeight * 1.5
+                    spacing:                ScreenTools.defaultFontPixelHeight * 1.5
+
+                    Rectangle {
+                        Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 7.5
+                        Layout.preferredHeight: ScreenTools.defaultFontPixelHeight * 5
+                        visible:                !_summaryRoot._compact
+                        radius:                 ScreenTools.defaultFontPixelHeight * 0.875
+                        color:                  qgcPal.windowCard
+                        border.color:           qgcPal.borderSubtle
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: Qt.alpha(qgcPal.accent, 0.28) }
+                            GradientStop { position: 1; color: qgcPal.windowCard }
+                        }
+
+                        QGCColoredImage {
+                            anchors.centerIn:   parent
+                            width:              parent.height * 0.62
+                            height:             width
+                            sourceSize.height:  height
+                            source:             "/qmlimages/Quad.svg"
+                            color:              Qt.lighter(qgcPal.accent, 1.45)
+                            fillMode:           Image.PreserveAspectFit
+                        }
+                    }
 
                     ColumnLayout {
-                        id:                 readinessLayout
-                        anchors.fill:       parent
-                        anchors.margins:    _summaryRoot._spacing
-                        spacing:            _summaryRoot._spacing
+                        Layout.fillWidth:   true
+                        spacing:            ScreenTools.defaultFontPixelHeight * 0.25
 
-                        QGCCaptionLabel {
-                            Layout.alignment:   Qt.AlignHCenter
-                            text:               qsTr("Vehicle setup")
+                        QGCLabel {
+                            Layout.fillWidth:   true
+                            text:               _summaryRoot._vehicle ? qsTr("%1 %2").arg(_summaryRoot._vehicle.firmwareTypeString)
+                                                                                     .arg(_summaryRoot._vehicle.vehicleTypeString)
+                                                                      : qsTr("No vehicle")
+                            font.pointSize:     ScreenTools.defaultFontPointSize * 1.7
+                            font.weight:        Font.Bold
+                            elide:              Text.ElideRight
                         }
 
-                        Canvas {
-                            id:                     ring
-                            Layout.alignment:       Qt.AlignHCenter
-                            Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 7
-                            Layout.preferredHeight: Layout.preferredWidth
+                        QGCLabel {
+                            Layout.fillWidth:   true
+                            text:               _summaryRoot._vehicle && _summaryRoot._vehicle.firmwareMajorVersion >= 0
+                                                ? qsTr("Firmware %1.%2.%3 %4").arg(_summaryRoot._vehicle.firmwareMajorVersion)
+                                                                               .arg(_summaryRoot._vehicle.firmwareMinorVersion)
+                                                                               .arg(_summaryRoot._vehicle.firmwarePatchVersion)
+                                                                               .arg(_summaryRoot._vehicle.firmwareVersionTypeString)
+                                                : ""
+                            color:              qgcPal.textSecondary
+                            elide:              Text.ElideRight
+                        }
+                    }
 
-                            readonly property real  progress:   _summaryRoot._readyCount / Math.max(1, _summaryRoot._requiredComponents.length)
-                            readonly property real  _lineWidth: ScreenTools.defaultFontPixelHeight * 0.6
+                    ColumnLayout {
+                        Layout.alignment:   Qt.AlignVCenter
+                        spacing:            ScreenTools.defaultFontPixelHeight * 0.35
+                        visible:            _summaryRoot._requiredComponents.length > 0
 
-                            onProgressChanged:  requestPaint()
-                            onWidthChanged:     requestPaint()
-                            onPaint: {
-                                const context = getContext("2d")
-                                const center = width / 2
-                                const radius = center - _lineWidth / 2
-                                context.reset()
-                                context.lineWidth = _lineWidth
-                                context.strokeStyle = qgcPal.borderSubtle
-                                context.beginPath()
-                                context.arc(center, center, radius, 0, 2 * Math.PI)
-                                context.stroke()
-                                if (progress > 0) {
-                                    context.strokeStyle = qgcPal.colorGreen
-                                    context.beginPath()
-                                    context.arc(center, center, radius, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * progress)
-                                    context.stroke()
-                                }
-                            }
-
-                            Connections {
-                                target: qgcPal
-                                function onPaletteChanged() {
-                                    ring.requestPaint()
-                                }
-                            }
-
-                            ColumnLayout {
-                                anchors.centerIn:   parent
-                                spacing:            0
-
-                                QGCLabel {
-                                    Layout.alignment:   Qt.AlignHCenter
-                                    text:               qsTr("%1/%2").arg(_summaryRoot._readyCount).arg(_summaryRoot._requiredComponents.length)
-                                    font.pointSize:     ScreenTools.largeFontPointSize
-                                    font.bold:          true
-                                }
-
-                                QGCLabel {
-                                    Layout.alignment:   Qt.AlignHCenter
-                                    text:               qsTr("required")
-                                    font.pointSize:     ScreenTools.smallFontPointSize
-                                    color:              qgcPal.textSecondary
-                                }
-                            }
+                        QGCLabel {
+                            Layout.alignment:   Qt.AlignRight
+                            text:               _summaryRoot._remainingCount > 0 ? qsTr("Required setup") : qsTr("Ready to fly")
+                            color:              qgcPal.textSecondary
+                            font.pointSize:     ScreenTools.smallFontPointSize
+                            font.weight:        Font.DemiBold
                         }
 
-                        QGCChip {
-                            Layout.alignment:   Qt.AlignHCenter
-                            text:               _summaryRoot._remainingCount > 0 ?
-                                                    qsTr("%n component(s) need setup", "", _summaryRoot._remainingCount) :
-                                                    qsTr("Required setup complete")
-                            textColor:          _summaryRoot._remainingCount > 0 ? qgcPal.errorText : qgcPal.successText
+                        QGCLabel {
+                            Layout.alignment:   Qt.AlignRight
+                            text:               qsTr("%1 / %2").arg(_summaryRoot._readyCount).arg(_summaryRoot._requiredComponents.length)
+                            font.family:        ScreenTools.numericFontFamily
+                            font.weight:        Font.DemiBold
+                            font.pointSize:     ScreenTools.defaultFontPointSize * 2
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 16
+                            Layout.preferredHeight: ScreenTools.defaultFontPixelHeight * 0.5
+                            radius:                 height / 2
+                            color:                  qgcPal.windowInset
+
+                            Rectangle {
+                                width:      parent.width * _summaryRoot._readyCount / Math.max(1, _summaryRoot._requiredComponents.length)
+                                height:     parent.height
+                                radius:     height / 2
+                                gradient:   AccentGradient { }
+                            }
                         }
 
                         QGCButton {
                             objectName:         "vehicleSummary_continueSetup"
-                            Layout.alignment:   Qt.AlignHCenter
+                            Layout.alignment:   Qt.AlignRight
+                            Layout.topMargin:   ScreenTools.defaultFontPixelHeight * 0.4
                             primary:            true
                             text:               _summaryRoot._nextComponent ? qsTr("Continue setup: %1").arg(_summaryRoot._nextComponent.name) : ""
                             visible:            _summaryRoot._nextComponent !== null
@@ -155,55 +169,34 @@ Rectangle {
                         }
                     }
                 }
+            }
 
-                Rectangle {
-                    Layout.fillWidth:   true
-                    Layout.fillHeight:  true
-                    implicitHeight:     checklistLayout.implicitHeight + _summaryRoot._spacing * 2
-                    color:              qgcPal.windowPanel
-                    border.color:       qgcPal.borderSubtle
-                    radius:             ScreenTools.defaultBorderRadius * 2
+            // One card per component that needs setup, in setup order
+            GridLayout {
+                Layout.fillWidth:   true
+                columns:            Math.max(1, Math.min(4, Math.floor((_summaryRoot._panelContentWidth + _summaryRoot._spacing) /
+                                                                       (_summaryRoot._minComponentCardWidth + _summaryRoot._spacing))))
+                columnSpacing:      _summaryRoot._spacing
+                rowSpacing:         _summaryRoot._spacing
+                visible:            _summaryRoot._requiredComponents.length > 0
 
-                    ColumnLayout {
-                        id:                 checklistLayout
-                        anchors.fill:       parent
-                        anchors.margins:    _summaryRoot._spacing
-                        spacing:            _summaryRoot._spacing
+                Repeater {
+                    model: _summaryRoot._requiredComponents
 
-                        VehicleSummaryHeader {
-                            text: qsTr("Required setup")
-                        }
+                    VehicleSummaryTile {
+                        objectName:         "vehicleSummary_tile_" + modelData.name
+                        Layout.fillHeight:  true
+                        Layout.preferredWidth: _summaryRoot._minComponentCardWidth
+                        text:               modelData.name
+                        description:        modelData.description
+                        iconSource:         modelData.iconResource
+                        done:               modelData.setupComplete
+                        next:               modelData === _summaryRoot._nextComponent
+                        clickable:          modelData.setupSource.toString() !== ""
+                        compact:            _summaryRoot._compact
+                        onClicked:          _summaryRoot.componentRequested(modelData)
 
-                        GridLayout {
-                            Layout.fillWidth:   true
-                            columns:            Math.max(1, Math.floor(_summaryRoot._checklistWidth / (ScreenTools.defaultFontPixelWidth * 28)))
-                            columnSpacing:      ScreenTools.defaultFontPixelWidth
-                            rowSpacing:         ScreenTools.defaultFontPixelWidth
-
-                            Repeater {
-                                model: _summaryRoot._requiredComponents
-
-                                VehicleSummaryTile {
-                                    objectName: "vehicleSummary_tile_" + modelData.name
-                                    text:       modelData.name
-                                    done:       modelData.setupComplete
-                                    next:       modelData === _summaryRoot._nextComponent
-                                    clickable:  modelData.setupSource.toString() !== ""
-                                    onClicked:  _summaryRoot.componentRequested(modelData)
-
-                                    required property var modelData
-                                }
-                            }
-                        }
-
-                        QGCLabel {
-                            Layout.fillWidth:   true
-                            Layout.fillHeight:  true
-                            wrapMode:           Text.WordWrap
-                            font.pointSize:     ScreenTools.smallFontPointSize
-                            color:              qgcPal.textSecondary
-                            text:               qsTr("Select a component to open its setup page. The other components are listed below.")
-                        }
+                        required property var modelData
                     }
                 }
             }
@@ -213,7 +206,7 @@ Rectangle {
                 implicitHeight:     settingsLayout.implicitHeight + _summaryRoot._spacing * 2
                 color:              qgcPal.windowPanel
                 border.color:       qgcPal.borderSubtle
-                radius:             ScreenTools.defaultBorderRadius * 2
+                radius:             _summaryRoot._tileRadius
 
                 ColumnLayout {
                     id:                 settingsLayout

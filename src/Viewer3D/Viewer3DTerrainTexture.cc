@@ -7,7 +7,9 @@
 #include "QGCLoggingCategory.h"
 #include "QGCMapEngine.h"
 #include "QGCMapUrlEngine.h"
+#include "AppSettings.h"
 #include "SettingsManager.h"
+#include "Viewer3DSettings.h"
 #include "Viewer3DMapProvider.h"
 #include "Viewer3DTileQuery.h"
 #include "Viewer3DTileStatistics.h"
@@ -20,6 +22,19 @@ Viewer3DTerrainTexture::Viewer3DTerrainTexture()
     _onMapTypeChanged();
 
     connect(_flightMapSettings->mapType(), &Fact::rawValueChanged, this, &Viewer3DTerrainTexture::_onMapTypeChanged);
+    connect(_flightMapSettings->mapProvider(), &Fact::rawValueChanged, this, &Viewer3DTerrainTexture::_onMapTypeChanged);
+    connect(SettingsManager::instance()->viewer3DSettings()->imagery(), &Fact::rawValueChanged, this,
+            &Viewer3DTerrainTexture::_onMapTypeChanged);
+    connect(SettingsManager::instance()->appSettings()->mapboxToken(), &Fact::rawValueChanged, this,
+            &Viewer3DTerrainTexture::_onMapTypeChanged);
+}
+
+QString Viewer3DTerrainTexture::imageryMapType(uint imagery, const QString &flightMapType, bool hasMapboxToken)
+{
+    if (imagery != kImagerySatellite) {
+        return flightMapType;
+    }
+    return hasMapboxToken ? QStringLiteral("Mapbox Satellite") : QStringLiteral("Bing Satellite");
 }
 
 void Viewer3DTerrainTexture::loadTexture()
@@ -110,9 +125,12 @@ void Viewer3DTerrainTexture::_updateTexture()
 
 void Viewer3DTerrainTexture::_onMapTypeChanged()
 {
-    _mapType = _flightMapSettings->mapProvider()->rawValue().toString()
-             + QStringLiteral(" ")
-             + _flightMapSettings->mapType()->rawValue().toString();
+    const QString flightMapType = _flightMapSettings->mapProvider()->rawValue().toString()
+                                + QStringLiteral(" ")
+                                + _flightMapSettings->mapType()->rawValue().toString();
+    _mapType = imageryMapType(SettingsManager::instance()->viewer3DSettings()->imagery()->rawValue().toUInt(),
+                              flightMapType,
+                              !SettingsManager::instance()->appSettings()->mapboxToken()->rawValue().toString().isEmpty());
 
     const int mapId = UrlFactory::getMapIdFromProviderType(_mapType);
 

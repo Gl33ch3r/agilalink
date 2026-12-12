@@ -16,4 +16,6 @@ private slots:
     void _testTriangulateRectangleInverted();
     void _testSetBuildingLevelHeight();
     void _testGpsRefSetReset();
+    void _testPathConflicts();
+    void _testPathConflictsOnRaisedGround();
 };

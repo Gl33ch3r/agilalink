@@ -46,6 +46,19 @@
             ]
         },
         {
+            "heading": "Weather",
+            "keywords": ["weather", "wind", "gust", "rain", "limit", "open-meteo"],
+            "controls": [
+                { "setting": "flyViewSettings.weatherCheck" },
+                { "setting": "flyViewSettings.windLimitMultiRotor", "enableWhen": "QGroundControl.settingsManager.flyViewSettings.weatherCheck.rawValue" },
+                { "setting": "flyViewSettings.windLimitFixedWing", "enableWhen": "QGroundControl.settingsManager.flyViewSettings.weatherCheck.rawValue" },
+                { "setting": "flyViewSettings.windLimitVtol", "enableWhen": "QGroundControl.settingsManager.flyViewSettings.weatherCheck.rawValue" },
+                { "setting": "flyViewSettings.windLimitRover", "enableWhen": "QGroundControl.settingsManager.flyViewSettings.weatherCheck.rawValue" },
+                { "setting": "flyViewSettings.windLimitBoat", "enableWhen": "QGroundControl.settingsManager.flyViewSettings.weatherCheck.rawValue" },
+                { "setting": "flyViewSettings.windLimitOther", "enableWhen": "QGroundControl.settingsManager.flyViewSettings.weatherCheck.rawValue" }
+            ]
+        },
+        {
             "heading": "Guided Commands",
             "keywords": ["altitude", "guided", "minimum", "maximum", "goto", "go to", "loiter radius", "confirmation"],
             "controls": [

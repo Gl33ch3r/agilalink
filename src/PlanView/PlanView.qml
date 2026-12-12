@@ -18,7 +18,8 @@ Item {
     readonly property int   _decimalPlaces: 8
     readonly property real  _margin: ScreenTools.defaultFontPixelHeight * 0.5
     readonly property real  _toolsMargin: ScreenTools.defaultFontPixelWidth * 0.75
-    readonly property real  _rightPanelWidth: Math.min(width / 3, ScreenTools.defaultFontPixelWidth * 30)
+    readonly property real  _rightPanelWidth: Math.min(width / 3, ScreenTools.defaultFontPixelHeight * 22.5)
+    readonly property real  _tileGap: ScreenTools.defaultFontPixelHeight * 0.75
 
     property var    _planMasterController: planMasterController
     property var    _missionController: _planMasterController.missionController
@@ -36,7 +37,7 @@ Item {
     readonly property var   editorMap: geoMap
     readonly property real  _nonInteractiveOpacity: 0.5
     readonly property real  _leftToolWidth: toolStrip.x + toolStrip.width
-    readonly property real  _rightToolWidth: rightPanel.width + rightPanel.anchors.rightMargin
+    readonly property real  _rightToolWidth: mainPlanViewArea.width - geoMap.width
     // This is the center rectangle of the map which is not obscured by tools
     readonly property rect  _centerViewport: Qt.rect(_leftToolWidth + _margin, _margin, mainPlanViewArea.width - _leftToolWidth - _rightToolWidth - (_margin * 2), (missionStatus.visible ? missionStatus.y : mainPlanViewArea.height - _margin) - _margin)
 
@@ -53,7 +54,7 @@ Item {
     }
 
     Connections {
-        target: planToolBar
+        target: rightPanel
         function onToolbarButtonClicked() {
             _addWaypointOnClick = false
             _addROIOnClick = false
@@ -307,21 +308,6 @@ Item {
         }
     }
 
-    PlanViewToolBar {
-        id: planToolBar
-        z: 1 // Floats over the map
-        planMasterController: _planMasterController
-        statusHint: {
-            if (_editingLayer === _layerPlan) {
-                return _missionController.homePositionSet ? qsTr("Click in map to move Home") : qsTr("Click in map to set Home")
-            }
-            if (_editingLayer === _layerRally) {
-                return qsTr("Click in map to add rally points")
-            }
-            return ""
-        }
-    }
-
     Item {
         id: mainPlanViewArea
         anchors.left: parent.left
@@ -332,7 +318,11 @@ Item {
         PlanViewGeoMap {
             id: geoMap
             objectName: "planView_map"
-            anchors.fill: parent
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.right: rightPanel.left
+            anchors.rightMargin: rightPanel.isOpen ? _root._tileGap : 0
             planMasterController: _root._planMasterController
             centerViewport: _root._centerViewport
             missionOpacity: _root._editingLayer == _root._layerMission ? 1 : _root._nonInteractiveOpacity
@@ -345,7 +335,7 @@ Item {
             showControls: true
             showScale: true
             controlsLeftMargin: _root._leftToolWidth + _root._toolsMargin
-            controlsTopMargin: planToolBar.height + _root._toolsMargin
+            controlsTopMargin: _root._toolsMargin * 2
 
             onMapClicked: (mouse) => {
                 if (!geoMap.tracingMissionItemArea) {
@@ -362,12 +352,12 @@ Item {
         // Left tool strip
         ToolStrip {
             id: toolStrip
-            anchors.margins: _toolsMargin
-            anchors.topMargin: planToolBar.height + _toolsMargin
+            anchors.margins: _toolsMargin * 2
             anchors.left: parent.left
             anchors.top: parent.top
             z: QGroundControl.zOrderWidgets
             maxHeight: parent.height - toolStrip.y
+            showLabels: true
             visible: _editingLayer == _layerMission
 
             property bool _isMissionLayer: _editingLayer == _layerMission
@@ -472,8 +462,8 @@ Item {
         PlanViewRightPanel {
             id: rightPanel
             anchors.top: parent.top
-            anchors.topMargin: planToolBar.height
             anchors.bottom: parent.bottom
+            z: QGroundControl.zOrderTopMost + 1
             anchors.right: parent.right
             width: _rightPanelWidth
             planMasterController: _planMasterController
@@ -481,13 +471,50 @@ Item {
             onEditingLayerChangeRequested: (layer) => _editingLayer = layer
         }
 
+        // Rounds the map into a tile
+        MapTileFrame {
+            anchors.fill: geoMap
+            z: QGroundControl.zOrderTopMost
+        }
+
+        // What a click on the map will do, centred along the bottom of the map
+        GlassPanel {
+            anchors.horizontalCenter: geoMap.horizontalCenter
+            anchors.bottom: geoMap.bottom
+            anchors.bottomMargin: missionStatus.visible ? missionStatus.height + _toolsMargin * 3 : _toolsMargin * 2
+            width: statusHintLabel.implicitWidth + ScreenTools.defaultFontPixelHeight * 1.5
+            height: ScreenTools.defaultFontPixelHeight * 2.4
+            radius: ScreenTools.defaultFontPixelHeight * 0.75
+            z: QGroundControl.zOrderWidgets
+            visible: statusHintLabel.text !== ""
+
+            QGCLabel {
+                id: statusHintLabel
+                objectName: "planToolbar_statusHint"
+                anchors.centerIn: parent
+                color: QGroundControl.globalPalette.textSecondary
+                text: {
+                    if (_editingLayer === _layerPlan) {
+                        return _missionController.homePositionSet ? qsTr("Click in map to move Home") : qsTr("Click in map to set Home")
+                    }
+                    if (_editingLayer === _layerRally) {
+                        return qsTr("Click in map to add rally points")
+                    }
+                    if (_editingLayer === _layerMission && _addWaypointOnClick) {
+                        return qsTr("Click the map to add a waypoint")
+                    }
+                    return ""
+                }
+            }
+        }
+
         RowLayout {
             id: missionStatus
-            anchors.margins: _toolsMargin
+            anchors.margins: _toolsMargin * 2
             anchors.left: _calcLeftAnchor()
-            anchors.right: rightPanel.left
+            anchors.right: geoMap.right
             // Keeps clear of the panel's open/close button, which shares the bottom edge of the map
-            anchors.rightMargin: _toolsMargin + rightPanel.toggleWidth
+            anchors.rightMargin: _toolsMargin * 2 + rightPanel.toggleWidth
             anchors.bottom: parent.bottom
             spacing: 0
             visible: !hidden && _editingLayer == _layerMission && QGroundControl.corePlugin.options.showMissionStatus

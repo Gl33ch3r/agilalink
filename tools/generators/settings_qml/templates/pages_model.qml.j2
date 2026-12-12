@@ -33,6 +33,16 @@ ListModel {
         nameKey: {{ entry.name|qml_string }}
         url: {{ entry.url|qml_string }}
         iconUrl: {{ entry.icon|qml_string }}
+{% if entry.group %}
+        groupName: qsTranslate("SettingsPages.json", {{ entry.group|qml_string }})
+{% else %}
+        groupName: ""
+{% endif %}
+{% if entry.description %}
+        description: qsTranslate("SettingsPages.json", {{ entry.description|qml_string }})
+{% else %}
+        description: ""
+{% endif %}
         sections: function() {
             return [
 {% for section in entry.sections %}

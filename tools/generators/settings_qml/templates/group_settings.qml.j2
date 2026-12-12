@@ -6,6 +6,9 @@
 {% if heading %}
         heading: {{ heading }}
 {% endif %}
+{% if icon %}
+        headingIconSource: {{ icon|qml_string }}
+{% endif %}
 {% if heading_description %}
         headingDescription: {{ heading_description }}
 {% endif %}

@@ -11,6 +11,8 @@ class TerrariumTileFetcherTest : public TerrainTest
 
 private slots:
     void _deliversFlatRegionHeights();
+    void _mapboxTerrainProvider();
+    void _unknownProviderUsesQGCTerrain();
     void _deliversSlopeRegionHeights();
     void _patchSamplingMatchesFieldSampling();
     void _coarseZoomDeliversRealTerrain();

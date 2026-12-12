@@ -15,13 +15,29 @@
 #include "QGCNetworkHelper.h"
 #include "TerrainDataMonitor.h"
 
+namespace {
+
+/// The elevation provider for a type: QGC's own when the type is empty or names no elevation provider
+QString elevationProviderType(const QString& providerType)
+{
+    if (!providerType.isEmpty() &&
+        std::dynamic_pointer_cast<const ElevationProvider>(UrlFactory::getMapProviderFromProviderType(providerType))) {
+        return providerType;
+    }
+    return QString::fromLatin1(QGCTerrainElevationProvider::kProviderKey);
+}
+
+}  // namespace
+
 TerrainTileLoader::TerrainTileLoader(QObject* parent, QNetworkAccessManager* networkManager,
-                                     TerrainDataMonitor* dataMonitor, int maxConcurrentDownloads)
+                                     TerrainDataMonitor* dataMonitor, int maxConcurrentDownloads,
+                                     const QString& providerType)
     : QObject(parent)
     , _networkManager(networkManager)
     , _dataMonitor(dataMonitor ? dataMonitor : TerrainDataMonitor::instance())
-    , _providerType(QString::fromLatin1(QGCTerrainElevationProvider::kProviderKey))
-    , _mapId(UrlFactory::getMapIdFromProviderType(_providerType))
+    , _providerType(elevationProviderType(providerType))
+    , _provider(std::dynamic_pointer_cast<const ElevationProvider>(UrlFactory::getMapProviderFromProviderType(_providerType)))
+    , _mapId(_provider ? UrlFactory::getMapIdFromProviderType(_providerType) : -1)
     , _maxConcurrentDownloads(maxConcurrentDownloads)
 {
     if (!_networkManager) {
@@ -62,7 +78,7 @@ void TerrainTileLoader::load(const TileKey& key)
     QGCFetchTileTask* const task = QGCMapEngine::createFetchTileTask(_providerType, key.x, key.y, key.zoom);
     (void) connect(task, &QGCFetchTileTask::tileFetched, this, [this, key](QGCCacheTile* cacheTile) {
         const std::unique_ptr<QGCCacheTile> guard(cacheTile);  // the task hands over ownership
-        const QImage image = cacheTile ? QGCTerrainElevationProvider::decodeTileImage(cacheTile->img) : QImage();
+        const QImage image = cacheTile ? _provider->decodeTile(cacheTile->img) : QImage();
         if (!image.isNull()) {
             _finishLoad(key, image);
         } else {
@@ -115,7 +131,8 @@ void TerrainTileLoader::_fetchFromNetwork(const TileKey& key)
 
     // load() starts only one load of a tile at a time (_loading), and a load queues its tile here
     // once: a tile is never queued or downloaded twice at once
-    if (_dataMonitor->versionChecked()) {
+    // Only QGC's own tiles have a data version, which the cache records them under
+    if (!_provider->hasDataVersion() || _dataMonitor->versionChecked()) {
         _downloadQueue.enqueue(key);
         _startDownloads();
         return;
@@ -157,7 +174,7 @@ void TerrainTileLoader::_downloadFinished(const TileKey& key, QNetworkReply* rep
         _failLoad(key, reply->errorString());
     } else {
         const QByteArray body = reply->readAll();
-        const QImage image = QGCTerrainElevationProvider::decodeTileImage(body);
+        const QImage image = _provider->decodeTile(body);
         if (!image.isNull()) {
             QGCMapEngine::cacheTile(_providerType, key.x, key.y, key.zoom, body,
                                             UrlFactory::getImageFormat(_providerType, body));

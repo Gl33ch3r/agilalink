@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QtGui/qrgb.h>
+
 #include "MapProvider.h"
 
 class QImage;
@@ -19,6 +21,14 @@ protected:
 public:
     bool isElevationProvider() const final { return true; }
     virtual QByteArray serialize(const QByteArray &image) const = 0;
+
+    /// @a body decoded as a tile of this provider: null unless it is a PNG of tileSizePixels() square
+    QImage decodeTile(const QByteArray &body) const;
+    /// The height in meters one pixel of this provider's tiles encodes
+    virtual double heightAt(QRgb pixel) const = 0;
+    /// The highest zoom the provider serves: deeper tiles are read from their ancestor at this zoom
+    virtual int maxZoom() const = 0;
+    virtual int tileSizePixels() const { return 256; }
 };
 
 /// \brief QGC's own terrain pyramid: Copernicus GLO-30 (GLO-90 where GLO-30 has no cell) as
@@ -48,6 +58,9 @@ public:
     static constexpr double terrariumHeight(int r, int g, int b) { return (r * 256.0) + g + (b / 256.0) - 32768.0; }
 
     bool hasDataVersion() const final { return true; }
+    double heightAt(QRgb pixel) const final { return terrariumHeight(qRed(pixel), qGreen(pixel), qBlue(pixel)); }
+    int maxZoom() const final { return kMaxZoom; }
+    int tileSizePixels() const final { return kTileSizePixels; }
 
     static constexpr const char* kProviderKey = "QGC Terrain";
     static constexpr const char* kProviderURL = "https://terrain.assets.qgroundcontrol.com";
@@ -58,6 +71,36 @@ public:
     /// worldwide, and the lower zooms are larger. The mean of the whole pyramid is a quarter of
     /// that, most of its tiles being sea tiles of 757 bytes.
     static constexpr quint32 kAvgElevSize = 48000;
+
+private:
+    QString _getURL(int x, int y, int zoom) const final;
+};
+
+/// \brief Mapbox Terrain-RGB: worldwide elevation as PNG tiles, zooms 0-15 at 256 pixels, read with the Mapbox access
+/// token of the application settings. height = -10000 + (R*65536 + G*256 + B) * 0.1 meters. Without a token there is
+/// no URL, and every load fails.
+class MapboxTerrainElevationProvider : public ElevationProvider
+{
+public:
+    MapboxTerrainElevationProvider()
+        : ElevationProvider(kProviderKey, QStringLiteral("https://www.mapbox.com/"), QStringLiteral("png"), kAvgElevSize,
+                            MapProvider::TerrainMap)
+    {}
+
+    QByteArray serialize(const QByteArray& image) const final;
+
+    /// The height in meters encoded in one pixel of the tiles (Terrain-RGB encoding)
+    static constexpr double terrainRgbHeight(int r, int g, int b)
+    {
+        return -10000.0 + (((r * 65536.0) + (g * 256.0) + b) * 0.1);
+    }
+
+    double heightAt(QRgb pixel) const final { return terrainRgbHeight(qRed(pixel), qGreen(pixel), qBlue(pixel)); }
+    int maxZoom() const final { return kMaxZoom; }
+
+    static constexpr const char* kProviderKey = "Mapbox Terrain";
+    static constexpr int kMaxZoom = 15;
+    static constexpr quint32 kAvgElevSize = 60000;
 
 private:
     QString _getURL(int x, int y, int zoom) const final;

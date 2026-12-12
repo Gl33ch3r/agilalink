@@ -5,12 +5,21 @@
 
 qt_add_library(FlyViewModule STATIC)
 
+set_source_files_properties(
+    PreFlightVehicleKind.qml
+    PROPERTIES
+        QT_QML_SINGLETON_TYPE TRUE
+)
+
 qt_add_qml_module(
     FlyViewModule
     URI QGroundControl.FlyView
     VERSION 1.0
     RESOURCE_PREFIX /qml
     QML_FILES
+        AttitudeBall.qml
+        BoatChecklist.qml
+        CriticalBatteryBanner.qml
         CustomGuidedActionsController.qml
         DefaultChecklist.qml
         FixedWingChecklist.qml
@@ -32,6 +41,7 @@ qt_add_qml_module(
         FlyViewMissionCompleteDialog.qml
         FlyViewOccluders.qml
         FlyViewOccluderViewer.qml
+        FlyViewTelemetryColumn.qml
         FlyViewToolStrip.qml
         FlyViewToolStripActionList.qml
         FlyViewTopRightColumnLayout.qml
@@ -39,6 +49,7 @@ qt_add_qml_module(
         FlyViewVideo.qml
         FlyViewWidgetLayer.qml
         GuidedActionConfirm.qml
+        GuidedActionConfirmPanel.qml
         GuidedActionLand.qml
         GuidedActionPause.qml
         GuidedActionRTL.qml
@@ -46,6 +57,7 @@ qt_add_qml_module(
         GuidedActionTakeoff.qml
         GuidedToolStripAction.qml
         GuidedValueSlider.qml
+        HeadingDial.qml
         MultiRotorChecklist.qml
         MultiVehicleList.qml
         ObstacleDistanceOverlay.qml
@@ -54,10 +66,13 @@ qt_add_qml_module(
         OnScreenGimbalController.qml
         PreFlightBatteryCheck.qml
         PreFlightCheckList.qml
+        PreFlightChecklistEditDialog.qml
         PreFlightGPSCheck.qml
         PreFlightRCCheck.qml
         PreFlightSensorsHealthCheck.qml
         PreFlightSoundCheck.qml
+        PreFlightVehicleKind.qml
+        PreFlightWeatherCheck.qml
         PreVehicleCheckList.qml
         PreVehicleChecks.qml
         ProximityRadarValues.qml

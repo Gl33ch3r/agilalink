@@ -30,6 +30,7 @@ constexpr QLatin1StringView kOptSimpleBoot    = QLatin1StringView("simple-boot-t
 // --- Desktop-only options ---
 constexpr QLatin1StringView kOptFakeMobile    = QLatin1StringView("fake-mobile");
 constexpr QLatin1StringView kOptAllowMultiple = QLatin1StringView("allow-multiple");
+constexpr QLatin1StringView kOptNoSplash      = QLatin1StringView("no-splash");
 #endif
 
 #ifdef QGC_UNITTEST_BUILD
@@ -224,6 +225,11 @@ CommandLineParseResult parseCommandLine()
         QString(kOptAllowMultiple),
         QCoreApplication::translate("main", "Bypass single-instance guard."));
     (void) parser.addOption(allowMultipleOpt);
+
+    const QCommandLineOption noSplashOpt(
+        QString(kOptNoSplash),
+        QCoreApplication::translate("main", "Start without the splash screen."));
+    (void) parser.addOption(noSplashOpt);
 #endif
 
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
@@ -437,9 +443,11 @@ CommandLineParseResult parseCommandLine()
 #if !defined(Q_OS_ANDROID) && !defined(Q_OS_IOS)
     out.fakeMobile = parser.isSet(fakeMobileOpt);
     out.allowMultiple = parser.isSet(allowMultipleOpt);
+    out.noSplash = parser.isSet(noSplashOpt);
 #else
     out.fakeMobile = false;
     out.allowMultiple = false;
+    out.noSplash = true;
 #endif
 
     // --- Parse graphics options ---

@@ -122,29 +122,38 @@ RowLayout {
             id:                 statusColumn
             spacing:            0
 
-            RowLayout {
-                spacing: ScreenTools.defaultFontPixelWidth * 0.75
+            QGCLabel {
+                text:           _activeVehicle ? qsTr("%1 %2").arg(_activeVehicle.firmwareTypeString).arg(_activeVehicle.vehicleTypeString)
+                                               : qsTr("No vehicle")
+                color:          qgcPal.textPrimary
+                font.weight:    Font.DemiBold
+            }
 
-                FixStatusDot {
-                    Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 0.6
+            RowLayout {
+                spacing: ScreenTools.defaultFontPixelWidth * 0.6
+
+                Rectangle {
+                    Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 0.45
                     Layout.preferredHeight: Layout.preferredWidth
-                    statusColor:            control.statusColor
+                    radius:                 width / 2
+                    color:                  control.statusColor
+                    border.color:           Qt.alpha(control.statusColor, 0.25)
+                    border.width:           ScreenTools.defaultFontPixelHeight * 0.18
                 }
 
                 QGCLabel {
                     id:             mainStatusLabel
                     objectName:     "mainStatusText"
                     text:           mainStatusText()
-                    color:          qgcPal.textPrimary
-                    font.pointSize: ScreenTools.mediumFontPointSize
-                    font.weight:    Font.Bold
+                    color:          qgcPal.textSecondary
+                    font.pointSize: ScreenTools.smallFontPointSize * 1.05
 
                     property string _commLostText:      qsTr("Comms lost")
-                    property string _readyToFlyText:    qsTr("Ready to fly")
-                    property string _notReadyToFlyText: qsTr("Not ready")
-                    property string _disconnectedText:  qsTr("No vehicle")
+                    property string _readyToFlyText:    qsTr("Ready")
+                    property string _notReadyToFlyText: qsTr("Not Ready")
+                    property string _disconnectedText:  qsTr("Searching for connections")
                     property string _armedText:         qsTr("Armed")
-                    property string _flyingText:        qsTr("Flying")
+                    property string _flyingText:        qsTr("Flying, all systems normal")
                     property string _landingText:       qsTr("Landing")
 
                     function mainStatusText() {
@@ -188,18 +197,6 @@ RowLayout {
                         }
                     }
                 }
-            }
-
-            RowLayout {
-                spacing: ScreenTools.defaultFontPixelWidth / 2
-
-                QGCLabel {
-                    text:           _activeVehicle ? qsTr("%1 %2").arg(_activeVehicle.firmwareTypeString).arg(_activeVehicle.vehicleTypeString)
-                                                   : qsTr("Searching for connections")
-                    color:          qgcPal.textSecondary
-                    font.pointSize: ScreenTools.smallFontPointSize
-                }
-
                 Row {
                     id:                 badgeRow
                     spacing:            ScreenTools.defaultFontPixelWidth * 0.25

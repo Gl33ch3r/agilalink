@@ -1,6 +1,7 @@
 #include "AirframeComponentAirframes.h"
 
 #include <QtCore/QFile>
+#include <QtCore/QHash>
 #include <QtCore/QStringList>
 
 QMap<QString, AirframeComponentAirframes::AirframeType_t*> AirframeComponentAirframes::rgAirframeTypes;
@@ -70,6 +71,63 @@ bool AirframeComponentAirframes::find(int autostartId, QString& typeName, QStrin
     return false;
 }
 
+QString AirframeComponentAirframes::sharedImage(const QString& group, const QString& image)
+{
+    // PX4 image name -> AirframeType<name>.svg, the pictures used by the ArduPilot Frame page
+    static const QHash<QString, QString> byImage = {
+        {QStringLiteral("QuadRotorX"), QStringLiteral("Quad")},
+        {QStringLiteral("QuadRotorWide"), QStringLiteral("Quad")},
+        {QStringLiteral("QuadRotorPlus"), QStringLiteral("QuadPlus")},
+        {QStringLiteral("QuadRotorH"), QStringLiteral("QuadH")},
+        {QStringLiteral("HexaRotorX"), QStringLiteral("Hexa")},
+        {QStringLiteral("HexaRotorPlus"), QStringLiteral("HexaPlus")},
+        {QStringLiteral("OctoRotorX"), QStringLiteral("Octa")},
+        {QStringLiteral("OctoRotorPlus"), QStringLiteral("OctaPlus")},
+        {QStringLiteral("OctoRotorXCoaxial"), QStringLiteral("OctaQuad")},
+        {QStringLiteral("OctoRotorPlusCoaxial"), QStringLiteral("OctaQuad")},
+        {QStringLiteral("DodecaRotorXCoaxial"), QStringLiteral("DodecaHexa")},
+        {QStringLiteral("Y6A"), QStringLiteral("Y6")},
+        {QStringLiteral("Y6B"), QStringLiteral("Y6")},
+        {QStringLiteral("YPlus"), QStringLiteral("Tri")},
+        {QStringLiteral("YMinus"), QStringLiteral("Tri")},
+        {QStringLiteral("Helicopter"), QStringLiteral("Heli")},
+        {QStringLiteral("HelicopterCoaxial"), QStringLiteral("Coax")},
+        {QStringLiteral("Plane"), QStringLiteral("PlaneConventional")},
+        {QStringLiteral("PlaneVTail"), QStringLiteral("PlaneVTail")},
+        {QStringLiteral("PlaneATail"), QStringLiteral("PlaneVTail")},
+        {QStringLiteral("FlyingWing"), QStringLiteral("PlaneDelta")},
+        {QStringLiteral("VTOLPlane"), QStringLiteral("VtolConventional")},
+        {QStringLiteral("VTOLPlaneOcto"), QStringLiteral("VtolOcta")},
+        {QStringLiteral("VTOLTiltRotor"), QStringLiteral("VtolTiltQuad")},
+        {QStringLiteral("VTOLQuadRotorTailSitter"), QStringLiteral("VtolTailsitterQuad")},
+        {QStringLiteral("VTOLDuoRotorTailSitter"), QStringLiteral("VtolTailsitterDuo")},
+        {QStringLiteral("Boat"), QStringLiteral("Boat")},
+        {QStringLiteral("Rover"), QStringLiteral("Rover")},
+        {QStringLiteral("Vectored6DofUUV"), QStringLiteral("Sub")},
+        {QStringLiteral("Airship"), QStringLiteral("Airship")},
+        {QStringLiteral("Autogyro"), QStringLiteral("Autogyro")},
+        {QStringLiteral("Balloon"), QStringLiteral("Balloon")},
+        {QStringLiteral("FreeFlyer"), QStringLiteral("FreeFlyer")},
+        {QStringLiteral("AirframeSimulation"), QStringLiteral("Simulation")},
+    };
+    // Groups PX4 ships without a picture of their own
+    static const QHash<QString, QString> byGroup = {
+        {QStringLiteral("VTOL Tailsitter"), QStringLiteral("VtolTailsitterDuo")},
+        {QStringLiteral("Underwater Robot"), QStringLiteral("Sub")},
+    };
+
+    QString name = byGroup.value(group);
+    if (name.isEmpty()) {
+        name = byImage.value(image);
+    }
+    if (name.isEmpty()) {
+        return QString();
+    }
+
+    const QString path = QStringLiteral(":/qmlimages/AirframeType%1.svg").arg(name);
+    return QFile::exists(path) ? QStringLiteral("qrc") + path : QString();
+}
+
 void AirframeComponentAirframes::insert(QString& group, QString& image, QString& name, int id,
                                         const QString& vehicleClass)
 {
@@ -87,17 +145,9 @@ void AirframeComponentAirframes::insert(QString& group, QString& image, QString&
         g->name = group;
         g->category = category;
 
-        if (image.length() > 0) {
-            g->imageResource = QString(":/qmlimages/Airframe/%1.svg").arg(image);
-            if (!QFile::exists(g->imageResource)) {
-                g->imageResource.clear();
-            } else {
-                g->imageResource.prepend(QStringLiteral("qrc"));
-            }
-        }
-
+        g->imageResource = sharedImage(group, image);
         if (g->imageResource.isEmpty()) {
-            g->imageResource = QString("qrc:/qmlimages/Airframe/AirframeUnknown.svg");
+            g->imageResource = QStringLiteral("qrc:/qmlimages/AirframeTypeUnknown.svg");
         }
 
         rgAirframeTypes.insert(group, g);

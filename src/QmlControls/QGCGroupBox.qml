@@ -10,7 +10,7 @@ import QGroundControl.Controls
 import "QGCGroupBox.js" as GroupBox
 
 /// Bordered content area with rounded header buttons sitting on the top border.
-///     - Group box: set heading to show a single non-interactive header button.
+///     - Group box: set heading to show a title inside the top of the panel.
 ///     - Tabs: add QGCGroupBoxTab children. Each visible tab gets a header button and only the current tab's content is shown.
 ///       Children which are not tabs are always shown. heading is ignored when there are tabs.
 Item {
@@ -26,6 +26,7 @@ Item {
 
     property string heading
     property string headingDescription
+    property string headingIconSource   ///< Icon shown before the heading of a group box without tabs
     property real headingPointSize: ScreenTools.defaultFontPointSize
     property color outerBorderColor: QGroundControl.globalPalette.borderSubtle
     property color fillColor: showBorder ? QGroundControl.globalPalette.windowPanel : "transparent"
@@ -40,7 +41,8 @@ Item {
     readonly property real contentSideInset: _contentInset
 
     property real _margins: ScreenTools.defaultFontPixelHeight / 2
-    property real _contentInset: showBorder ? _margins : 0
+    property real _contentInset: showBorder ? ScreenTools.defaultFontPixelHeight * 1.1 : 0
+    property bool _titleInside: _tabs.length === 0 && heading !== ""
     property real _headerInset: showBorder ? _margins : 0
     property real _headerButtonSpacing: ScreenTools.defaultFontPixelWidth / 2
     property real _headerButtonHeight: Math.round(_headerButtonFontMetrics.height + ScreenTools.defaultFontPixelHeight * 0.4)
@@ -244,7 +246,7 @@ Item {
         height: control.height - y
         visible: control.showBorder
 
-        property real _radius: control._margins
+        property real _radius: ScreenTools.defaultFontPixelHeight * 1.1
         property var _topSegments: GroupBox.topBorderSegments(width, _radius,
                                                               _header.visible ? _header.x - control._headerButtonSpacing : _radius,
                                                               _header.visible ? _header.x + control._headerFirstRowRight + control._headerButtonSpacing : _radius)
@@ -307,13 +309,6 @@ Item {
         spacing: control._headerButtonSpacing
         visible: control._shownHeaderButtonImplicitWidths.length > 0
 
-        HeaderButton {
-            groupBox: control
-            text: control.heading
-            shown: control._tabs.length === 0 && control.heading !== ""
-            checked: true
-            interactive: false
-        }
 
         Repeater {
             model: control._tabs
@@ -343,13 +338,58 @@ Item {
         height: control.height - y - control._contentInset
         spacing: control._margins / 2
 
+        RowLayout {
+            objectName: "groupBoxTitle"
+            Layout.fillWidth: true
+            Layout.topMargin: control.showBorder ? -control._contentInset * 0.25 : 0
+            Layout.bottomMargin: control._margins / 2
+            spacing: ScreenTools.defaultFontPixelWidth
+            visible: control._titleInside
+
+            Rectangle {
+                Layout.preferredWidth: ScreenTools.defaultFontPixelHeight * 1.9
+                Layout.preferredHeight: Layout.preferredWidth
+                radius: ScreenTools.defaultFontPixelHeight * 0.55
+                color: QGroundControl.globalPalette.windowInset
+                border.color: QGroundControl.globalPalette.glassBorder
+                visible: control.headingIconSource !== ""
+
+                QGCColoredImage {
+                    anchors.centerIn: parent
+                    width: parent.width * 0.55
+                    height: width
+                    sourceSize.height: height
+                    source: control.headingIconSource
+                    color: QGroundControl.globalPalette.textPrimary
+                }
+            }
+
+            QGCLabel {
+                Layout.fillWidth: true
+                text: control.heading
+                font.pointSize: control.headingPointSize * 1.05
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+
+            QGCLabel {
+                Layout.maximumWidth: control.width * 0.5
+                text: control.headingDescription
+                color: QGroundControl.globalPalette.textTertiary
+                font.pointSize: ScreenTools.smallFontPointSize
+                horizontalAlignment: Text.AlignRight
+                elide: Text.ElideRight
+                visible: text !== "" && control.width > ScreenTools.defaultFontPixelHeight * 24
+            }
+        }
+
         QGCLabel {
             Layout.fillWidth: true
             text: control.headingDescription
             wrapMode: Text.WordWrap
             font.pointSize: ScreenTools.smallFontPointSize
             color: QGroundControl.globalPalette.textSecondary
-            visible: text !== ""
+            visible: text !== "" && (!control._titleInside || control.width <= ScreenTools.defaultFontPixelHeight * 24)
         }
 
         ColumnLayout {

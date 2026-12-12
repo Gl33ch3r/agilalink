@@ -126,7 +126,7 @@ void TerrainDataMonitor::_tellUser(const TerrainDataInfo& info, const TerrainCac
     // installation, and what is left for the user to do, it cannot know.
     QStringList paragraphs;
     paragraphs.append(
-        tr("An error in QGroundControl's terrain elevation data was corrected in version %1.").arg(info.version));
+        tr("An error in AgilaLink's terrain elevation data was corrected in version %1.").arg(info.version));
     if (!info.noticeText.isEmpty()) {
         paragraphs.append(tr("What changed: %1").arg(info.noticeText));
     }

@@ -61,6 +61,29 @@ public:
     /// ones the settings are stored under.
     DEFINE_SETTINGFACT(uvcRecordingCodec)
     DEFINE_SETTINGFACT(uvcRecordingQuality)
+    DEFINE_SETTINGFACT(videoDeinterlace)
+    DEFINE_SETTINGFACT(videoSignalLostAction)
+    DEFINE_SETTINGFACT(videoTileLayout)
+    DEFINE_SETTINGFACT(videoTileSize)
+    DEFINE_SETTINGFACT(videoTileStats)
+
+    /// videoSignalLostAction's values (Video.SettingsGroup.json).
+    enum SignalLostAction
+    {
+        SignalLostFreeze = 0,
+        SignalLostBlack = 1,
+    };
+    Q_ENUM(SignalLostAction)
+
+    /// videoTileLayout's values (Video.SettingsGroup.json).
+    enum TileLayout
+    {
+        TileLayoutRow = 0,
+        TileLayoutColumn = 1,
+        TileLayoutGrid = 2,
+        TileLayoutHidden = 3,
+    };
+    Q_ENUM(TileLayout)
 
     /// videoFit's values (Video.SettingsGroup.json).
     enum VideoFit
@@ -104,6 +127,11 @@ public:
     /// that has it, and the experimental FFmpeg one. Qt Multimedia's takes none of them, and it plays for
     /// VideoBackendGStreamer in a build without GStreamer. The settings pages show those settings by it.
     Q_INVOKABLE bool backendTakesDecoderSettings(int backend) const;
+    /// Whether videoSource @p source is a USB camera or capture card, as opposed to a stream or no video: one the list
+    /// offers beyond its fixed sources.
+    Q_INVOKABLE bool isCameraSource(const QString& source) const;
+    /// Whether the USB camera or capture card @p source is plugged in.
+    Q_INVOKABLE bool cameraAttached(const QString& source) const;
 
     Q_PROPERTY(QString  rtspVideoSource         READ rtspVideoSource        CONSTANT)
     Q_PROPERTY(QString  udp264VideoSource       READ udp264VideoSource      CONSTANT)
@@ -146,9 +174,9 @@ private:
     /// the selected source. That one is a camera that isn't attached: it stays selected, so that it plays once it is
     /// plugged in. Lists what uvcTileCamera offers the same way: no camera, then the cameras.
     void _updateVideoSources();
-    /// _offerChoices() with the attached @p cameras after @p values.
+    /// _offerChoices() with the attached @p cameras after @p values, each labelled @p cameraLabel with its name for %1.
     void _offerCameras(FactMetaData* metaData, Fact* fact, QVariantList values, QStringList labels,
-                       const QStringList& cameras);
+                       const QStringList& cameras, const QString& cameraLabel);
     void _updateCameraFormats();
     /// Lists what uvcRecordingCodec offers: Auto, which leaves the choice to the recorder, then the codecs Qt can
     /// encode on this computer.

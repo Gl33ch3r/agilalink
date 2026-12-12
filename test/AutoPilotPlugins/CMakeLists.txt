@@ -5,6 +5,8 @@
 target_sources(
     QGCUnitTests
     PRIVATE
+        APM/APMAirframeTypeControllerTest.cc
+        APM/APMAirframeTypeControllerTest.h
         APM/APMFreshFlashParamsTest.cc
         APM/APMFreshFlashParamsTest.h
         APM/APMMotorIdentificationControllerTest.cc
@@ -34,6 +36,7 @@ target_sources(
 target_include_directories(QGCUnitTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/PX4)
 
 add_qgc_test(AirframeComponentAirframesTest LABELS Unit)
+add_qgc_test(APMAirframeTypeControllerTest LABELS Unit)
 add_qgc_test(APMMotorIdentificationControllerTest LABELS Integration Vehicle)
 add_qgc_test(APMFreshFlashParamsTest LABELS Integration Vehicle TIMEOUT ${QGC_TEST_TIMEOUT_EXTENDED})
 add_qgc_test(FailureInjectionTest LABELS Unit)

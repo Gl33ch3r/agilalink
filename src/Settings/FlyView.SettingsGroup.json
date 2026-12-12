@@ -171,6 +171,86 @@
             "default": false,
             "label": "Allow Force Arm",
             "keywords": "force arm,arming,pre-arm"
+        },
+        {
+            "name": "weatherCheck",
+            "shortDesc": "Checks the wind, gusts and rain at the vehicle before arming, from Open-Meteo. Needs an internet connection.",
+            "type": "bool",
+            "default": true,
+            "label": "Weather check before arming",
+            "keywords": "weather,wind,gust,rain,open-meteo"
+        },
+        {
+            "name": "windLimitMultiRotor",
+            "shortDesc": "Highest wind for multirotors: the weather check warns above it, and above one and a half times it for gusts.",
+            "type": "double",
+            "units": "m/s",
+            "min": 1,
+            "max": 50,
+            "decimalPlaces": 1,
+            "default": 10,
+            "label": "Wind limit: multirotors",
+            "keywords": "weather,wind,gust,limit"
+        },
+        {
+            "name": "windLimitFixedWing",
+            "shortDesc": "Highest wind for fixed wing: the weather check warns above it, and above one and a half times it for gusts.",
+            "type": "double",
+            "units": "m/s",
+            "min": 1,
+            "max": 50,
+            "decimalPlaces": 1,
+            "default": 12,
+            "label": "Wind limit: fixed wing",
+            "keywords": "weather,wind,gust,limit"
+        },
+        {
+            "name": "windLimitVtol",
+            "shortDesc": "Highest wind for VTOL: the weather check warns above it, and above one and a half times it for gusts.",
+            "type": "double",
+            "units": "m/s",
+            "min": 1,
+            "max": 50,
+            "decimalPlaces": 1,
+            "default": 9,
+            "label": "Wind limit: VTOL",
+            "keywords": "weather,wind,gust,limit"
+        },
+        {
+            "name": "windLimitRover",
+            "shortDesc": "Highest wind for rovers: the weather check warns above it, and above one and a half times it for gusts.",
+            "type": "double",
+            "units": "m/s",
+            "min": 1,
+            "max": 50,
+            "decimalPlaces": 1,
+            "default": 15,
+            "label": "Wind limit: rovers",
+            "keywords": "weather,wind,gust,limit"
+        },
+        {
+            "name": "windLimitBoat",
+            "shortDesc": "Highest wind for boats: the weather check warns above it, and above one and a half times it for gusts.",
+            "type": "double",
+            "units": "m/s",
+            "min": 1,
+            "max": 50,
+            "decimalPlaces": 1,
+            "default": 8,
+            "label": "Wind limit: boats",
+            "keywords": "weather,wind,gust,limit"
+        },
+        {
+            "name": "windLimitOther",
+            "shortDesc": "Highest wind for other vehicles: the weather check warns above it, and above one and a half times it for gusts.",
+            "type": "double",
+            "units": "m/s",
+            "min": 1,
+            "max": 50,
+            "decimalPlaces": 1,
+            "default": 10,
+            "label": "Wind limit: other vehicles",
+            "keywords": "weather,wind,gust,limit"
         }
     ]
 }

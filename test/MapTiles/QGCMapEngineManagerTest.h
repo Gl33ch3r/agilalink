@@ -7,6 +7,7 @@ class QGCMapEngineManagerTest : public UnitTest
     Q_OBJECT
 
 private slots:
+    void _mapListsOfferOnlyImagery();
     void _importArchiveRejectsInvalidInput();
     void _importArchiveNoTileDatabase();
     void _importArchiveRejectsWhenAlreadyImporting();

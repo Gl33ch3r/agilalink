@@ -36,8 +36,9 @@
 
 QGC_LOGGING_CATEGORY(GuidedActionsControllerLog, "QMLControls.GuidedActionsController")
 
-QGeoCoordinate QGroundControlQmlGlobal::_coord = QGeoCoordinate(0.0,0.0);
-double QGroundControlQmlGlobal::_zoom = 2;
+// Until the map has been moved, it opens over Taguig City, Philippines
+QGeoCoordinate QGroundControlQmlGlobal::_coord = QGeoCoordinate(14.5243, 121.0792);
+double QGroundControlQmlGlobal::_zoom = 15;
 double QGroundControlQmlGlobal::_heading = 0;
 
 QGroundControlQmlGlobal::QGroundControlQmlGlobal(QObject *parent)

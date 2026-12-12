@@ -20,6 +20,7 @@ private slots:
     void _terrainHeightAt();
     void _terrainDataChangedOnlyOnFieldChanges();
     void _terrainRefetchedWhenItsDataIsReplaced();
+    void _sameElevationSourceKeepsTheTerrain();
     void _segmentBelowTerrain_data();
     void _segmentBelowTerrain();
     void _surfacePickFlatMatchesPlanePick();

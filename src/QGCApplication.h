@@ -3,6 +3,7 @@
 #include <QtCore/QElapsedTimer>
 #include <QtCore/QLoggingCategory>
 #include <QtCore/QMap>
+#include <QtCore/QPointer>
 #include <QtCore/QSet>
 #include <QtCore/QTime>
 #include <QtCore/QTimer>
@@ -15,6 +16,7 @@ namespace QGCCommandLineParser {
 
 class QQmlApplicationEngine;
 class QQuickWindow;
+class SplashWindow;
 class QGCImageProvider;
 class QGCApplication;
 class QEvent;
@@ -139,6 +141,8 @@ private:
     bool _simpleBootTest = false;
     bool _uiTestMode = false;    ///< true: QML UI test harness registered its engine via setQmlAppEngine()
     bool _fakeMobile = false;    ///< true: Fake ui into displaying mobile interface
+    bool _noSplash = false;      ///< true: Start without the splash screen
+    QPointer<SplashWindow> _splash;
     bool _logOutput = false;    ///< true: Log Qt debug output to file
     quint32 _systemId = 0;      ///< MAVLink system ID, 0 means not set
     QTime _lastRebootMessageTime;    ///< showRebootAppMessage() debounce state

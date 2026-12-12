@@ -16,6 +16,26 @@
             "type": "string",
             "default": "Hybrid",
             "label": "Currently selected map type for flight maps"
+        },
+        {
+            "name": "elevationProvider",
+            "shortDesc": "Where the 3D map's terrain shape comes from.",
+            "longDesc": "AgilaLink Terrain is worldwide Copernicus elevation up to zoom 13. Mapbox Terrain is Mapbox's Terrain-RGB elevation up to zoom 15, finer in many places, and needs a Mapbox access token: without one the AgilaLink terrain is used.",
+            "type": "string",
+            "enumStrings": "AgilaLink Terrain,Mapbox Terrain",
+            "enumValues": "QGC Terrain,Mapbox Terrain",
+            "default": "QGC Terrain",
+            "label": "3D Terrain Source",
+            "keywords": "3d map,terrain,elevation,mapbox,dem"
+        },
+        {
+            "name": "seaMarksOverlay",
+            "shortDesc": "Draw OpenSeaMap sea marks over the map.",
+            "longDesc": "Buoys, beacons, lights, channels and harbours from OpenSeaMap, drawn over any map provider's imagery. The tiles come from tiles.openseamap.org and need an internet connection.",
+            "type": "bool",
+            "default": false,
+            "label": "Show OpenSeaMap sea marks",
+            "keywords": "openseamap,sea marks,seamarks,nautical,chart,buoy,boat,usv,marine"
         }
     ]
 }

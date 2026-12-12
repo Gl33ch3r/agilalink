@@ -18,20 +18,20 @@ set(QGC_CUSTOM_DIR
 # ============================================================================
 
 set(QGC_APP_NAME
-    "QGroundControl"
+    "AgilaLink"
     CACHE STRING "Application name"
 )
 string(TIMESTAMP _copyright_year "%Y")
 set(QGC_APP_COPYRIGHT
-    "Copyright (c) ${_copyright_year} QGroundControl. All rights reserved."
+    "Copyright (c) ${_copyright_year} AgilaLink. All rights reserved."
     CACHE STRING "Copyright notice"
 )
 set(QGC_APP_DESCRIPTION
-    "Open Source Ground Control App"
+    "AgilaLink Ground Control Station"
     CACHE STRING "Application description"
 )
 set(QGC_ORG_NAME
-    "QGroundControl"
+    "AgilaLink"
     CACHE STRING "Organization name"
 )
 set(QGC_ORG_DOMAIN

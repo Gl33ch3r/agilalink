@@ -445,6 +445,26 @@ void SurfacePatchModelTest::_terrainRefetchedWhenItsDataIsReplaced()
     QCOMPARE_GT(dataSpy.count(), 0);
 }
 
+void SurfacePatchModelTest::_sameElevationSourceKeepsTheTerrain()
+{
+    GeoMapCamera camera;
+    GeoScene scene;
+    SurfacePatchModel model;
+    setupCamera(camera);
+    model.setTerrain(true);
+    attach(model, scene, camera);
+
+    // QGC's terrain named by its type, as the setting binds it, is the source already in use: nothing is rebuilt
+    const QPointer<HeightField> field = model.heightField();
+    QVERIFY(field);
+    QSignalSpy resetSpy(&model, &QAbstractItemModel::modelReset);
+    QSignalSpy providerSpy(&model, &SurfacePatchModel::elevationProviderChanged);
+    model.setElevationProvider(QStringLiteral("QGC Terrain"));
+    QCOMPARE(providerSpy.count(), 1);
+    QCOMPARE(resetSpy.count(), 0);
+    QCOMPARE(model.heightField(), field.data());
+}
+
 void SurfacePatchModelTest::_segmentBelowTerrain_data()
 {
     QTest::addColumn<double>("fromAltitude");

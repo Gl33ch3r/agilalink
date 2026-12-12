@@ -3,9 +3,8 @@ import QtQuick
 import QGroundControl
 import QGroundControl.Controls
 
-/// Large condensed value text used inside a ToolbarReadout.
+/// Value text inside a status capsule chip
 QGCLabel {
-    font.family:    ScreenTools.condensedFontFamily
-    font.pointSize: ScreenTools.largeFontPointSize
-    font.weight:    Font.DemiBold
+    font.family:    ScreenTools.numericFontFamily
+    font.weight:    Font.Medium
 }

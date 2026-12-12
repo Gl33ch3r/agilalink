@@ -10,12 +10,16 @@ target_sources(
         APMAirframeComponent.h
         APMAirframeComponentController.cc
         APMAirframeComponentController.h
+        APMAirframeTypeController.cc
+        APMAirframeTypeController.h
         APMAirspeedComponent.cc
         APMAirspeedComponent.h
         APMAutoPilotPlugin.cc
         APMESCComponent.cc
         APMESCComponent.h
         APMAutoPilotPlugin.h
+        APMBoatComponent.cc
+        APMBoatComponent.h
         APMFailsafesComponent.cc
         APMFailsafesComponent.h
         APMFlightModesComponent.cc
@@ -108,6 +112,10 @@ qt_add_qml_module(
         APMBatteryParams.qml
         APMCalcAmpsPerVoltDialog.qml
         APMCalcVoltageDividerDialog.qml
+        APMAirframeTypePage.qml
+        APMAirframeTypeSummary.qml
+        APMBoatComponent.qml
+        APMBoatComponentSummary.qml
         APMESCComponent.qml
         APMESCComponentSummary.qml
         APMFailsafesComponentSummary.qml
@@ -220,6 +228,7 @@ qt_add_resources(
     PREFIX "/qmlimages"
     BASE "${CMAKE_SOURCE_DIR}/src/AutoPilotPlugins/APM/Images"
     FILES
+        "${CMAKE_SOURCE_DIR}/src/AutoPilotPlugins/APM/Images/BoatComponentIcon.svg"
         "${CMAKE_SOURCE_DIR}/src/AutoPilotPlugins/APM/Images/ForwardingSupportIcon.svg"
         "${CMAKE_SOURCE_DIR}/src/AutoPilotPlugins/APM/Images/ForwardingSupportIconGreen.svg"
         "${CMAKE_SOURCE_DIR}/src/AutoPilotPlugins/APM/Images/LightsComponentIcon.png"

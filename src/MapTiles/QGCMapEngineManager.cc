@@ -245,8 +245,17 @@ QString QGCMapEngineManager::loadSetting(const QString& key, const QString& defa
 
 QStringList QGCMapEngineManager::mapTypeList(const QString& provider)
 {
-    QStringList mapStringList = mapList();
-    mapStringList = mapStringList.filter(QRegularExpression(provider));
+    // Only the provider's imagery: elevation and overlay tiles are no map to show
+    const QStringList elevationTypes = UrlFactory::getElevationProviderTypes();
+    QStringList mapStringList;
+    for (const QString& mapName : mapList()) {
+        // A provider with a single map is named without a type
+        const bool ofProvider = (mapName == provider) || mapName.startsWith(provider + QLatin1Char(' '));
+        if (ofProvider && !elevationTypes.contains(mapName) &&
+            !UrlFactory::isOverlay(mapName)) {
+            mapStringList.append(mapName);
+        }
+    }
 
     static const QRegularExpression providerType = QRegularExpression(uR"(^([^\ ]*) (.*)$)"_s);
     (void) mapStringList.replaceInStrings(providerType, "\\2");
@@ -516,7 +525,7 @@ void QGCMapEngineManager::_importLeftOutTiles(quint64 count, const QStringList& 
         parts.append(tr("Elevation tile sets left out: %1.").arg(setNames.join(QStringLiteral(", "))));
     }
     parts.append(
-        tr("QGroundControl could not confirm that their terrain is of the current data version, so it "
+        tr("AgilaLink could not confirm that their terrain is of the current data version, so it "
            "could hold errors that have since been corrected. Download the terrain of those areas again."));
     qgcApp()->showAppMessage(parts.join(QStringLiteral(" ")), tr("Terrain Not Imported"));
 }
@@ -554,6 +563,12 @@ QStringList QGCMapEngineManager::mapProviderList()
     const QStringList elevationStringList = UrlFactory::getElevationProviderTypes();
     for (const QString& elevationProviderName : elevationStringList) {
         (void) mapStringList.removeAll(elevationProviderName);
+    }
+    // Nor are overlays, which only draw over a map
+    for (const QString& mapName : mapList()) {
+        if (UrlFactory::isOverlay(mapName)) {
+            (void) mapStringList.removeAll(mapName);
+        }
     }
 
     static const QRegularExpression providerType = QRegularExpression(uR"(^([^\ ]*) (.*)$)"_s);

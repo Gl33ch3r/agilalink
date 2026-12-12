@@ -133,6 +133,10 @@ public:
 
     bool decoding() const { return _decoding; }
 
+    /// The source is connected but has no picture to send: a capture card whose input has no signal. Only receivers
+    /// that can tell set it.
+    bool noSignal() const { return _noSignal; }
+
     /// A recording was asked for and taken on, and hasn't ended: also before its file opens, which recordingStarted()
     /// tells, as while the stream has no picture yet or reconnects.
     bool recording() const { return _recording; }
@@ -195,6 +199,7 @@ public:
 signals:
     void stateChanged(VideoReceiver::State state);
     void decodingChanged(bool decoding);
+    void noSignalChanged(bool noSignal);
     void recordingChanged(bool recording);
     /// A recording file opened: the first one after startRecording(), or the recording's next part. @p file is the
     /// file recorded, whose extension is that of the container used.
@@ -226,6 +231,7 @@ protected:
     // Each emits its NOTIFY signal when the value changes.
     void setState(State state);
     void setDecoding(bool decoding);
+    void setNoSignal(bool noSignal);
     void setRecording(bool recording);
     void setVideoSize(QSize size);
     /// Backends publish a new measurement, and an invalid one once the stream stops or reconnects.
@@ -242,6 +248,7 @@ private:
     QMetaObject::Connection _videoOutputDestroyed;
     State _state = State::Stopped;
     bool _decoding = false;
+    bool _noSignal = false;
     bool _recording = false;
     QSize _videoSize;
     VideoStreamStats _stats;

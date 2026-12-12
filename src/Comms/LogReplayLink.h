@@ -67,6 +67,9 @@ signals:
     void playbackAtEnd();
     void playbackPercentCompleteChanged(qreal percentComplete);
     void currentLogTimeSecs(uint32_t secs);
+    /// The log's own time, microseconds since the epoch as the log stores it
+    void logTimeUSecs(quint64 timeUSecs);
+    void logTimeRange(quint64 startUSecs, quint64 endUSecs);
 
 public slots:
     void setup();
@@ -99,6 +102,7 @@ private:
     quint64 _logStartTimeUSecs = 0;
     quint64 _logEndTimeUSecs = 0;
     quint64 _logDurationUSecs = 0;
+    quint64 _signalledLogTimeUSecs = 0;
 
     qreal _playbackSpeed = 1;
     quint64 _playbackStartTimeMSecs = 0;
@@ -137,6 +141,9 @@ signals:
     void playbackAtEnd();
     void playbackPercentCompleteChanged(qreal percentComplete);
     void currentLogTimeSecs(uint32_t secs);
+    /// The log's own time, microseconds since the epoch as the log stores it
+    void logTimeUSecs(quint64 timeUSecs);
+    void logTimeRange(quint64 startUSecs, quint64 endUSecs);
 
 private slots:
     void _writeBytes(const QByteArray &bytes) override { Q_UNUSED(bytes); }

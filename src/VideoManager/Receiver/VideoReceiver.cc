@@ -199,6 +199,14 @@ void VideoReceiver::setDecoding(bool decoding)
     }
 }
 
+void VideoReceiver::setNoSignal(bool noSignal)
+{
+    if (noSignal != _noSignal) {
+        _noSignal = noSignal;
+        emit noSignalChanged(_noSignal);
+    }
+}
+
 void VideoReceiver::setRecording(bool recording)
 {
     if (recording != _recording) {

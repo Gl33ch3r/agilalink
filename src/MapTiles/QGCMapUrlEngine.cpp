@@ -143,7 +143,10 @@ const QList<SharedMapProvider> UrlFactory::_providers = {
 
     _provider<CustomURLMapProvider>(39),
 
-    _provider<QGCTerrainElevationProvider>(42)};
+    _provider<QGCTerrainElevationProvider>(42),
+    _provider<MapboxTerrainElevationProvider>(43),
+
+    _provider<OpenSeaMapSeamarkProvider>(44)};
 // clang-format on
 
 QString UrlFactory::getImageFormat(int mapId, QByteArrayView image)
@@ -204,6 +207,18 @@ bool UrlFactory::isElevation(int mapId)
     }
 
     return false;
+}
+
+bool UrlFactory::isOverlay(QStringView type)
+{
+    const SharedMapProvider provider = getMapProviderFromProviderType(type);
+    return provider && provider->isOverlayProvider();
+}
+
+bool UrlFactory::isOverlay(int mapId)
+{
+    const SharedMapProvider provider = getMapProviderFromMapId(mapId);
+    return provider && provider->isOverlayProvider();
 }
 
 int UrlFactory::long2tileX(QStringView mapType, double lon, int z)

@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 
 import QGroundControl
@@ -21,44 +22,86 @@ RowLayout {
 
     spacing: ScreenTools.defaultFontPixelWidth * 2
 
+    QGCPalette { id: qgcPal; colorGroupEnabled: root.enabled }
+
     QGCLabel {
         Layout.fillWidth:    true
         Layout.minimumWidth: implicitWidth
         text:                root.label
+        font.weight:         Font.Medium
     }
 
-    RowLayout {
-        spacing: ScreenTools.defaultFontPixelWidth * 2
+    // One rounded track holding both buttons and the value
+    Rectangle {
+        Layout.preferredHeight: ScreenTools.defaultFontPixelHeight * 2.1
+        Layout.preferredWidth:  stepperRow.implicitWidth
+        radius:                 ScreenTools.defaultFontPixelHeight * 0.6
+        color:                  qgcPal.windowCard
+        border.color:           qgcPal.glassBorder
 
-        QGCButton {
-            Layout.preferredWidth:  height
-            height:                 valueLabel.height * 1.5
-            leftPadding:            0
-            rightPadding:           0
-            text:                   "-"
-            onClicked: {
-                if (root.fact.value > root.fact.min) {
-                    root.fact.value = root.fact.value - root.step
+        RowLayout {
+            id:             stepperRow
+            anchors.fill:   parent
+            spacing:        0
+
+            StepButton {
+                text:       "-"
+                iconSource: "/qmlimages/SetMinus.svg"
+                onClicked: {
+                    if (root.fact.value > root.fact.min) {
+                        root.fact.value = root.fact.value - root.step
+                    }
+                }
+            }
+
+            Rectangle { Layout.fillHeight: true; Layout.preferredWidth: 1; color: qgcPal.borderSubtle }
+
+            QGCLabel {
+                id:                     valueLabel
+                Layout.preferredWidth:  ScreenTools.defaultFontPixelWidth * 8
+                text:                   root.fact.valueString
+                font.family:            ScreenTools.numericFontFamily
+                font.weight:            Font.DemiBold
+                horizontalAlignment:    Text.AlignHCenter
+            }
+
+            Rectangle { Layout.fillHeight: true; Layout.preferredWidth: 1; color: qgcPal.borderSubtle }
+
+            StepButton {
+                text:       "+"
+                iconSource: "/qmlimages/SetPlus.svg"
+                onClicked: {
+                    if (root.fact.value < root.fact.max) {
+                        root.fact.value = root.fact.value + root.step
+                    }
                 }
             }
         }
+    }
 
-        QGCLabel {
-            id:     valueLabel
-            width:  ScreenTools.defaultFontPixelWidth * 6
-            text:   root.fact.valueString
+    component StepButton: AbstractButton {
+        id: stepButton
+
+        property string iconSource
+
+        Layout.fillHeight:      true
+        Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 2.1
+        hoverEnabled:           !ScreenTools.isMobile
+        Accessible.name:        text
+
+        background: Rectangle {
+            radius: ScreenTools.defaultFontPixelHeight * 0.6
+            color:  stepButton.pressed ? qgcPal.windowInset : (stepButton.hovered ? qgcPal.windowPanel : "transparent")
         }
 
-        QGCButton {
-            Layout.preferredWidth:  height
-            height:                 valueLabel.height * 1.5
-            leftPadding:            0
-            rightPadding:           0
-            text:                   "+"
-            onClicked: {
-                if (root.fact.value < root.fact.max) {
-                    root.fact.value = root.fact.value + root.step
-                }
+        contentItem: Item {
+            QGCColoredImage {
+                anchors.centerIn:   parent
+                width:              ScreenTools.defaultFontPixelHeight * 0.85
+                height:             width
+                sourceSize.height:  height
+                source:             stepButton.iconSource
+                color:              stepButton.enabled ? qgcPal.textSecondary : qgcPal.textTertiary
             }
         }
     }

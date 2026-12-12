@@ -49,12 +49,14 @@ private:
         None,
         Map,
         Vehicle,
+        GroundStation,  ///< Without a map or a vehicle position: where the ground station is, else the map view
     };
 
     void _onGpsRefChanged(const QGeoCoordinate &newGpsRef, bool isRefSet);
     void _onActiveVehicleChanged(Vehicle *vehicle);
     void _onActiveVehicleCoordinateChanged(const QGeoCoordinate &newCoordinate);
     void _onEnabledChanged(const QVariant &value);
+    void _onGroundStationPositionChanged(const QGeoCoordinate &position);
     void _updateVehicleOutsideMapRegion();
 
     Viewer3DMapProvider *_mapProvider = nullptr;

@@ -49,6 +49,7 @@ TileImageSource::TileImageSource(const QString& mapType, QObject* parent, QNetwo
     : QObject(parent),
       _mapType(mapType),
       _mapId(UrlFactory::getMapIdFromProviderType(mapType)),
+      _overlay((_mapId >= 0) && UrlFactory::isOverlay(_mapId)),
       _networkManager(networkManager ? networkManager : new QNetworkAccessManager(this))
 {
     getQGCMapEngine()->ensureInitialized();
@@ -93,7 +94,8 @@ int TileImageSource::requestTileImage(const TileMath::TileKey& key)
 void TileImageSource::_lookUp(int requestId, const TileMath::TileKey& requestedKey, const TileMath::TileKey& key)
 {
     if (_tilesWithoutImagery.contains(key)) {
-        if (!_lookUpCoarserTile(requestId, requestedKey, key)) {
+        // An overlay draws nothing where its tile is missing: a coarser tile drawn scaled up would misplace it
+        if (_overlay || !_lookUpCoarserTile(requestId, requestedKey, key)) {
             // Asking for it again would get the same answer, on every retry of a tile that stays in view
             qCDebug(GeoMapTileImageSourceLog) << "tile" << requestedKey << "is known to have no imagery";
             _failAsync(requestId);
@@ -226,6 +228,16 @@ void TileImageSource::_fetchFromNetwork(const TileMath::TileKey& key)
             }
         };
         if (reply->error() != QNetworkReply::NoError) {
+            if (_overlay && (reply->error() == QNetworkReply::ContentNotFoundError)) {
+                // An overlay has no tile where it has nothing to draw
+                qCDebug(GeoMapTileImageSourceLog) << "overlay tile" << key << "is empty";
+                if (_tilesWithoutImagery.size() >= _maxTilesWithoutImagery) {
+                    _tilesWithoutImagery.clear();
+                }
+                _tilesWithoutImagery.insert(key);
+                failAll();
+                return;
+            }
             _warnFailure(key, QStringLiteral("network error: %1 (http %2)")
                                   .arg(reply->errorString())
                                   .arg(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt()));

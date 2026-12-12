@@ -18,7 +18,8 @@ Rectangle {
     radius: _radius
 
 
-    property bool _specifiesAltitude: missionItem.specifiesAltitude
+    // A boat keeps to the surface: its waypoints have no altitude to edit
+    property bool _specifiesAltitude: missionItem.specifiesAltitude && !(_controllerVehicle && _controllerVehicle.boat)
     property real _margin: ScreenTools.defaultFontPixelHeight / 2
     property real _altRectMargin: ScreenTools.defaultFontPixelWidth / 2
     property var _controllerVehicle: missionItem.masterController.controllerVehicle

@@ -4,12 +4,12 @@
     "QGC.MetaData.Facts": [
         {
             "name": "videoSource",
-            "shortDesc": "Source for video stream (UDP, TCP, RTSP, or connected USB camera).",
-            "longDesc": "Source for video. UDP, TCP, RTSP and UVC Cameras may be supported depending on Vehicle and ground station version.",
+            "shortDesc": "Source for video stream (UDP, TCP, RTSP, or a connected USB camera or HDMI capture card).",
+            "longDesc": "Source for video. UDP, TCP, RTSP and USB video devices may be supported depending on Vehicle and ground station version. A USB camera or HDMI capture card is listed as USB video under its own name once it is plugged in.",
             "type": "string",
             "default": "",
             "label": "Source",
-            "keywords": "video source,camera,stream"
+            "keywords": "video source,camera,stream,usb camera,capture card,hdmi,uvc"
         },
         {
             "name": "udpUrl",
@@ -316,8 +316,8 @@
         },
         {
             "name": "uvcRecordingCodec",
-            "shortDesc": "Video codec tried first for the recordings QGroundControl encodes: a USB camera's, and a stream's with the Qt Multimedia video backend.",
-            "longDesc": "Applies to the recordings QGroundControl encodes itself: a USB camera's and, with the Qt Multimedia video backend, a stream's. Not to a stream GStreamer records, which is saved as it arrives. One of the codecs Qt can encode on this computer, by its QMediaFormat::VideoCodec key, such as \"H264\". Empty (Auto), or a codec the encoder turns down, records with the first of H.264, H.265, AV1, VP9, MPEG-4 Part 2 and MPEG-2 that encodes.",
+            "shortDesc": "Video codec tried first for the recordings AgilaLink encodes: a USB camera's, and a stream's with the Qt Multimedia video backend.",
+            "longDesc": "Applies to the recordings AgilaLink encodes itself: a USB camera's and, with the Qt Multimedia video backend, a stream's. Not to a stream GStreamer records, which is saved as it arrives. One of the codecs Qt can encode on this computer, by its QMediaFormat::VideoCodec key, such as \"H264\". Empty (Auto), or a codec the encoder turns down, records with the first of H.264, H.265, AV1, VP9, MPEG-4 Part 2 and MPEG-2 that encodes.",
             "type": "string",
             "default": "",
             "label": "Recording Codec",
@@ -325,14 +325,65 @@
         },
         {
             "name": "uvcRecordingQuality",
-            "shortDesc": "Quality of the recordings QGroundControl encodes: a USB camera's, and a stream's with the Qt Multimedia video backend.",
-            "longDesc": "Applies to the recordings QGroundControl encodes itself: a USB camera's and, with the Qt Multimedia video backend, a stream's. Not to a stream GStreamer records, which is saved as it arrives. How much detail such a recording keeps, which sets how large its file gets: Qt's encoders aim at a constant quality rather than a bit rate. On Android the quality sets a bit rate instead, and a defect in Qt 6.12 makes the files several times larger than that bit rate.",
+            "shortDesc": "Quality of the recordings AgilaLink encodes: a USB camera's, and a stream's with the Qt Multimedia video backend.",
+            "longDesc": "Applies to the recordings AgilaLink encodes itself: a USB camera's and, with the Qt Multimedia video backend, a stream's. Not to a stream GStreamer records, which is saved as it arrives. How much detail such a recording keeps, which sets how large its file gets: Qt's encoders aim at a constant quality rather than a bit rate. On Android the quality sets a bit rate instead, and a defect in Qt 6.12 makes the files several times larger than that bit rate.",
             "type": "uint32",
             "enumStrings": "Very Low,Low,Normal,High,Very High",
             "enumValues": "0,1,2,3,4",
             "default": 3,
             "label": "Recording Quality",
             "keywords": "record,quality,file size,bit rate,usb camera,uvc,webcam,qt multimedia"
+        },
+        {
+            "name": "videoDeinterlace",
+            "shortDesc": "Blends the two fields of interlaced video, as from analog receivers and 1080i sources.",
+            "longDesc": "Interlaced video draws odd and even lines from moments a field apart, which shows as combing on movement. Deinterlacing blends each line with the next. Leave it off for progressive video: it softens the picture slightly.",
+            "type": "bool",
+            "default": false,
+            "label": "Deinterlace",
+            "keywords": "deinterlace,interlaced,analog,1080i,combing,capture card"
+        },
+        {
+            "name": "videoSignalLostAction",
+            "shortDesc": "What the video shows while a capture card has no input signal.",
+            "longDesc": "A capture card whose HDMI or analog input has no signal sends a flat picture or nothing at all. The video can keep its last frame under a No Signal notice, or turn black.",
+            "type": "uint32",
+            "enumStrings": "Freeze last frame,Show black",
+            "enumValues": "0,1",
+            "default": 0,
+            "label": "When the Signal Drops",
+            "keywords": "no signal,signal lost,capture card,freeze,hdmi"
+        },
+        {
+            "name": "videoTileLayout",
+            "shortDesc": "How the other video sources' tiles are arranged.",
+            "longDesc": "The tiles of the video sources beside the main picture: in a row, in a column, in a two-column grid, or hidden. Hidden tiles' sources are not played.",
+            "type": "uint32",
+            "enumStrings": "Row,Column,Grid,Hidden",
+            "enumValues": "0,1,2,3",
+            "default": 0,
+            "label": "Tile Layout",
+            "keywords": "tiles,layout,multi-camera,picture in picture"
+        },
+        {
+            "name": "videoTileSize",
+            "shortDesc": "Size of the video tiles.",
+            "longDesc": "The largest size of a video tile. Tiles shrink where there is less room.",
+            "type": "uint32",
+            "enumStrings": "Small,Medium,Large",
+            "enumValues": "0,1,2",
+            "default": 1,
+            "label": "Tile Size",
+            "keywords": "tiles,size"
+        },
+        {
+            "name": "videoTileStats",
+            "shortDesc": "Shows each tile's resolution and frame rate on its name bar.",
+            "longDesc": "Shows each video tile's resolution and frame rate, as measured, beside its name.",
+            "type": "bool",
+            "default": true,
+            "label": "Show Stats on Tiles",
+            "keywords": "tiles,stats,frame rate,resolution"
         }
     ]
 }

@@ -425,4 +425,56 @@ void UVCCameraControllerTest::_testStatsRestartWithoutOutput()
     QCOMPARE(controller.stats().uptimeMs, qint64(1000));
 }
 
+void UVCCameraControllerTest::_testNoSignal()
+{
+    qint64 nowMs = 1000;
+    UVCCameraController controller(nullptr, [&nowMs] { return nowMs; });
+    QSignalSpy noSignalSpy(&controller, &VideoReceiver::noSignalChanged);
+
+    QImage flat(320, 180, QImage::Format_RGB32);
+    flat.fill(Qt::black);
+    QImage picture(320, 180, QImage::Format_RGB32);
+    for (int y = 0; y < picture.height(); ++y) {
+        for (int x = 0; x < picture.width(); ++x) {
+            picture.setPixelColor(x, y, QColor(x % 256, y % 256, 60));
+        }
+    }
+
+    // A picture has a signal.
+    controller._checkSignal(QVideoFrame(picture));
+    QVERIFY(!controller.noSignal());
+
+    // A flat picture is no signal only once it lasts, unchanged from one look to the next: a fade to black is not.
+    nowMs += 500;
+    controller._checkSignal(QVideoFrame(flat));
+    QVERIFY(!controller.noSignal());
+    nowMs += 1000;
+    controller._checkSignal(QVideoFrame(flat));
+    QVERIFY(!controller.noSignal());
+    nowMs += 1600;
+    controller._checkSignal(QVideoFrame(flat));
+    QVERIFY(controller.noSignal());
+    QCOMPARE(noSignalSpy.count(), 1);
+
+    // Frames checked sooner than the interval allows are not converted: the state stays.
+    nowMs += 100;
+    controller._checkSignal(QVideoFrame(picture));
+    QVERIFY(controller.noSignal());
+
+    // A picture again is a signal again.
+    nowMs += 500;
+    controller._checkSignal(QVideoFrame(picture));
+    QVERIFY(!controller.noSignal());
+
+    // A card that stops sending frames has no signal either.
+    _countCameraFrames(controller, 1);
+    nowMs += 2500;
+    controller._sample();
+    QVERIFY(controller.noSignal());
+
+    // The stats restarting, as for another camera, start the signal over.
+    controller._restartStats();
+    QVERIFY(!controller.noSignal());
+}
+
 UT_REGISTER_TEST(UVCCameraControllerTest, TestLabel::Unit)

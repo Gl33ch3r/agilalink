@@ -13,6 +13,8 @@ Rectangle {
     readonly property real  _defaultTextWidth:      ScreenTools.defaultFontPixelWidth
     readonly property real  _horizontalMargin:      _defaultTextWidth / 2
     readonly property real  _verticalMargin:        _defaultTextHeight / 2
+    readonly property real  _tilePadding:           _defaultTextHeight * 0.75
+    readonly property real  _tileRadius:            _defaultTextHeight * 1.125
 
     property var  _activeVehicle: QGroundControl.multiVehicleManager.activeVehicle
     property var  _currentPage:   null
@@ -61,13 +63,36 @@ Rectangle {
         anchors.fill: parent
     }
 
+    // Page list and the page itself sit in tiles
+    Rectangle {
+        id:             navTile
+        anchors.left:   parent.left
+        anchors.top:    parent.top
+        anchors.bottom: parent.bottom
+        width:          buttonScroll.width + _tilePadding * 2
+        radius:         _tileRadius
+        color:          qgcPal.windowPanel
+        border.color:   qgcPal.borderSubtle
+    }
+
+    Rectangle {
+        anchors.left:   divider.right
+        anchors.right:  parent.right
+        anchors.top:    parent.top
+        anchors.bottom: parent.bottom
+        radius:         _tileRadius
+        color:          qgcPal.windowPanel
+        border.color:   qgcPal.borderSubtle
+    }
+
     QGCFlickable {
         id:                 buttonScroll
         width:              buttonColumn.width
-        anchors.topMargin:  _defaultTextHeight / 2
+        anchors.topMargin:  _tilePadding
+        anchors.bottomMargin: _tilePadding
         anchors.top:        parent.top
         anchors.bottom:     parent.bottom
-        anchors.leftMargin: _horizontalMargin
+        anchors.leftMargin: _tilePadding
         anchors.left:       parent.left
         contentHeight:      buttonColumn.height
         flickableDirection: Flickable.VerticalFlick
@@ -119,24 +144,21 @@ Rectangle {
         }
     }
 
-    Rectangle {
+    // Gap between the two tiles
+    Item {
         id:                     divider
-        anchors.topMargin:      _verticalMargin
-        anchors.bottomMargin:   _verticalMargin
-        anchors.leftMargin:     _horizontalMargin
-        anchors.left:           buttonScroll.right
+        anchors.left:           navTile.right
         anchors.top:            parent.top
         anchors.bottom:         parent.bottom
-        width:                  1
-        color:                  qgcPal.borderSubtle
+        width:                  _defaultTextHeight * 0.75
     }
 
     Item {
         id:                     panelContainer
-        anchors.topMargin:      _verticalMargin
-        anchors.bottomMargin:   _verticalMargin
-        anchors.leftMargin:     _horizontalMargin
-        anchors.rightMargin:    _horizontalMargin
+        anchors.topMargin:      _tilePadding
+        anchors.bottomMargin:   _tilePadding
+        anchors.leftMargin:     _tilePadding
+        anchors.rightMargin:    _tilePadding
         anchors.left:           divider.right
         anchors.right:          parent.right
         anchors.top:            parent.top

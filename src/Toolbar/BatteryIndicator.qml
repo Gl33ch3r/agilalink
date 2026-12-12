@@ -317,24 +317,49 @@ Item {
                 label:                  _activeVehicle && _activeVehicle.batteries.count > 1 ?
                                             qsTr("Battery %1").arg(battery.id.rawValue) : qsTr("Battery")
 
-                ToolbarValueLabel {
-                    text:       getBatteryPercentageText()
-                    visible:    _showBoth || _showPercentage
+                // Charge ring: the arc shows percent remaining in the charge state's color
+                Canvas {
+                    id:                     chargeRing
+                    Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 1.35
+                    Layout.preferredHeight: Layout.preferredWidth
+
+                    property real  fraction: isNaN(battery.percentRemaining.rawValue) ? 0 : battery.percentRemaining.rawValue / 100
+                    property color arcColor: getBatteryColor()
+
+                    onFractionChanged: requestPaint()
+                    onArcColorChanged: requestPaint()
+
+                    onPaint: {
+                        const ctx = getContext("2d")
+                        ctx.reset()
+                        // Nothing to draw until the layout gives the ring a size
+                        if (!(width >= 4)) {
+                            return
+                        }
+                        const lw = width * 0.16
+                        const r = (width - lw) / 2
+                        ctx.lineWidth = lw
+                        ctx.lineCap = "round"
+                        ctx.strokeStyle = qgcPal.glassBorder
+                        ctx.beginPath(); ctx.arc(width / 2, height / 2, r, 0, 2 * Math.PI); ctx.stroke()
+                        if (fraction > 0) {
+                            ctx.strokeStyle = arcColor
+                            ctx.beginPath()
+                            ctx.arc(width / 2, height / 2, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * Math.min(1, fraction))
+                            ctx.stroke()
+                        }
+                    }
                 }
 
                 ToolbarValueLabel {
-                    text:       getBatteryVoltageText()
-                    color:      _showBoth ? qgcPal.textSecondary : qgcPal.textPrimary
-                    visible:    _showBoth || _showVoltage
+                    text:       _showVoltage ? getBatteryVoltageText() : getBatteryPercentageText()
                 }
 
-                QGCColoredImage {
-                    Layout.preferredHeight: ScreenTools.defaultFontPixelHeight * 1.2
-                    Layout.preferredWidth:  Layout.preferredHeight
-                    sourceSize.height:      Layout.preferredHeight
-                    source:                 getBatterySvgSource()
-                    fillMode:               Image.PreserveAspectFit
-                    color:                  getBatteryColor()
+                QGCLabel {
+                    text:           getBatteryVoltageText()
+                    color:          qgcPal.textSecondary
+                    font.pointSize: ScreenTools.smallFontPointSize
+                    visible:        _showBoth
                 }
             }
         }

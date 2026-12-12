@@ -813,7 +813,7 @@ void GPSReceiverConnectionPolicyTest::_userConnectAsksForDeviceWithoutAccess()
     QVERIFY(!receiver.connectReceiver());
     QCOMPARE(asked, QStringList{stableName});
     QCOMPARE(receiver.errorMessage(),
-             GPSReceiver::tr("Allow QGroundControl to open the receiver's USB device, then connect."));
+             GPSReceiver::tr("Allow AgilaLink to open the receiver's USB device, then connect."));
     QCOMPARE(harness.attempts(), 0);
 
     // Allowed, the port has its stable name, and the automatic connection that waited for it connects.

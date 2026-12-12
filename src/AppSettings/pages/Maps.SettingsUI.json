@@ -16,6 +16,40 @@
             ]
         },
         {
+            "heading": "3D Terrain",
+            "keywords": [
+                "3d map",
+                "terrain",
+                "elevation",
+                "mapbox",
+                "dem",
+                "copernicus"
+            ],
+            "controls": [
+                {
+                    "setting": "flightMapSettings.elevationProvider",
+                    "control": "segmented"
+                }
+            ]
+        },
+        {
+            "heading": "Sea Charts",
+            "keywords": [
+                "openseamap",
+                "sea marks",
+                "nautical",
+                "chart",
+                "boat",
+                "usv",
+                "marine"
+            ],
+            "controls": [
+                {
+                    "setting": "flightMapSettings.seaMarksOverlay"
+                }
+            ]
+        },
+        {
             "component": "OfflineMapSettings",
             "sectionName": "Offline Maps",
             "keywords": [
@@ -27,7 +61,15 @@
         },
         {
             "heading": "Tokens",
-            "keywords": ["token", "api key", "tianditu", "mapbox", "esri", "vworld", "openaip"],
+            "keywords": [
+                "token",
+                "api key",
+                "tianditu",
+                "mapbox",
+                "esri",
+                "vworld",
+                "openaip"
+            ],
             "headingDescription": "qsTr(\"Allows access to additional providers\")",
             "controls": [
                 {
@@ -49,7 +91,11 @@
         },
         {
             "heading": "Mapbox Login",
-            "keywords": ["mapbox", "account", "style"],
+            "keywords": [
+                "mapbox",
+                "account",
+                "style"
+            ],
             "controls": [
                 {
                     "setting": "appSettings.mapboxAccount"
@@ -61,7 +107,12 @@
         },
         {
             "heading": "Custom Map URL",
-            "keywords": ["custom map", "wms", "tile url", "tile server"],
+            "keywords": [
+                "custom map",
+                "wms",
+                "tile url",
+                "tile server"
+            ],
             "headingDescription": "qsTr(\"URL with {x} {y} {z} or {zoom} substitutions\")",
             "controls": [
                 {
@@ -71,7 +122,11 @@
         },
         {
             "heading": "Tile Cache",
-            "keywords": ["cache", "disk size", "tile cache"],
+            "keywords": [
+                "cache",
+                "disk size",
+                "tile cache"
+            ],
             "controls": [
                 {
                     "setting": "mapsSettings.maxCacheDiskSize"

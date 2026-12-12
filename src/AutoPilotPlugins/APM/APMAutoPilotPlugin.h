@@ -15,6 +15,7 @@ class APMESCComponent;
 class APMPowerComponent;
 class APMMotorComponent;
 class APMGimbalComponent;
+class APMBoatComponent;
 class APMLightsComponent;
 class APMSubFrameComponent;
 class APMServoComponent;
@@ -45,6 +46,7 @@ protected:
     APMAirframeComponent *_airframeComponent = nullptr;
     APMAirspeedComponent *_airspeedComponent = nullptr;
     APMGimbalComponent *_gimbalComponent = nullptr;
+    APMBoatComponent *_boatComponent = nullptr;
     APMLightsComponent *_lightsComponent = nullptr;
     APMSubFrameComponent *_subFrameComponent = nullptr;
     APMFlightModesComponent *_flightModesComponent = nullptr;

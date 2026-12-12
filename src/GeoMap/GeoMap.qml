@@ -34,6 +34,13 @@ Item {
     /// defaults to the shared map setting. Empty disables imagery.
     property string mapType: QGroundControl.settingsManager.flightMapSettings.mapProvider.rawValue
                              + " " + QGroundControl.settingsManager.flightMapSettings.mapType.rawValue
+    /// The elevation provider the terrain is shaped from, as the 3D terrain source setting picks: Mapbox's only with a
+    /// Mapbox token, without which it could load nothing
+    property string elevationProvider: {
+        const chosen = QGroundControl.settingsManager.flightMapSettings.elevationProvider.rawValue
+        return (chosen === "Mapbox Terrain" && QGroundControl.settingsManager.appSettings.mapboxToken.rawValue === "")
+            ? "QGC Terrain" : chosen
+    }
 
     /// false: flat ground with no elevation fetches, for a plain 2D map
     property bool terrain: true
@@ -231,6 +238,8 @@ Item {
         terrain: root.terrain
         statsEnabled: root.renderStats
         mapType: root.mapType
+        overlayMapType: QGroundControl.settingsManager.flightMapSettings.seaMarksOverlay.rawValue ? "OpenSeaMap Seamarks" : ""
+        elevationProvider: root.elevationProvider
     }
 
     MapPositionTracker {

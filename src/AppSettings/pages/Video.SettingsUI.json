@@ -1,7 +1,9 @@
 {
     "version": 1,
     "fileType": "SettingsUI",
-    "imports": ["QGroundControl.VideoManager"],
+    "imports": [
+        "QGroundControl.VideoManager"
+    ],
     "bindings": {
         "videoSource": "QGroundControl.settingsManager.videoSettings.videoSource.rawValue",
         "autoStreamConfig": "QGroundControl.videoManager.autoStreamConfigured",
@@ -11,47 +13,111 @@
         "usbCamera": "QGroundControl.videoManager.hasUvcCamera",
         "rtpLatencyVisible": "!QGroundControl.settingsManager.videoSettings.lowLatencyMode.rawValue",
         "decoderSettings": "QGroundControl.settingsManager.videoSettings.backendTakesDecoderSettings(QGroundControl.settingsManager.videoSettings.videoBackend.rawValue)",
-        "recordingEncoded": "QGroundControl.videoManager.isUvc || (isStreamSource && QGroundControl.videoManager.primaryStream.encodesRecordings)"
+        "recordingEncoded": "QGroundControl.videoManager.isUvc || (isStreamSource && QGroundControl.videoManager.primaryStream.encodesRecordings)",
+        "cameraSource": "QGroundControl.settingsManager.videoSettings.isCameraSource(videoSource)"
     },
     "groups": [
         {
             "heading": "Video Source",
-            "keywords": ["video source", "camera", "stream", "usb camera", "resolution", "frame rate", "camera format", "white balance", "zoom", "exposure", "focus", "tile"],
+            "keywords": [
+                "video source",
+                "camera",
+                "stream",
+                "usb camera",
+                "capture card",
+                "hdmi",
+                "resolution",
+                "frame rate",
+                "camera format",
+                "white balance",
+                "zoom",
+                "exposure",
+                "focus",
+                "tile"
+            ],
             "headingDescription": "autoStreamConfig ? qsTr(\"MAVLink camera stream is automatically configured\") : \"\"",
             "controls": [
                 {
+                    "control": "component",
+                    "component": "VideoSourceCards",
+                    "properties": {
+                        "autoStream": "autoStreamConfig"
+                    }
+                },
+                {
                     "setting": "videoSettings.videoSource",
+                    "label": "Stream Type",
                     "control": "combobox",
-                    "enableWhen": "!autoStreamConfig"
+                    "showWhen": "!autoStreamConfig && !cameraSource && !sourceDisabled"
+                },
+                {
+                    "control": "component",
+                    "component": "VideoCaptureDevices",
+                    "showWhen": "!autoStreamConfig && cameraSource"
                 },
                 {
                     "setting": "videoSettings.uvcTileCamera",
                     "control": "combobox",
                     "showWhen": "isStreamSource && tilesShown"
+                }
+            ],
+            "icon": "qrc:/qmlimages/SetVideo.svg"
+        },
+        {
+            "heading": "Capture Card",
+            "icon": "qrc:/qmlimages/VideoHdmi.svg",
+            "headingDescription": "qsTr(\"Also for USB cameras\")",
+            "keywords": [
+                "capture card",
+                "usb camera",
+                "hdmi",
+                "sdi",
+                "analog",
+                "resolution",
+                "frame rate",
+                "pixel format",
+                "yuy2",
+                "mjpeg",
+                "camera format",
+                "white balance",
+                "zoom",
+                "exposure",
+                "focus",
+                "no signal",
+                "preview"
+            ],
+            "showWhen": "usbCamera",
+            "controls": [
+                {
+                    "control": "component",
+                    "component": "VideoCapturePreview",
+                    "showWhen": "QGroundControl.videoManager.isUvc"
                 },
                 {
-                    "setting": "videoSettings.uvcCameraFormat",
-                    "control": "combobox",
-                    "showWhen": "usbCamera"
+                    "control": "component",
+                    "component": "VideoCaptureFormat",
+                    "showWhen": "QGroundControl.settingsManager.videoSettings.uvcCameraFormat.userVisible"
+                },
+                {
+                    "setting": "videoSettings.videoSignalLostAction",
+                    "control": "segmented"
                 },
                 {
                     "setting": "videoSettings.uvcCameraRotation",
-                    "control": "combobox",
-                    "showWhen": "usbCamera"
+                    "control": "combobox"
                 },
                 {
-                    "setting": "videoSettings.uvcCameraMirror",
-                    "showWhen": "usbCamera"
+                    "setting": "videoSettings.uvcCameraMirror"
                 },
                 {
                     "setting": "videoSettings.uvcWhiteBalance",
                     "control": "combobox",
-                    "showWhen": "usbCamera && QGroundControl.videoManager.uvcCamera.whiteBalanceAdjustable"
+                    "showWhen": "QGroundControl.videoManager.uvcCamera.whiteBalanceAdjustable"
                 },
                 {
                     "control": "component",
                     "component": "UVCControlSlider",
-                    "showWhen": "usbCamera && (QGroundControl.videoManager.uvcCamera.maximumZoom > QGroundControl.videoManager.uvcCamera.minimumZoom)",
+                    "showWhen": "(QGroundControl.videoManager.uvcCamera.maximumZoom > QGroundControl.videoManager.uvcCamera.minimumZoom)",
                     "properties": {
                         "setting": "QGroundControl.settingsManager.videoSettings.uvcZoom",
                         "from": "QGroundControl.videoManager.uvcCamera.minimumZoom",
@@ -62,7 +128,7 @@
                 {
                     "control": "component",
                     "component": "UVCControlSlider",
-                    "showWhen": "usbCamera && QGroundControl.videoManager.uvcCamera.exposureAdjustable",
+                    "showWhen": "QGroundControl.videoManager.uvcCamera.exposureAdjustable",
                     "properties": {
                         "setting": "QGroundControl.settingsManager.videoSettings.uvcExposureCompensation",
                         "stepSize": 0.5
@@ -71,13 +137,20 @@
                 {
                     "setting": "videoSettings.uvcFocusMode",
                     "control": "combobox",
-                    "showWhen": "usbCamera && QGroundControl.videoManager.uvcCamera.focusAdjustable"
+                    "showWhen": "QGroundControl.videoManager.uvcCamera.focusAdjustable"
                 }
             ]
         },
         {
             "heading": "Connection",
-            "keywords": ["rtsp", "tcp", "udp", "mpegts", "video url", "stream url"],
+            "keywords": [
+                "rtsp",
+                "tcp",
+                "udp",
+                "mpegts",
+                "video url",
+                "stream url"
+            ],
             "showWhen": "!sourceDisabled && !autoStreamConfig && isStreamSource",
             "controls": [
                 {
@@ -96,7 +169,20 @@
         },
         {
             "heading": "Settings",
-            "keywords": ["aspect ratio", "low latency", "decoder", "hardware decode", "disable when disarmed", "gpu", "zero-copy", "backend", "gstreamer", "qt multimedia", "ffmpeg", "tiles"],
+            "keywords": [
+                "aspect ratio",
+                "low latency",
+                "decoder",
+                "hardware decode",
+                "disable when disarmed",
+                "gpu",
+                "zero-copy",
+                "backend",
+                "gstreamer",
+                "qt multimedia",
+                "ffmpeg",
+                "tiles"
+            ],
             "showWhen": "!sourceDisabled && isStreamSource",
             "controls": [
                 {
@@ -140,7 +226,16 @@
         },
         {
             "heading": "Video Display",
-            "keywords": ["grid lines", "telemetry overlay", "osd", "display fit", "fit width", "fit height", "fill", "crop"],
+            "keywords": [
+                "grid lines",
+                "telemetry overlay",
+                "osd",
+                "display fit",
+                "fit width",
+                "fit height",
+                "fill",
+                "crop"
+            ],
             "showWhen": "!sourceDisabled",
             "controls": [
                 {
@@ -152,12 +247,51 @@
                 },
                 {
                     "setting": "videoSettings.showTelemetryOverlay"
+                },
+                {
+                    "setting": "videoSettings.videoDeinterlace"
+                }
+            ]
+        },
+        {
+            "heading": "Video Tiles",
+            "icon": "qrc:/qmlimages/VideoGrid.svg",
+            "keywords": [
+                "tiles",
+                "multi-camera",
+                "layout",
+                "picture in picture",
+                "thermal",
+                "second camera"
+            ],
+            "showWhen": "!sourceDisabled && tilesShown",
+            "controls": [
+                {
+                    "setting": "videoSettings.videoTileLayout",
+                    "control": "segmented"
+                },
+                {
+                    "setting": "videoSettings.videoTileSize",
+                    "control": "segmented"
+                },
+                {
+                    "setting": "videoSettings.videoTileStats"
                 }
             ]
         },
         {
             "heading": "Local Video Storage",
-            "keywords": ["record", "recording format", "mp4", "mkv", "storage limit", "video file", "codec", "encoder", "quality"],
+            "keywords": [
+                "record",
+                "recording format",
+                "mp4",
+                "mkv",
+                "storage limit",
+                "video file",
+                "codec",
+                "encoder",
+                "quality"
+            ],
             "showWhen": "!sourceDisabled",
             "controls": [
                 {

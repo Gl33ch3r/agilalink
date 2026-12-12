@@ -137,6 +137,26 @@ private:
     const QString _mapUrl = QStringLiteral("http://tile.openstreetmap.org/%1/%2/%3.png");
 };
 
+/// Sea marks, buoys, lights and harbours from OpenSeaMap: transparent tiles, missing where there is nothing to show
+class OpenSeaMapSeamarkProvider : public MapProvider
+{
+public:
+    OpenSeaMapSeamarkProvider()
+        : MapProvider(
+            QStringLiteral("OpenSeaMap Seamarks"),
+            QStringLiteral("https://www.openseamap.org"),
+            QStringLiteral("png"),
+            QGC_AVERAGE_TILE_SIZE,
+            MapProvider::CustomMap) {}
+
+    bool isOverlayProvider() const final { return true; }
+
+private:
+    QString _getURL(int x, int y, int zoom) const final;
+
+    const QString _mapUrl = QStringLiteral("https://tiles.openseamap.org/seamark/%1/%2/%3.png");
+};
+
 class StatkartMapProvider : public MapProvider
 {
 protected:

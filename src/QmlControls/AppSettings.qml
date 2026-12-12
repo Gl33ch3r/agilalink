@@ -15,6 +15,7 @@ Rectangle {
     readonly property real _defaultTextWidth:   ScreenTools.defaultFontPixelWidth
     readonly property real _horizontalMargin:   _defaultTextWidth / 2
     readonly property real _verticalMargin:     _defaultTextHeight / 2
+    readonly property real _navPadding:         _defaultTextHeight * 0.75
 
     property bool _first: true
     property bool _commingFromRIDSettings: false
@@ -91,6 +92,24 @@ Rectangle {
             }
         }
         return false
+    }
+
+    // A page's group heading shows above the first available page of the group
+    function _groupHeadingVisible(pageIndex) {
+        if (_searchQuery.trim() !== "") {
+            return false
+        }
+        let entry = settingsPagesModel.get(pageIndex)
+        if (!entry || !entry.groupName) {
+            return false
+        }
+        for (let i = pageIndex - 1; i >= 0; i--) {
+            let previous = settingsPagesModel.get(i)
+            if (previous.name !== "Divider" && _pageAvailable(previous)) {
+                return previous.groupName !== entry.groupName
+            }
+        }
+        return true
     }
 
     // Search: returns array of matching section indices for a page, or empty if no match
@@ -196,20 +215,20 @@ Rectangle {
 
     Rectangle {
         anchors.fill:       leftPanel
-        anchors.margins:    -_horizontalMargin * 2
+        anchors.margins:    -_navPadding
         color:              qgcPal.windowPanel
         border.color:       qgcPal.borderSubtle
-        radius:             ScreenTools.defaultBorderRadius
+        radius:             ScreenTools.defaultFontPixelHeight * 1.1
     }
 
     ColumnLayout {
         id:                 leftPanel
-        width:              Math.max(buttonColumn.implicitWidth, _fullListWidth, ScreenTools.isMobile ? 0 : ScreenTools.defaultFontPixelWidth * 22)
-        anchors.topMargin:  _verticalMargin * 1.5
-        anchors.bottomMargin: _verticalMargin * 1.5
+        width:              Math.max(buttonColumn.implicitWidth, _fullListWidth, ScreenTools.isMobile ? 0 : ScreenTools.defaultFontPixelHeight * 14)
+        anchors.topMargin:  _navPadding
+        anchors.bottomMargin: _navPadding
         anchors.top:        parent.top
         anchors.bottom:     parent.bottom
-        anchors.leftMargin: _horizontalMargin * 3
+        anchors.leftMargin: _navPadding
         anchors.left:       parent.left
         spacing:            _verticalMargin / 2
 
@@ -217,7 +236,8 @@ Rectangle {
             id:                 searchField
             objectName:         "settings_searchField"
             Layout.fillWidth:   true
-            placeholderText:    qsTr("Search settings...")
+            Layout.bottomMargin: _verticalMargin / 2
+            placeholderText:    qsTr("Find a setting")
 
             onTextChanged: {
                 settingsView._searchQuery = text
@@ -289,9 +309,27 @@ Rectangle {
                         return true
                     }
 
-                    SidebarDivider {
-                        objectName: pageName === "Divider" ? "settingsDivider_" + index : ""
-                        visible:    pageName === "Divider"
+                    // Groups are separated by their headings, so a divider is only a gap
+                    Item {
+                        objectName:             pageName === "Divider" ? "settingsDivider_" + index : ""
+                        Layout.fillWidth:       true
+                        Layout.preferredHeight: settingsView._verticalMargin / 2
+                        visible:                pageName === "Divider"
+                    }
+
+                    QGCLabel {
+                        objectName:             "settingsGroupHeading_" + index
+                        Layout.fillWidth:       true
+                        Layout.topMargin:       settingsView._verticalMargin * 1.5
+                        Layout.bottomMargin:    settingsView._verticalMargin / 2
+                        Layout.leftMargin:      ScreenTools.defaultFontPixelWidth * 1.25
+                        text:                   (model.groupName ?? "").toUpperCase()
+                        color:                  qgcPal.textTertiary
+                        font.pointSize:         ScreenTools.smallFontPointSize * 0.92
+                        font.weight:            Font.DemiBold
+                        font.letterSpacing:     ScreenTools.defaultFontPixelWidth * 0.08
+                        elide:                  Text.ElideRight
+                        visible:                pageName !== "Divider" && pageAvailable && settingsView._groupHeadingVisible(index)
                     }
 
                     // Page button
@@ -377,16 +415,96 @@ Rectangle {
             }
         }
     }
+
+        RowLayout {
+            Layout.fillWidth:   true
+            Layout.topMargin:   _verticalMargin / 2
+            Layout.leftMargin:  ScreenTools.defaultFontPixelWidth * 1.25
+            Layout.rightMargin: ScreenTools.defaultFontPixelWidth
+            spacing:            ScreenTools.defaultFontPixelWidth
+            visible:            !ScreenTools.isShortScreen
+
+            QGCLabel {
+                Layout.fillWidth:   true
+                text:               QGroundControl.qgcVersion
+                color:              qgcPal.textTertiary
+                font.family:        ScreenTools.numericFontFamily
+                font.pointSize:     ScreenTools.smallFontPointSize
+                elide:              Text.ElideMiddle
+            }
+        }
+    }
+
+    // Title and description of the selected page
+    RowLayout {
+        id:                     pageHeader
+        objectName:             "settings_pageHeader"
+        anchors.left:           rightPanel.left
+        anchors.right:          rightPanel.right
+        anchors.top:            parent.top
+        spacing:                ScreenTools.defaultFontPixelWidth * 2
+        visible:                !ScreenTools.isShortScreen && _selectedEntry !== null
+
+        property var _selectedEntry: settingsView._selectedPageIndex >= 0 ? settingsPagesModel.get(settingsView._selectedPageIndex) : null
+
+        ColumnLayout {
+            Layout.fillWidth:   true
+            spacing:            ScreenTools.defaultFontPixelHeight * 0.2
+
+            QGCLabel {
+                Layout.fillWidth:   true
+                text:               pageHeader._selectedEntry ? pageHeader._selectedEntry.name : ""
+                font.pointSize:     ScreenTools.largeFontPointSize * 1.15
+                font.weight:        Font.DemiBold
+                elide:              Text.ElideRight
+            }
+
+            QGCLabel {
+                Layout.fillWidth:   true
+                text:               pageHeader._selectedEntry ? (pageHeader._selectedEntry.description ?? "") : ""
+                color:              qgcPal.textSecondary
+                elide:              Text.ElideRight
+                visible:            text !== ""
+            }
+        }
+
+        Rectangle {
+            Layout.alignment:       Qt.AlignBottom
+            Layout.preferredHeight: ScreenTools.defaultFontPixelHeight * 2.1
+            Layout.preferredWidth:  savedRow.implicitWidth + ScreenTools.defaultFontPixelHeight * 1.4
+            radius:                 height / 2
+            color:                  qgcPal.windowPanel
+            border.color:           qgcPal.borderSubtle
+            visible:                rightPanel.width > ScreenTools.defaultFontPixelHeight * 40
+
+            RowLayout {
+                id:                 savedRow
+                anchors.centerIn:   parent
+                spacing:            ScreenTools.defaultFontPixelWidth * 0.6
+
+                QGCColoredImage {
+                    Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 0.8
+                    Layout.preferredHeight: Layout.preferredWidth
+                    sourceSize.height:      Layout.preferredHeight
+                    source:                 "/qmlimages/SetCheck.svg"
+                    color:                  qgcPal.colorGreen
+                }
+
+                QGCLabel {
+                    text:           qsTr("Changes save automatically")
+                    color:          qgcPal.textSecondary
+                    font.pointSize: ScreenTools.smallFontPointSize
+                }
+            }
+        }
     }
 
     //-- Panel Contents
     Loader {
         id:                     rightPanel
         objectName:             "settings_rightPanel"
-        anchors.leftMargin:     _horizontalMargin * 4
-        anchors.rightMargin:    _horizontalMargin
-        anchors.topMargin:      _verticalMargin
-        anchors.bottomMargin:   _verticalMargin
+        anchors.leftMargin:     _navPadding + ScreenTools.defaultFontPixelHeight * 1.1
+        anchors.topMargin:      pageHeader.visible ? pageHeader.height + ScreenTools.defaultFontPixelHeight * 1.1 : 0
         anchors.left:           leftPanel.right
         anchors.right:          parent.right
         anchors.top:            parent.top

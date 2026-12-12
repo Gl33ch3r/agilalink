@@ -34,4 +34,11 @@ public:
     DEFINE_SETTINGFACT(requestControlTimeout)
     DEFINE_SETTINGFACT(enableAutomaticMissionPopups)
     DEFINE_SETTINGFACT(allowForceArm)
+    DEFINE_SETTINGFACT(weatherCheck)
+    DEFINE_SETTINGFACT(windLimitMultiRotor)
+    DEFINE_SETTINGFACT(windLimitFixedWing)
+    DEFINE_SETTINGFACT(windLimitVtol)
+    DEFINE_SETTINGFACT(windLimitRover)
+    DEFINE_SETTINGFACT(windLimitBoat)
+    DEFINE_SETTINGFACT(windLimitOther)
 };

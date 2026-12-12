@@ -25,6 +25,7 @@ private slots:
     void _testDisableWhenDisarmed_data();
     void _testDisableWhenDisarmed();
     void _testVideoOutputRegistration();
+    void _testVideoOutputMovesBetweenStreams();
     void _testBackgroundSuspendsDisplay();
     void _testScreenshotsComeFromStreamsOnDisplay();
     void _testScreenshotFailuresReachUser_data();

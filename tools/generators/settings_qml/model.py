@@ -111,6 +111,7 @@ class GroupDef:
     showWhen: str = ""
     enableWhen: str = ""
     headingDescription: str = ""
+    icon: str = ""
     component: str = ""
     properties: dict[str, str] = field(default_factory=dict)
     sectionName: str = ""
@@ -163,6 +164,7 @@ _ALLOWED_GROUP_KEYS = frozenset(
         "showWhen",
         "enableWhen",
         "headingDescription",
+        "icon",
         "component",
         "properties",
         "sectionName",
@@ -206,6 +208,7 @@ def load_page_def(json_path: Path) -> PageDef:
                 grp_data.get("heading", ""), "group heading", json_path
             ),
             showWhen=grp_data.get("showWhen", ""),
+            icon=require_qml_safe_string(grp_data.get("icon", ""), "group icon", json_path),
             enableWhen=grp_data.get("enableWhen", ""),
             # headingDescription is a QML expression (e.g. qsTr(...)), emitted raw
             headingDescription=grp_data.get("headingDescription", ""),
@@ -256,9 +259,12 @@ def load_page_def(json_path: Path) -> PageDef:
                 enableCheckbox=parse_enable_checkbox(ctrl_data.get("enableCheckbox")),
                 button=parse_button(ctrl_data.get("button")),
             )
-            if ctrl.properties and ctrl.control not in ("browse", "scaler", "component"):
+            if ctrl.properties and ctrl.control not in (
+                "browse", "scaler", "segmented", "cards", "component"
+            ):
                 raise ValueError(
-                    f"{json_path}: 'properties' is only supported on 'browse'/'scaler'/'component' controls, "
+                    f"{json_path}: 'properties' is only supported on "
+                    f"'browse'/'scaler'/'segmented'/'cards'/'component' controls, "
                     f"got control {ctrl.control!r} (control: {clamped_repr(ctrl_data)})"
                 )
             # component/info controls have no fact; every other kind derives its fact
@@ -287,6 +293,8 @@ _ALLOWED_PAGE_ENTRY_KEYS = frozenset(
         "icon",
         "visible",
         "pageDefinition",
+        "group",
+        "description",
     }
 )
 _OVERLAY_POSITION_KEYS = frozenset({"insertAfter", "insertBefore"})

@@ -17,9 +17,14 @@ qt_add_qml_module(
         TelemetryOverlayText.qml
         ThermalVideoOverlay.qml
         UVCControlSlider.qml
+        VideoCaptureDevices.qml
+        VideoCaptureFormat.qml
+        VideoCapturePreview.qml
         VideoDecodingSettingsGroup.qml
         VideoDisplaySettingsGroup.qml
         VideoGridLines.qml
+        VideoSourcesPanel.qml
+        VideoSourceCards.qml
         VideoSourceStats.qml
         VideoStatusLabel.qml
         VideoStreamFormat.js
@@ -29,5 +34,7 @@ qt_add_qml_module(
         VideoTile.qml
         VideoTiles.qml
         VideoView.qml
+    RESOURCES
+        Shaders/deinterlace.frag.qsb
     NO_PLUGIN
 )

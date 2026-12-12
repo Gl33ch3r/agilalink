@@ -14,7 +14,7 @@ AnalyzePage {
     id: root
 
     pageComponent:      recordingsComponent
-    pageDescription:    qsTr("Play the videos QGroundControl recorded, with the telemetry recorded alongside them.")
+    pageDescription:    qsTr("Play the videos AgilaLink recorded, with the telemetry recorded alongside them.")
 
     readonly property real _margin: ScreenTools.defaultFontPixelWidth
 

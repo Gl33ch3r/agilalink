@@ -12,6 +12,7 @@ import QGroundControl.Controls
 import QGroundControl.FlyView
 import QGroundControl.FlightMap
 import QGroundControl.Toolbar
+import QGroundControl.VideoManager
 import QGroundControl.Viewer3D
 
 Item {
@@ -23,6 +24,8 @@ Item {
     // These should only be used by MainRootWindow
     property var planController:    _planController
     property var guidedController:  _guidedController
+
+    QGCPalette { id: qgcPal }
 
     PlanMasterController {
         id:                     _planController
@@ -50,13 +53,29 @@ Item {
     property real   _fullItemZorder:    0
     property real   _pipItemZorder:     QGroundControl.zOrderWidgets
 
-    function dropMainStatusIndicatorTool(showMessages = false) {
-        toolbar.dropMainStatusIndicatorTool(showMessages);
+    readonly property bool _fullScreen: QGroundControl.videoManager.fullScreen
+    readonly property real _tileRadius: _fullScreen ? 0 : ScreenTools.defaultFontPixelHeight * 1.125
+
+    FlyViewTelemetryColumn {
+        id:                 telemetryColumn
+        objectName:         "flyViewTelemetryColumn"
+        anchors.top:        parent.top
+        anchors.bottom:     parent.bottom
+        anchors.right:      parent.right
+        width:              ScreenTools.defaultFontPixelHeight * 18.75
+        missionController:  _missionController
+        visible:            !_fullScreen
     }
 
+    // The map (or video) tile; its rounded corners come from mapTileFrame over it
     Item {
         id:                 mapHolder
-        anchors.fill:       parent
+        anchors.left:       parent.left
+        anchors.top:        parent.top
+        anchors.bottom:     parent.bottom
+        anchors.right:      telemetryColumn.visible ? telemetryColumn.left : parent.right
+        anchors.rightMargin: telemetryColumn.visible ? ScreenTools.defaultFontPixelHeight * 0.75 : 0
+        clip:               true
 
         // The loaded item is positioned/reparented by its PipState, not the Loader.
         Loader {
@@ -84,10 +103,34 @@ Item {
         }
 
         FlyViewVideo {
-            id:         videoControl
-            pipView:    _pipView
-            topInset:   toolbar.height
-            rightInset: mapHolder.width - (widgetLayer.x + _layerOccluders.topRight.x)
+            id:             videoControl
+            pipView:        _pipView
+            topInset:       0
+            rightInset:     mapHolder.width - (widgetLayer.x + _layerOccluders.topRight.x)
+            pipTilesShown:  pipTiles.shown
+        }
+
+        // Darken the top and bottom edges of the map so the floating controls stay legible
+        Rectangle {
+            anchors.left:   parent.left
+            anchors.right:  parent.right
+            anchors.top:    parent.top
+            height:         parent.height * 0.22
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.alpha(qgcPal.window, 0.35) }
+                GradientStop { position: 1; color: Qt.alpha(qgcPal.window, 0) }
+            }
+        }
+
+        Rectangle {
+            anchors.left:   parent.left
+            anchors.right:  parent.right
+            anchors.bottom: parent.bottom
+            height:         parent.height * 0.3
+            gradient: Gradient {
+                GradientStop { position: 0; color: Qt.alpha(qgcPal.window, 0) }
+                GradientStop { position: 1; color: Qt.alpha(qgcPal.window, 0.75) }
+            }
         }
 
         PipView {
@@ -105,6 +148,112 @@ Item {
             z:                      QGroundControl.zOrderWidgets
         }
 
+        // While the map is the main view, the other video sources' tiles sit in a row above the video's
+        // picture-in-picture. A column or grid layout is for the full-size video; hidden tiles stay hidden here too.
+        VideoTiles {
+            id:                     pipTiles
+            objectName:             "flyViewPipTiles"
+            anchors.left:           _pipView.left
+            anchors.bottom:         _pipView.top
+            anchors.leftMargin:     _pipView.occupiedRect.x
+            anchors.bottomMargin:   _toolsMargin
+            maximumWidth:           mapHolder.width * 0.5
+            maximumHeight:          mapHolder.height * 0.25
+            layout:                 QGroundControl.settingsManager.videoSettings.videoTileLayout.rawValue === VideoSettings.TileLayoutHidden
+                                        ? VideoSettings.TileLayoutHidden : VideoSettings.TileLayoutRow
+            // Not while the picture-in-picture is collapsed to its button
+            shown:                  _pipView.visible && videoControl.pipState.state === videoControl.pipState.pipState
+                                        && !QGroundControl.videoManager.fullScreen
+                                        && _pipView.occupiedRect.height > ScreenTools.defaultFontPixelHeight * 3
+            z:                      QGroundControl.zOrderWidgets
+        }
+
+        // Beside the tiles, or above the picture-in-picture where there are none: the video sources and how the
+        // tiles are laid out
+        AbstractButton {
+            id:                     videoSourcesButton
+            objectName:             "flyViewVideoSourcesButton"
+            anchors.left:           pipTiles.visible && pipTiles.width > 0 ? pipTiles.right : _pipView.left
+            anchors.bottom:         _pipView.top
+            anchors.leftMargin:     pipTiles.visible && pipTiles.width > 0 ? pipTiles.spacing : _pipView.occupiedRect.x
+            anchors.bottomMargin:   _toolsMargin
+            width:                  ScreenTools.defaultFontPixelHeight * 6.5
+            height:                 pipTiles.visible && pipTiles.height > 0 ? pipTiles.height : ScreenTools.defaultFontPixelHeight * 2.4
+            hoverEnabled:           !ScreenTools.isMobile
+            visible:                _pipView.visible && videoControl.pipState.state === videoControl.pipState.pipState
+                                        && !QGroundControl.videoManager.fullScreen
+                                        && _pipView.occupiedRect.height > ScreenTools.defaultFontPixelHeight * 3
+            z:                      QGroundControl.zOrderWidgets
+
+            background: Canvas {
+                id:                 sourcesOutline
+                onWidthChanged:     requestPaint()
+                onHeightChanged:    requestPaint()
+                // A paint asked for before the canvas is ready is dropped
+                onAvailableChanged: if (available) requestPaint()
+
+                Connections {
+                    target: videoSourcesButton
+                    function onHoveredChanged() { sourcesOutline.requestPaint() }
+                }
+
+                onPaint: {
+                    const ctx = getContext("2d")
+                    const radius = ScreenTools.defaultFontPixelHeight * 0.8
+                    ctx.reset()
+                    if (width < radius * 2 || height < radius * 2) {
+                        return
+                    }
+                    ctx.fillStyle = "rgba(10, 12, 18, 0.55)"
+                    ctx.strokeStyle = videoSourcesButton.hovered ? qgcPal.accent.toString() : "rgba(255, 255, 255, 0.35)"
+                    ctx.lineWidth = 1.5
+                    ctx.setLineDash([4, 4])
+                    ctx.beginPath()
+                    ctx.roundedRect(1, 1, width - 2, height - 2, radius, radius)
+                    ctx.fill()
+                    ctx.stroke()
+                }
+            }
+
+            contentItem: Column {
+                spacing: ScreenTools.defaultFontPixelHeight * 0.2
+
+                Item { width: 1; height: Math.max(0, (videoSourcesButton.availableHeight - sourcesIcon.height - sourcesLabel.height) / 2 - 1) }
+
+                QGCColoredImage {
+                    id:                         sourcesIcon
+                    anchors.horizontalCenter:   parent.horizontalCenter
+                    width:                      ScreenTools.defaultFontPixelHeight
+                    height:                     width
+                    sourceSize.height:          height
+                    source:                     "/qmlimages/VideoStream.svg"
+                    color:                      "white"
+                    visible:                    videoSourcesButton.height > ScreenTools.defaultFontPixelHeight * 3
+                }
+
+                QGCLabel {
+                    id:                         sourcesLabel
+                    anchors.horizontalCenter:   parent.horizontalCenter
+                    text:                       qsTr("Video sources")
+                    color:                      "white"
+                    font.pointSize:             ScreenTools.smallFontPointSize
+                    font.weight:                Font.DemiBold
+                }
+            }
+
+            onClicked: {
+                const corner = videoSourcesButton.mapToItem(mapHolder, 0, 0)
+                flyVideoSourcesPanel.x = corner.x
+                flyVideoSourcesPanel.y = Math.max(0, corner.y - flyVideoSourcesPanel.implicitHeight - _toolsMargin)
+                flyVideoSourcesPanel.open()
+            }
+        }
+
+        VideoSourcesPanel {
+            id:             flyVideoSourcesPanel
+            objectName:     "flyViewVideoSourcesPanel"
+        }
+
         FlyViewWidgetLayer {
             id:                     widgetLayer
             objectName:             "flyViewWidgetLayer"
@@ -112,8 +261,7 @@ Item {
             anchors.bottom:         parent.bottom
             anchors.left:           parent.left
             anchors.right:          guidedValueSlider.visible ? guidedValueSlider.left : parent.right
-            anchors.margins:        _widgetMargin
-            anchors.topMargin:      toolbar.height + _widgetMargin
+            anchors.margins:        ScreenTools.defaultFontPixelHeight
             z:                      _fullItemZorder + 2
             pipViewRect:            _pipView.visible ? Qt.rect(_pipView.x + _pipView.occupiedRect.x - x, _pipView.y + _pipView.occupiedRect.y - y, _pipView.occupiedRect.width, _pipView.occupiedRect.height) : Qt.rect(0, height, 0, 0)
             mapControl:             _mapControl
@@ -153,7 +301,6 @@ Item {
             anchors.right:      parent.right
             anchors.top:        parent.top
             anchors.bottom:     parent.bottom
-            anchors.topMargin:  toolbar.height
             z:                  QGroundControl.zOrderTopMost
             visible:            false
         }
@@ -179,9 +326,19 @@ Item {
         }
     }
 
-    FlyViewToolBar {
-        id:                 toolbar
-        guidedValueSlider:  _guidedValueSlider
-        visible:            !QGroundControl.videoManager.fullScreen
+    MapTileFrame {
+        anchors.fill:   mapHolder
+        tileRadius:     _tileRadius
+        visible:        !_fullScreen
+        z:              QGroundControl.zOrderTopMost
+    }
+
+    GuidedActionConfirmPanel {
+        anchors.horizontalCenter:   mapHolder.horizontalCenter
+        anchors.top:                mapHolder.top
+        anchors.topMargin:          ScreenTools.defaultFontPixelHeight * 5
+        z:                          QGroundControl.zOrderTopMost + 1
+        guidedController:           _guidedController
+        guidedValueSlider:          _guidedValueSlider
     }
 }

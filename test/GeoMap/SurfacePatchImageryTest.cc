@@ -118,6 +118,32 @@ void SurfacePatchImageryTest::_imagesArriveForAllPatches()
     QTRY_COMPARE_WITH_TIMEOUT(rowsWithImage(model), model.rowCount(), 5000);
 }
 
+void SurfacePatchImageryTest::_overlayDrawnIntoImagery()
+{
+    const QString type = mapType();
+    QVERIFY2(!type.isEmpty(), "no non-elevation map provider registered");
+
+    GeoMapCamera camera;
+    GeoScene scene;
+    SurfacePatchModel model;
+    attach(model, scene, camera);
+    model.setMapType(type);
+    QTRY_COMPARE_WITH_TIMEOUT(rowsWithImage(model), model.rowCount(), 5000);
+
+    // Imagery already shown lacks the overlay, so every tile is fetched again with it drawn in
+    QSignalSpy overlaySpy(&model, &SurfacePatchModel::overlayMapTypeChanged);
+    QVERIFY(overlaySpy.isValid());
+    model.setOverlayMapType(QStringLiteral("OpenSeaMap Seamarks"));
+    QCOMPARE(overlaySpy.count(), 1);
+    QCOMPARE(model.overlayMapType(), QStringLiteral("OpenSeaMap Seamarks"));
+    QTRY_COMPARE_WITH_TIMEOUT(rowsWithImage(model), model.rowCount(), 5000);
+    QCOMPARE(model.pendingImageCount(), 0);
+
+    model.setOverlayMapType(QString());
+    QCOMPARE(overlaySpy.count(), 2);
+    QTRY_COMPARE_WITH_TIMEOUT(rowsWithImage(model), model.rowCount(), 5000);
+}
+
 void SurfacePatchImageryTest::_emptyMapTypeDisablesImagery()
 {
     const QString type = mapType();

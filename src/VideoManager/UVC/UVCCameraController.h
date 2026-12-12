@@ -176,6 +176,8 @@ private:
     bool _cameraAttached() const;
     /// The camera runs into a VideoOutput.
     bool _running() const;
+    /// Tracks whether the camera's frames say its input has no signal: flat for a while, or no longer arriving.
+    void _checkSignal(const QVideoFrame& frame);
 
     /// The frames shown since the stats last restarted, as the latest one described them.
     struct FrameCounters
@@ -212,6 +214,11 @@ private:
     int _retries = 0;
     /// The camera in use has shown a frame.
     bool _framesArriving = false;
+    /// When a frame last arrived, and when the frames last began to be one flat colour.
+    std::optional<qint64> _lastFrameMs;
+    std::optional<qint64> _uniformSinceMs;
+    QByteArray _lastBrightnessGrid;  ///< from the frame looked at last, to tell a still screen from a camera's picture
+    qint64 _lastUniformCheckMs = 0;
     /// The camera in use failed, with its retries used up.
     bool _gaveUp = false;
 

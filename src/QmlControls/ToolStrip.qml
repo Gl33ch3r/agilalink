@@ -6,19 +6,36 @@ import QGroundControl.Controls
 
 Rectangle {
     id:         _root
-    color:      qgcPal.windowTransparent
-    width:      ScreenTools.defaultFontPixelWidth * 7
-    height:     Math.min(maxHeight, toolStripColumn.height + (flickable.anchors.margins * 2))
-    radius:     ScreenTools.defaultFontPixelWidth / 2
+    color:          "transparent"
+    width:          horizontal ? Math.min(maxWidth, buttonGrid.width + flickable.anchors.margins * 2)
+                               : (showLabels ? _labelledWidth + flickable.anchors.margins * 2 : ScreenTools.defaultFontPixelHeight * 3.3)
+    height:         horizontal ? ScreenTools.defaultFontPixelHeight * 3
+                               : Math.min(maxHeight, buttonGrid.height + (flickable.anchors.margins * 2))
+    radius:         horizontal || showLabels ? ScreenTools.defaultFontPixelHeight * 0.875 : width / 2
 
     property alias  model:              repeater.model
     property real   maxHeight           ///< Maximum height for control, determines whether text is hidden to make control shorter
+    property real   maxWidth:           Number.MAX_VALUE    ///< Maximum width of a horizontal strip
     property var    fontSize:           ScreenTools.smallFontPointSize
+    property bool   showLabels:         false   ///< Icons only by default; each button names itself in a tooltip
+    property bool   horizontal:         false   ///< A row of labelled segments, for a bar along the bottom edge
 
     property var _dropPanel: dropPanel
 
+    // A labelled vertical strip is as wide as its widest visible row
+    readonly property real _labelledWidth: {
+        let widest = 0
+        for (let i = 0; i < repeater.count; i++) {
+            const button = repeater.itemAt(i)
+            if (button && button.visible) {
+                widest = Math.max(widest, button.implicitSegmentWidth)
+            }
+        }
+        return widest
+    }
+
     function simulateClick(buttonIndex) {
-        var button = toolStripColumn.children[buttonIndex]
+        var button = repeater.itemAt(buttonIndex)
         if (button.checkable) {
             button.checked = !button.checked
         }
@@ -27,34 +44,42 @@ Rectangle {
 
     signal dropped(int index)
 
+    GlassPanel {
+        anchors.fill:   parent
+        radius:         _root.radius
+    }
+
     DeadMouseArea {
         anchors.fill: parent
     }
 
     QGCFlickable {
         id:                 flickable
-        anchors.margins:    ScreenTools.defaultFontPixelWidth * 0.4
+        anchors.margins:    _root.horizontal || showLabels ? ScreenTools.defaultFontPixelHeight * 0.25 : ScreenTools.defaultFontPixelHeight * 0.4
         anchors.fill:       parent
-        contentHeight:      toolStripColumn.height
-        flickableDirection: Flickable.VerticalFlick
+        contentHeight:      _root.horizontal ? height : buttonGrid.height
+        contentWidth:       _root.horizontal ? buttonGrid.width : width
+        flickableDirection: _root.horizontal ? Flickable.HorizontalFlick : Flickable.VerticalFlick
         clip:               true
 
-        Column {
-            id:             toolStripColumn
-            anchors.left:   parent.left
-            anchors.right:  parent.right
-            spacing:        ScreenTools.defaultFontPixelWidth * 0.25
+        // One row when horizontal, one column otherwise; invisible buttons take no cell
+        Grid {
+            id:         buttonGrid
+            columns:    _root.horizontal ? Math.max(1, repeater.count) : 1
+            spacing:    _root.horizontal ? ScreenTools.defaultFontPixelHeight * 0.25 : ScreenTools.defaultFontPixelWidth * 0.25
 
             Repeater {
                 id: repeater
 
                 ToolStripHoverButton {
                     id:                 buttonTemplate
-                    anchors.left:       toolStripColumn.left
-                    anchors.right:      toolStripColumn.right
-                    height:             width
-                    radius:             ScreenTools.defaultFontPixelWidth / 2
-                    fontPointSize:      _root.fontSize
+                    width:              _root.horizontal ? implicitSegmentWidth : flickable.width
+                    height:             _root.horizontal ? flickable.height : (_root.showLabels ? ScreenTools.defaultFontPixelHeight * 2.4 : width)
+                    radius:             _root.horizontal || _root.showLabels ? ScreenTools.defaultFontPixelHeight * 0.625 : width / 2
+                    horizontalContent:  _root.horizontal || _root.showLabels
+                    alignContentLeft:   !_root.horizontal
+                    showLabel:          _root.showLabels || _root.horizontal
+                    fontPointSize:      _root.horizontal || _root.showLabels ? ScreenTools.defaultFontPointSize * 0.9 : _root.fontSize
                     toolStripAction:    modelData
                     dropPanel:          _dropPanel
                     onDropped: (index) => _root.dropped(index)
@@ -80,5 +105,6 @@ Rectangle {
     ToolStripDropPanel {
         id:         dropPanel
         toolStrip:  _root
+        dropUpward: _root.horizontal
     }
 }

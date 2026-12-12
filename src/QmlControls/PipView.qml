@@ -25,7 +25,8 @@ Item {
     property alias  _windowContentItem: window.contentItem
     property alias  _pipContentItem:    pipContent
     property bool   _isExpanded:        true
-    property real   _pipSize:           parent.width * 0.2
+    // A fifth of the view, but large enough to read on a narrow map tile
+    property real   _pipSize:           Math.max(parent.width * 0.2, ScreenTools.defaultFontPixelHeight * 13)
     property real   _maxSize:           0.75                // Percentage of parent control size
     property real   _minSize:           0.10
     property bool   _componentComplete: false
@@ -120,12 +121,12 @@ Item {
         onClicked:      _swapPip()
     }
 
-    // MouseArea to drag in order to resize the PiP area
+    // MouseArea to drag in order to resize the PiP area, on the grip in the bottom right corner
     MouseArea {
         id:                 pipResize
-        anchors.fill:       pipResizeIcon
+        anchors.fill:       pipResizeGrip
         preventStealing:    true
-        cursorShape:        Qt.PointingHandCursor
+        cursorShape:        Qt.SizeFDiagCursor
 
         property real initialX:     0
         property real initialWidth: 0
@@ -137,7 +138,7 @@ Item {
             pipResize.initialWidth = _root.width
         }
 
-        onReleased: pipResize.anchors.fill = pipResizeIcon
+        onReleased: pipResize.anchors.fill = pipResizeGrip
 
         // Drag
         onPositionChanged: (mouse) => {
@@ -151,18 +152,35 @@ Item {
         }
     }
 
-    // Resize icon
+    // Swap with the main view, which a tap anywhere on the picture-in-picture also does
     Image {
-        id:             pipResizeIcon
-        source:         "/qmlimages/pipResize.svg"
+        id:             pipSwapIcon
+        objectName:     "pipSwapButton"
+        source:         "/qmlimages/pipSwap.svg"
         fillMode:       Image.PreserveAspectFit
         mipmap:         true
         anchors.right:  parent.right
         anchors.top:    parent.top
+        anchors.margins: ScreenTools.defaultFontPixelHeight * 0.3
         visible:        _isExpanded && (ScreenTools.isMobile || pipMouseArea.containsMouse)
-        height:         ScreenTools.defaultFontPixelHeight * 2.5
-        width:          ScreenTools.defaultFontPixelHeight * 2.5
+        height:         ScreenTools.defaultFontPixelHeight * 2.2
+        width:          ScreenTools.defaultFontPixelHeight * 2.2
         sourceSize.height:  height
+
+        MouseArea {
+            anchors.fill:   parent
+            onClicked:      _root._swapPip()
+        }
+    }
+
+    // The bottom right corner, dragged to change the picture-in-picture's size: no icon, the cursor shows it
+    Item {
+        id:             pipResizeGrip
+        anchors.right:  parent.right
+        anchors.bottom: parent.bottom
+        height:         ScreenTools.defaultFontPixelHeight * 1.7
+        width:          height
+        visible:        _isExpanded
     }
 
     // Check min/max constraints on pip size when when parent is resized
@@ -191,9 +209,10 @@ Item {
         fillMode:       Image.PreserveAspectFit
         anchors.left:   parent.left
         anchors.top:    parent.top
+        anchors.margins: ScreenTools.defaultFontPixelHeight * 0.3
         visible:        _isExpanded && !ScreenTools.isMobile && pipMouseArea.containsMouse
-        height:         ScreenTools.defaultFontPixelHeight * 2.5
-        width:          ScreenTools.defaultFontPixelHeight * 2.5
+        height:         ScreenTools.defaultFontPixelHeight * 2.2
+        width:          ScreenTools.defaultFontPixelHeight * 2.2
         sourceSize.height:  height
 
         MouseArea {
@@ -213,9 +232,10 @@ Item {
         fillMode:       Image.PreserveAspectFit
         anchors.left:   parent.left
         anchors.bottom: parent.bottom
+        anchors.margins: ScreenTools.defaultFontPixelHeight * 0.3
         visible:        _isExpanded && (ScreenTools.isMobile || pipMouseArea.containsMouse)
-        height:         ScreenTools.defaultFontPixelHeight * 2.5
-        width:          ScreenTools.defaultFontPixelHeight * 2.5
+        height:         ScreenTools.defaultFontPixelHeight * 2.2
+        width:          ScreenTools.defaultFontPixelHeight * 2.2
         sourceSize.height:  height
         MouseArea {
             anchors.fill:   parent
@@ -229,14 +249,15 @@ Item {
         anchors.bottom:         parent.bottom
         height:                 ScreenTools.defaultFontPixelHeight * 2
         width:                  ScreenTools.defaultFontPixelHeight * 2
-        radius:                 ScreenTools.defaultFontPixelHeight / 3
+        radius:                 ScreenTools.defaultFontPixelHeight * 0.55
         visible:                !_isExpanded
-        color:                  _fullItem.pipState.isDark ? Qt.rgba(0,0,0,0.75) : Qt.rgba(0,0,0,0.5)
+        color:                  Qt.rgba(0.04, 0.05, 0.07, 0.72)
+        border.color:           Qt.rgba(1, 1, 1, 0.18)
         Image {
-            width:              parent.width  * 0.75
-            height:             parent.height * 0.75
+            width:              parent.width  * 0.6
+            height:             parent.height * 0.6
             sourceSize.height:  height
-            source:             "/res/buttonRight.svg"
+            source:             "/qmlimages/pipRestore.svg"
             mipmap:             true
             fillMode:           Image.PreserveAspectFit
             anchors.verticalCenter:     parent.verticalCenter

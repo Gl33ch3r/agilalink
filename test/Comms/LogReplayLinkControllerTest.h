@@ -12,4 +12,7 @@ private slots:
     void _testStateTracksLinkSignals();
     void _testResetWhenLinkDisconnects();
     void _testDetachedLinkSignalsIgnored();
+    void _testLogTimes();
+    void _testVideoStartFromName();
+    void _testFindVideo();
 };

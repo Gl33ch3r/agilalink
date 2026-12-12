@@ -54,6 +54,7 @@ struct CommandLineParseResult
     // --- Desktop options (not on Android/iOS) ---
     bool fakeMobile = false;
     bool allowMultiple = false;
+    bool noSplash = false;   ///< Start without the splash screen (mobile platforms have their own)
 
     // --- Graphics options ---
     bool useSwRast = false;            ///< Windows/macOS: Force software rendering

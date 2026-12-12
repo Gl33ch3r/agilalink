@@ -626,7 +626,7 @@ void MockLink::_loadParams()
             paramFile.setFileName(":/FirmwarePlugin/APM/Plane.OfflineEditing.params");
         } else if (_vehicleType == MAV_TYPE_SUBMARINE ) {
             paramFile.setFileName(":/FirmwarePlugin/APM/Sub.OfflineEditing.params");
-        } else if (_vehicleType == MAV_TYPE_GROUND_ROVER ) {
+        } else if ((_vehicleType == MAV_TYPE_GROUND_ROVER) || (_vehicleType == MAV_TYPE_SURFACE_BOAT)) {
             paramFile.setFileName(":/FirmwarePlugin/APM/Rover.OfflineEditing.params");
         } else {
             paramFile.setFileName(":/FirmwarePlugin/APM/Copter.OfflineEditing.params");
@@ -696,6 +696,13 @@ void MockLink::_loadParams()
 
         _mapParamName2Value[compId][paramName] = paramValue;
         _mapParamName2MavParamType[compId][paramName] = static_cast<MAV_PARAM_TYPE>(paramType);
+    }
+
+    // ArduPilot Rover is a boat with the boat frame class, which is what makes it report itself as one
+    if ((_firmwareType == MAV_AUTOPILOT_ARDUPILOTMEGA) && (_vehicleType == MAV_TYPE_SURFACE_BOAT)) {
+        constexpr int kFrameClassBoat = 2;
+        _mapParamName2Value[MAV_COMP_ID_AUTOPILOT1][QStringLiteral("FRAME_CLASS")] =
+            QVariant(static_cast<qint8>(kFrameClassBoat));
     }
 
     if (_hasNonDefaultParamComponent()) {
@@ -3762,6 +3769,7 @@ const QList<MockLink::FlightMode_t> &MockLink::_flightModeList() const
     case MAV_TYPE_FIXED_WING:
         return _apmPlaneAvailableFlightModes;
     case MAV_TYPE_GROUND_ROVER:
+    case MAV_TYPE_SURFACE_BOAT:
         return _apmRoverAvailableFlightModes;
     case MAV_TYPE_SUBMARINE:
         return _apmSubAvailableFlightModes;

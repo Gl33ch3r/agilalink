@@ -8,12 +8,11 @@ import QGroundControl.Controls
 import QGroundControl.FactControls
 import QGroundControl.Toolbar
 
-// Toolbar for Plan View
+// Plan file and vehicle actions, along the bottom of the Plan view's mission tile
 RowLayout {
     id: root
 
     required property var planMasterController
-    property string statusHint: ""     ///< Guidance for the user, shown as a pill; empty hides it
 
     property var _planMasterController: planMasterController
     property var _missionController: _planMasterController.missionController
@@ -112,16 +111,56 @@ RowLayout {
 
     QGCButton {
         objectName: "planToolbar_openButton"
-        text: qsTr("Open")
-        iconSource: "/qmlimages/Plan.svg"
+        Layout.preferredWidth: ScreenTools.implicitButtonHeight
+        Layout.minimumWidth: ScreenTools.implicitButtonHeight
+        showBorder: false
+        iconSource: "/qmlimages/FileDoc.svg"
         enabled: !_planMasterController.syncInProgress
+        ToolTip.visible: hovered
+        ToolTip.text: qsTr("Open")
+        Accessible.name: qsTr("Open")
         onClicked: { toolbarButtonClicked(); _openButtonClicked() }
     }
 
     QGCButton {
+        objectName: "planToolbar_clearButton"
+        Layout.preferredWidth: ScreenTools.implicitButtonHeight
+        Layout.minimumWidth: ScreenTools.implicitButtonHeight
+        showBorder: false
+        iconSource: "/res/TrashCan.svg"
+        enabled: !_syncInProgress
+        ToolTip.visible: hovered
+        ToolTip.text: qsTr("Clear")
+        Accessible.name: qsTr("Clear")
+        onClicked: { toolbarButtonClicked(); _clearClicked() }
+    }
+
+    QGCButton {
+        objectName: "planToolbar_hamburgerButton"
+        Layout.preferredWidth: ScreenTools.implicitButtonHeight
+        Layout.minimumWidth: ScreenTools.implicitButtonHeight
+        showBorder: false
+        iconSource: "qrc:/qmlimages/Hamburger.svg"
+        ToolTip.visible: hovered
+        ToolTip.text: qsTr("More")
+        Accessible.name: qsTr("More")
+
+        onClicked: {
+            let position = Qt.point(width / 2, 0)
+            // For some strange reason using mainWindow in mapToItem doesn't work, so we use globals.parent instead which also gets us mainWindow
+            position = mapToItem(globals.parent, position)
+            var dropPanel = hamburgerDropPanelComponent.createObject(mainWindow, { clickRect: Qt.rect(position.x, position.y, 0, 0) })
+            dropPanel.open()
+        }
+    }
+
+    QGCButton {
         objectName: "planToolbar_saveButton"
+        Layout.fillWidth: true
+        // Share what the icon buttons leave rather than claiming a full button width each
+        Layout.preferredWidth: 1
         text: qsTr("Save")
-        iconSource: "/res/SaveToDisk.svg"
+        iconSource: "/qmlimages/FileDoc.svg"
         enabled: !_syncInProgress && _hasPlanItems
         primary: _saveDirty
         onClicked: { toolbarButtonClicked(); _saveButtonClicked() }
@@ -130,41 +169,14 @@ RowLayout {
     QGCButton {
         id: uploadButton
         objectName: "planToolbar_uploadButton"
-        text: qsTr("Upload")
-        iconSource: "/res/UploadToVehicle.svg"
+        Layout.fillWidth: true
+        Layout.preferredWidth: 1
+        text: !_controllerOffline && root.width > ScreenTools.defaultFontPixelHeight * 26 ? qsTr("Upload to vehicle") : qsTr("Upload")
+        iconSource: "/qmlimages/ActionUp.svg"
         enabled: !_syncInProgress && _hasPlanItems && !_controllerOffline
         visible: !_syncInProgress
         primary: _uploadDirty && !_controllerOffline
         onClicked: { toolbarButtonClicked(); _uploadClicked() }
-    }
-
-    QGCButton {
-        objectName: "planToolbar_clearButton"
-        text: qsTr("Clear")
-        iconSource: "/res/TrashCan.svg"
-        enabled: !_syncInProgress
-        onClicked: { toolbarButtonClicked(); _clearClicked() }
-    }
-
-    QGCButton {
-        objectName: "planToolbar_hamburgerButton"
-        iconSource: "qrc:/qmlimages/Hamburger.svg"
-
-        onClicked: {
-            let position = Qt.point(width, height / 2)
-            // For some strange reason using mainWindow in mapToItem doesn't work, so we use globals.parent instead which also gets us mainWindow
-            position = mapToItem(globals.parent, position)
-            var dropPanel = hamburgerDropPanelComponent.createObject(mainWindow, { clickRect: Qt.rect(position.x, position.y, 0, 0) })
-            dropPanel.open()
-        }
-    }
-
-    StatusPill {
-        objectName: "planToolbar_statusHint"
-        text: root.statusHint
-        color: qgcPal.colorBlue
-        fontPointSize: ScreenTools.defaultFontPointSize
-        Layout.alignment: Qt.AlignVCenter
     }
 
     Component {

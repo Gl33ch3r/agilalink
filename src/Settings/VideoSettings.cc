@@ -1,5 +1,7 @@
 #include "VideoSettings.h"
 
+#include <algorithm>
+
 #include <QtCore/QVariantList>
 #include <QtMultimedia/QMediaDevices>
 
@@ -39,31 +41,52 @@ DECLARE_SETTINGGROUP(Video, "Video")
 #endif
 }
 
+namespace {
+
+// The sources videoSource always offers, before the attached cameras
+constexpr const char* kFixedVideoSources[] = {
+    VideoSettings::videoDisabled,
+    VideoSettings::videoSourceRTSP,
+    VideoSettings::videoSourceUDPH264,
+    VideoSettings::videoSourceUDPH265,
+    VideoSettings::videoSourceTCP,
+    VideoSettings::videoSourceMPEGTS,
+    VideoSettings::videoSource3DRSolo,
+    VideoSettings::videoSourceParrotDiscovery,
+    VideoSettings::videoSourceYuneecMantisG,
+#ifdef QGC_HERELINK_AIRUNIT_VIDEO
+    VideoSettings::videoSourceHerelinkAirUnit,
+#else
+    VideoSettings::videoSourceHerelinkHotspot,
+#endif
+};
+
+}  // namespace
+
+bool VideoSettings::isCameraSource(const QString& source) const
+{
+    if (source.isEmpty()) {
+        return false;
+    }
+    return std::none_of(std::cbegin(kFixedVideoSources), std::cend(kFixedVideoSources),
+                        [&source](const char* fixed) { return source == QLatin1String(fixed); });
+}
+
+bool VideoSettings::cameraAttached(const QString& source) const
+{
+    const QStringList cameras = _cameraNames ? _cameraNames() : UVCDevices::deviceNames();
+    return cameras.contains(source);
+}
+
 void VideoSettings::_updateVideoSources()
 {
-    static constexpr const char* fixedSources[] = {
-        videoDisabled,
-        videoSourceRTSP,
-        videoSourceUDPH264,
-        videoSourceUDPH265,
-        videoSourceTCP,
-        videoSourceMPEGTS,
-        videoSource3DRSolo,
-        videoSourceParrotDiscovery,
-        videoSourceYuneecMantisG,
-#ifdef QGC_HERELINK_AIRUNIT_VIDEO
-        videoSourceHerelinkAirUnit,
-#else
-        videoSourceHerelinkHotspot,
-#endif
-    };
 
     const QStringList cameras = _cameraNames ? _cameraNames() : UVCDevices::deviceNames();
 
     if (FactMetaData* const metaData = _nameToMetaDataMap.value(videoSourceName)) {
         QVariantList sources;
         QStringList labels;
-        for (const char* const source : fixedSources) {
+        for (const char* const source : kFixedVideoSources) {
             sources.append(QString::fromLatin1(source));
             labels.append(tr(source));
         }
@@ -71,23 +94,24 @@ void VideoSettings::_updateVideoSources()
         // list.
         const QVariantList listed = metaData->enumValues();
         if (listed.isEmpty() || (listed.mid(0, sources.size()) == sources)) {
-            _offerCameras(metaData, _videoSourceFact, sources, labels, cameras);
+            // Among the stream sources, a camera's or capture card's own name does not say it is a USB device
+            _offerCameras(metaData, _videoSourceFact, sources, labels, cameras, tr("USB video: %1"));
         }
     }
 
     if (FactMetaData* const metaData = _nameToMetaDataMap.value(uvcTileCameraName)) {
-        _offerCameras(metaData, _uvcTileCameraFact, {QString()}, {tr("None")}, cameras);
+        _offerCameras(metaData, _uvcTileCameraFact, {QString()}, {tr("None")}, cameras, QStringLiteral("%1"));
     }
 }
 
 void VideoSettings::_offerCameras(FactMetaData* metaData, Fact* fact, QVariantList values, QStringList labels,
-                                  const QStringList& cameras)
+                                  const QStringList& cameras, const QString& cameraLabel)
 {
     for (const QString& camera : cameras) {
         values.append(camera);
-        labels.append(camera);
+        labels.append(cameraLabel.arg(camera));
     }
-    _offerChoices(metaData, fact, values, labels, tr("%1 (not connected)"));
+    _offerChoices(metaData, fact, values, labels, tr("%1 (not connected)").arg(cameraLabel));
 }
 
 void VideoSettings::offerCameraFormats(const QStringList& formats)
@@ -145,6 +169,11 @@ void VideoSettings::_offerChoices(FactMetaData* metaData, Fact* fact, QVariantLi
 
 DECLARE_SETTINGSFACT(VideoSettings, videoFit)
 DECLARE_SETTINGSFACT(VideoSettings, gridLines)
+DECLARE_SETTINGSFACT(VideoSettings, videoDeinterlace)
+DECLARE_SETTINGSFACT(VideoSettings, videoSignalLostAction)
+DECLARE_SETTINGSFACT(VideoSettings, videoTileLayout)
+DECLARE_SETTINGSFACT(VideoSettings, videoTileSize)
+DECLARE_SETTINGSFACT(VideoSettings, videoTileStats)
 DECLARE_SETTINGSFACT(VideoSettings, showTelemetryOverlay)
 DECLARE_SETTINGSFACT(VideoSettings, recordingFormat)
 DECLARE_SETTINGSFACT(VideoSettings, maxVideoSize)

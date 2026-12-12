@@ -297,4 +297,21 @@ void QGCMapEngineManagerTest::_deletingATileSetStopsItsDownload()
     waitForTileCache();
 }
 
+void QGCMapEngineManagerTest::_mapListsOfferOnlyImagery()
+{
+    QGCMapEngineManager manager;
+
+    // Elevation and overlay tiles are no map of their own
+    const QStringList providers = manager.mapProviderList();
+    QVERIFY(providers.contains(QStringLiteral("Mapbox")));
+    QVERIFY(!providers.contains(QStringLiteral("OpenSeaMap")));
+
+    const QStringList mapboxTypes = manager.mapTypeList(QStringLiteral("Mapbox"));
+    QVERIFY(mapboxTypes.contains(QStringLiteral("Satellite")));
+    QVERIFY(!mapboxTypes.contains(QStringLiteral("Terrain")));
+
+    // A provider with a single map lists it, without a type of its own
+    QCOMPARE(manager.mapTypeList(QStringLiteral("OpenAIP")), QStringList({QStringLiteral("OpenAIP")}));
+}
+
 UT_REGISTER_TEST(QGCMapEngineManagerTest, TestLabel::Unit)

@@ -7,9 +7,17 @@ import QtQuick3D.Helpers
 Node {
     id: vehicle3DBody
 
-    property var _altitudeBias: _viewer3DSetting.altitudeBias.rawValue
+    // Mission altitudes are above home, so with terrain relief they start from the ground at home
+    property var _altitudeBias: _viewer3DSetting.altitudeBias.rawValue + _terrainOffset
     property var _backendQml: null
     property Node _camera: null
+    property var _cityMap: null                 ///< CityMapGeometry, for the buildings the mission passes through
+    property var _terrain: null                 ///< Viewer3DTerrainGeometry, for the ground at home
+    readonly property real _terrainOffset: (_terrain && _terrain.relief && _vehicle && _vehicle.homePosition.isValid)
+                                           ? _terrain.reliefAt(_vehicle.homePosition) : 0
+    readonly property real _buildingClearance: 5   ///< meters a mission must keep above the roofs
+    property var conflictLabels: []             ///< the mission legs through buildings, as "3 → 4"
+    property var _trackLastPoint: null
     property var _missionController: (_planMasterController) ? (_planMasterController.missionController) : (null)
     property var _planMasterController: null
     property bool _rtlActive: false
@@ -64,6 +72,7 @@ Node {
     function addSegmentToMissionPathModel() {
         pathInstancing.clear();
         var _geo2EnuCopy = geo2Enu;
+        var labels = [];
 
         var _missionItem;
         var _missionItemPrevious = null;
@@ -97,9 +106,53 @@ Node {
                 var p2 = Qt.vector3d(_geo2EnuCopy.localCoordinate.x * 10, _geo2EnuCopy.localCoordinate.y * 10, (_geo2EnuCopy.coordinate.altitude + _altitudeBias) * 10);
 
                 var color = isReturnToLaunchItem(_missionItem) ? "red" : "orange";
-                pathInstancing.addLineSegment(p1, p2, 8, color);
+                var width = 8;
+                // The check works in meters above the scene's ground, without the drawing scale of 10
+                if (_cityMap && _cityMap.pathConflicts([p1.times(0.1), p2.times(0.1)], _buildingClearance).length > 0) {
+                    color = "#ff1744";
+                    width = 16;
+                    labels.push(qsTr("%1 → %2").arg(_missionItemPrevious.sequenceNumber).arg(_missionItem.sequenceNumber));
+                }
+                pathInstancing.addLineSegment(p1, p2, width, color);
                 _missionItemPrevious = _missionItem;
             }
+        }
+        conflictLabels = labels;
+    }
+
+    function refreshMission() {
+        if (!_missionController) {
+            return;
+        }
+        addMissionItemsToListModel();
+        addSegmentToMissionPathModel();
+    }
+
+    /// A point of the flown track in drawing units: its altitude above home, as the mission's
+    function trackPoint(coordinate) {
+        geo2Enu.coordinate = coordinate;
+        var home = _vehicle ? _vehicle.homePosition : null;
+        var altitude = (home && home.isValid && !isNaN(coordinate.altitude)) ? coordinate.altitude - home.altitude : 0;
+        return Qt.vector3d(geo2Enu.localCoordinate.x * 10, geo2Enu.localCoordinate.y * 10, (altitude + _altitudeBias) * 10);
+    }
+
+    function addTrackPoint(coordinate) {
+        var point = trackPoint(coordinate);
+        if (_trackLastPoint) {
+            trackInstancing.addLineSegment(_trackLastPoint, point, 4, "#00e5ff");
+        }
+        _trackLastPoint = point;
+    }
+
+    function rebuildTrack() {
+        trackInstancing.clear();
+        _trackLastPoint = null;
+        if (!_vehicle) {
+            return;
+        }
+        var points = _vehicle.trajectoryPoints.list();
+        for (var i = 0; i < points.length; i++) {
+            addTrackPoint(points[i]);
         }
     }
 
@@ -164,6 +217,13 @@ Node {
     ListModel {
         id: missionWaypointListModel
     }
+
+    on_AltitudeBiasChanged: {
+        refreshMission();
+        rebuildTrack();
+    }
+
+    Component.onCompleted: rebuildTrack()
 
     Component.onDestruction: {
         // This is necessary insurance to prevent crashes after destruction when "keepSceneAlive" setting is disabled.
@@ -242,6 +302,22 @@ Node {
         }
     }
 
+    Viewer3DInstancing {
+        id: trackInstancing
+
+    }
+
+    // The flown track
+    Model {
+        instancing: trackInstancing
+        instancingLodMax: 8000
+        source: "#Cylinder"
+
+        materials: DefaultMaterial {
+            diffuseColor: "white"
+        }
+    }
+
     Connections {
         function onVisualItemsReset() {
             addMissionItemsToListModel();
@@ -254,12 +330,35 @@ Node {
 
     Connections {
         function onGpsRefChanged() {
-            addMissionItemsToListModel();
-            addSegmentToMissionPathModel();
+            refreshMission();
+            rebuildTrack();
         }
 
         enabled: target !== null
         target: _backendQml
+    }
+
+    Connections {
+        function onRevisionChanged() {
+            addSegmentToMissionPathModel();
+        }
+
+        enabled: target !== null
+        target: _cityMap
+    }
+
+    // The track follows the points as they are added; the vehicle model shows where it is since
+    Connections {
+        function onPointAdded(coordinate) {
+            addTrackPoint(coordinate);
+        }
+
+        function onPointsCleared() {
+            rebuildTrack();
+        }
+
+        enabled: target !== null
+        target: _vehicle ? _vehicle.trajectoryPoints : null
     }
 
     Connections {
@@ -268,6 +367,7 @@ Node {
                 addMissionItemsToListModel();
                 addSegmentToMissionPathModel();
             }
+            rebuildTrack();
         }
 
         enabled: target !== null

@@ -18,6 +18,7 @@ qt_add_qml_module(FactControlsModule
         FactBitmask.qml
         FactCheckBox.qml
         FactCheckBoxSlider.qml
+        FactChoiceCards.qml
         FactComboBox.qml
         FactLabel.qml
         FactTextField.qml
@@ -26,6 +27,7 @@ qt_add_qml_module(FactControlsModule
         LabelledFactBrowse.qml
         LabelledFactComboBox.qml
         LabelledFactLabel.qml
+        LabelledFactSegmented.qml
         LabelledFactIncrementer.qml
         LabelledFactTextField.qml
     NO_PLUGIN

@@ -12,6 +12,7 @@ Item {
     property real   radius:             ScreenTools.isMobile ? ScreenTools.defaultFontPixelHeight * 1.75 : ScreenTools.defaultFontPixelHeight * 1.25
     property real   viewportMargins:    0
     property var    toolStrip
+    property bool   dropUpward:         false   ///< Open above the button, for a strip along the bottom edge
 
     // Should be an enum but that get's into the whole problem of creating a singleton which isn't worth the effort
     readonly property int dropLeft:     1
@@ -52,6 +53,14 @@ Item {
     function _calcPositions() {
         var panelComponentWidth  = panelLoader.item.width
         var panelComponentHeight = panelLoader.item.height
+
+        if (dropUpward) {
+            dropDownItem.width  = panelComponentWidth  + (_dropMargin * 2)
+            dropDownItem.height = panelComponentHeight + (_dropMargin * 2)
+            dropDownItem.x = _dropEdgeTopPoint.x - (dropDownItem.width / 2)
+            dropDownItem.y = _dropEdgeTopPoint.y - dropDownItem.height - _dropMargin
+            return
+        }
 
         dropDownItem.width  = panelComponentWidth  + (_dropMargin * 2) + _arrowPointWidth
         dropDownItem.height = panelComponentHeight + (_dropMargin * 2)
@@ -97,9 +106,18 @@ Item {
             anchors.fill: parent
         }
 
+        Rectangle {
+            anchors.fill:   parent
+            radius:         ScreenTools.defaultFontPixelHeight * 0.875
+            color:          qgcPal.windowCard
+            border.color:   qgcPal.glassBorder
+            visible:        _root.dropUpward
+        }
+
         Canvas {
             id:             arrowCanvas
             anchors.fill:   parent
+            visible:        !_root.dropUpward
 
             property point arrowPoint: Qt.point(0, 0)
             property point arrowBase1: Qt.point(0, 0)
@@ -133,7 +151,7 @@ Item {
         QGCFlickable {
             id:                 panelItemFlickable
             anchors.margins:    _dropMargin
-            anchors.leftMargin: _dropMargin + _arrowPointWidth
+            anchors.leftMargin: _dropMargin + (_root.dropUpward ? 0 : _arrowPointWidth)
             anchors.fill:       parent
             flickableDirection: Flickable.VerticalFlick
             contentWidth:       panelLoader.width

@@ -68,15 +68,18 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         label:                  qsTr("GPS")
 
-        FixStatusDot {
-            Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 0.55
+        QGCColoredImage {
+            Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 1.1
             Layout.preferredHeight: Layout.preferredWidth
-            statusColor:            (control._vehicleGps ? control._gps.count.value > 0
-                                                         : control._receiverConnected && control._receiverSatellites > 0)
-                                    ? qgcPal.colorGreen : qgcPal.colorGrey
+            sourceSize.height:      Layout.preferredHeight
+            source:                 "/qmlimages/GPS.svg"
+            fillMode:               Image.PreserveAspectFit
+            color:                  qgcPal.textPrimary
+            opacity:                (control._vehicleGps ? control._gps.count.value > 0
+                                                         : control._receiverConnected && control._receiverSatellites > 0) ? 1 : 0.45
         }
 
-        // Satellites and HDOP from the vehicle; satellites used and fix from the receiver without vehicle GPS.
+        // Satellites from the vehicle, or satellites used by the receiver without vehicle GPS.
         ToolbarValueLabel {
             objectName: "gpsSatelliteCount"
             visible:    gpsValues.visible
@@ -84,24 +87,19 @@ Item {
                         : control._receiverSatellites >= 0 ? String(control._receiverSatellites) : "–"
         }
 
-        Column {
-            id:                 gpsValues
-            Layout.alignment:   Qt.AlignVCenter
-            visible:            control._vehicleGps ? !isNaN(control._gps.hdop.value) : control._receiverConnected
-            spacing:            0
+        QGCLabel {
+            id:             gpsValues
+            text:           qsTr("sats")
+            color:          qgcPal.textSecondary
+            font.pointSize: ScreenTools.smallFontPointSize
+            visible:        control._vehicleGps ? !isNaN(control._gps.hdop.value) : control._receiverConnected
 
+            // HDOP or the receiver fix, kept for the drop-down and tests; the chip shows satellites only
             QGCLabel {
-                text:           qsTr("sats")
-                font.pointSize: ScreenTools.smallFontPointSize
-                color:          qgcPal.textSecondary
-            }
-
-            QGCLabel {
-                id:             gpsDetail
-                objectName:     "gpsDetail"
-                font.pointSize: ScreenTools.smallFontPointSize
-                color:          qgcPal.textSecondary
-                text:           control._vehicleGps ? control._gps.hdop.valueString : control._receiverDetail
+                id:         gpsDetail
+                objectName: "gpsDetail"
+                visible:    false
+                text:       control._vehicleGps ? control._gps.hdop.valueString : control._receiverDetail
             }
         }
 

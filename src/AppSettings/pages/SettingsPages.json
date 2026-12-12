@@ -4,127 +4,164 @@
     "pages": [
         {
             "name": "General",
+            "group": "Application",
+            "description": "Language, appearance, units and where files are kept",
             "qml": "GeneralSettings.qml",
-            "icon": "qrc:/res/QGCLogoWhite.svg",
+            "icon": "qrc:/qmlimages/SetGeneral.svg",
             "pageDefinition": "General.SettingsUI.json"
         },
         {
             "name": "Fly View",
+            "group": "Application",
+            "description": "Guided commands, instruments and the virtual joystick",
             "qml": "FlyViewSettings.qml",
-            "icon": "qrc:/qmlimages/PaperPlane.svg",
+            "icon": "qrc:/qmlimages/SetFlyView.svg",
             "pageDefinition": "FlyView.SettingsUI.json"
         },
         {
             "name": "Plan View",
+            "group": "Application",
+            "description": "Defaults for new missions",
             "qml": "PlanViewSettings.qml",
-            "icon": "qrc:/qmlimages/Plan.svg",
+            "icon": "qrc:/qmlimages/SetPlanView.svg",
             "pageDefinition": "PlanView.SettingsUI.json"
+        },
+        {
+            "name": "Maps",
+            "group": "Application",
+            "description": "Map provider, offline maps and the tile cache",
+            "qml": "MapsSettings.qml",
+            "icon": "qrc:/qmlimages/SetMaps.svg",
+            "pageDefinition": "Maps.SettingsUI.json"
+        },
+        {
+            "name": "Video",
+            "group": "Application",
+            "description": "Video source, display and recording",
+            "qml": "VideoSettings.qml",
+            "icon": "qrc:/qmlimages/SetVideo.svg",
+            "visible": "QGroundControl.settingsManager.videoSettings.userVisible",
+            "pageDefinition": "Video.SettingsUI.json"
+        },
+        {
+            "name": "3D View",
+            "group": "Application",
+            "description": "3D city map",
+            "qml": "Viewer3DSettings.qml",
+            "icon": "qrc:/qmlimages/Set3D.svg",
+            "visible": "QGroundControl.settingsManager.viewer3DSettings.userVisible",
+            "pageDefinition": "Viewer3D.SettingsUI.json"
         },
         {
             "divider": true
         },
         {
-            "name": "ADSB Server",
-            "qml": "ADSBServerSettings.qml",
-            "icon": "qrc:/InstrumentValueIcons/airplane.svg",
-            "pageDefinition": "ADSBVehicleManager.SettingsUI.json"
-        },
-        {
             "name": "Comm Links",
+            "group": "Connections",
+            "description": "Saved connections to vehicles",
             "qml": "CommLinksSettings.qml",
-            "icon": "qrc:/InstrumentValueIcons/usb.svg",
+            "icon": "qrc:/qmlimages/SetCommLinks.svg",
             "pageDefinition": "CommLinks.SettingsUI.json"
         },
         {
-            "name": "App Logging",
-            "qml": "LoggingSettings.qml",
-            "icon": "qrc:/InstrumentValueIcons/conversation.svg",
-            "pageDefinition": "Logging.SettingsUI.json"
-        },
-        {
-            "name": "App Log Viewer",
-            "qml": "AppLogging.qml",
-            "icon": "qrc:/InstrumentValueIcons/conversation.svg"
-        },
-        {
-            "name": "Maps",
-            "qml": "MapsSettings.qml",
-            "icon": "qrc:/InstrumentValueIcons/globe.svg",
-            "pageDefinition": "Maps.SettingsUI.json"
+            "name": "ADSB Server",
+            "group": "Connections",
+            "description": "Nearby aircraft from an ADS-B receiver",
+            "qml": "ADSBServerSettings.qml",
+            "icon": "qrc:/qmlimages/SetADSB.svg",
+            "pageDefinition": "ADSBVehicleManager.SettingsUI.json"
         },
         {
             "name": "GNSS Receiver",
+            "group": "Connections",
+            "description": "GPS receiver connected to the ground station",
             "qml": "GNSSReceiverSettings.qml",
-            "icon": "qrc:/qmlimages/GPS.svg",
+            "icon": "qrc:/qmlimages/SetGNSS.svg",
             "pageDefinition": "GNSSReceiver.SettingsUI.json"
         },
         {
             "name": "RTK Corrections",
+            "group": "Connections",
+            "description": "RTK base station and NTRIP corrections",
             "qml": "RTKCorrectionsSettings.qml",
-            "icon": "qrc:/InstrumentValueIcons/globe.svg",
+            "icon": "qrc:/qmlimages/SetRTK.svg",
             "pageDefinition": "RTKCorrections.SettingsUI.json"
         },
         {
-            "name": "PX4 Log Transfer",
-            "qml": "PX4LogTransferSettings.qml",
-            "icon": "qrc:/InstrumentValueIcons/inbox-download.svg",
-            "visible": "QGroundControl.corePlugin.options.showPX4LogTransferOptions && QGroundControl.px4ProFirmwareSupported && (QGroundControl.multiVehicleManager.activeVehicle ? QGroundControl.multiVehicleManager.activeVehicle.px4Firmware : true)",
-            "pageDefinition": "PX4LogTransfer.SettingsUI.json"
-        },
-        {
             "name": "Remote ID",
+            "group": "Connections",
+            "description": "Broadcast and network Remote ID",
             "qml": "RemoteIDSettings.qml",
-            "icon": "qrc:/qmlimages/RidIconManNoID.svg",
+            "icon": "qrc:/qmlimages/SetRemoteID.svg",
             "pageDefinition": "RemoteID.SettingsUI.json"
         },
         {
             "name": "Telemetry",
+            "group": "Connections",
+            "description": "MAVLink streams, forwarding and signing",
             "qml": "TelemetrySettings.qml",
-            "icon": "qrc:/InstrumentValueIcons/drone.svg",
+            "icon": "qrc:/qmlimages/SetTelemetry.svg",
             "pageDefinition": "Telemetry.SettingsUI.json"
         },
         {
-            "name": "Video",
-            "qml": "VideoSettings.qml",
-            "icon": "qrc:/InstrumentValueIcons/camera.svg",
-            "pageDefinition": "Video.SettingsUI.json",
-            "visible": "QGroundControl.settingsManager.videoSettings.userVisible"
+            "name": "App Logging",
+            "group": "Logs",
+            "description": "What AgilaLink writes to its log",
+            "qml": "LoggingSettings.qml",
+            "icon": "qrc:/qmlimages/SetLogging.svg",
+            "pageDefinition": "Logging.SettingsUI.json"
         },
         {
-            "comment": "Deprecated: kept at the bottom pending removal in favor of the GeoMap engine",
-            "name": "3D View",
-            "qml": "Viewer3DSettings.qml",
-            "icon": "qrc:/qml/QGroundControl/Viewer3D/City3DMapIcon.svg",
-            "pageDefinition": "Viewer3D.SettingsUI.json",
-            "visible": "QGroundControl.settingsManager.viewer3DSettings.userVisible"
+            "name": "App Log Viewer",
+            "group": "Logs",
+            "description": "Browse the application log",
+            "qml": "AppLogging.qml",
+            "icon": "qrc:/qmlimages/SetTelemetry.svg"
+        },
+        {
+            "name": "PX4 Log Transfer",
+            "group": "Logs",
+            "description": "Download and upload PX4 flight logs",
+            "qml": "PX4LogTransferSettings.qml",
+            "icon": "qrc:/qmlimages/SetFolder.svg",
+            "visible": "QGroundControl.corePlugin.options.showPX4LogTransferOptions && QGroundControl.px4ProFirmwareSupported && (QGroundControl.multiVehicleManager.activeVehicle ? QGroundControl.multiVehicleManager.activeVehicle.px4Firmware : true)",
+            "pageDefinition": "PX4LogTransfer.SettingsUI.json"
         },
         {
             "divider": true
         },
         {
             "name": "Help",
+            "group": "Support",
+            "description": "User guide and discussion forums",
             "qml": "HelpSettings.qml",
-            "icon": "qrc:/InstrumentValueIcons/question.svg"
+            "icon": "qrc:/qmlimages/SetHelp.svg"
         },
         {
             "divider": true
         },
         {
             "name": "Mock Link",
+            "group": "Developer",
+            "description": "Simulated vehicles for testing",
             "qml": "MockLink.qml",
-            "icon": "qrc:/InstrumentValueIcons/drone.svg",
+            "icon": "qrc:/qmlimages/SetMockLink.svg",
             "visible": "ScreenTools.isDebug"
         },
         {
             "name": "Debug",
+            "group": "Developer",
+            "description": "Diagnostics for developers",
             "qml": "DebugWindow.qml",
-            "icon": "qrc:/InstrumentValueIcons/bug.svg",
+            "icon": "qrc:/qmlimages/SetDebug.svg",
             "visible": "ScreenTools.isDebug"
         },
         {
             "name": "Palette Test",
+            "group": "Developer",
+            "description": "Every palette color and control",
             "qml": "QmlTest.qml",
-            "icon": "qrc:/InstrumentValueIcons/photo.svg",
+            "icon": "qrc:/qmlimages/SetPalette.svg",
             "visible": "ScreenTools.isDebug"
         }
     ]

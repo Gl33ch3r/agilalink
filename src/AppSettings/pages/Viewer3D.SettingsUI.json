@@ -26,7 +26,7 @@
                 {
                     "setting": "viewer3DSettings.osmFilePath",
                     "control": "browse",
-                    "showWhen": "!ScreenTools.isMobile",
+                    "showWhen": "!ScreenTools.isMobile && QGroundControl.settingsManager.viewer3DSettings.mapProvider.rawValue === 0",
                     "properties": {
                         "selectFolder": false,
                         "nameFilters": "[ qsTr(\"OpenStreetMap files (*.osm)\"), qsTr(\"All Files (*)\") ]"
@@ -35,7 +35,13 @@
                 {
                     "setting": "viewer3DSettings.osmFilePath",
                     "control": "textfield",
-                    "showWhen": "ScreenTools.isMobile"
+                    "showWhen": "ScreenTools.isMobile && QGroundControl.settingsManager.viewer3DSettings.mapProvider.rawValue === 0"
+                },
+                {
+                    "setting": "viewer3DSettings.imagery"
+                },
+                {
+                    "setting": "viewer3DSettings.terrainRelief"
                 },
                 {
                     "setting": "viewer3DSettings.buildingLevelHeight"

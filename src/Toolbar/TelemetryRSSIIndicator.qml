@@ -20,7 +20,7 @@ Item {
     property bool _commLost:        _activeVehicle ? _activeVehicle.vehicleLinkManager.communicationLost : false
     property real _linkQuality:     _activeVehicle ? Math.max(0, 100 - _activeVehicle.mavlinkLossPercent) : 0
     property color _linkColor:      _commLost ? qgcPal.colorRed
-                                    : _linkQuality >= 95 ? qgcPal.colorGreen
+                                    : _linkQuality >= 95 ? qgcPal.textPrimary
                                     : _linkQuality >= 80 ? qgcPal.colorOrange : qgcPal.colorRed
 
     QGCPalette { id: qgcPal }
@@ -30,10 +30,24 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         label:                  qsTr("Telemetry link")
 
-        FixStatusDot {
-            Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 0.55
-            Layout.preferredHeight: Layout.preferredWidth
-            statusColor:            control._linkColor
+        // Signal bars: one per quarter of link quality, lit in the link's status color
+        Row {
+            Layout.alignment:   Qt.AlignVCenter
+            spacing:            ScreenTools.defaultFontPixelHeight * 0.12
+
+            Repeater {
+                model: 4
+
+                Rectangle {
+                    required property int index
+
+                    anchors.bottom: parent.bottom
+                    width:          ScreenTools.defaultFontPixelHeight * 0.22
+                    height:         ScreenTools.defaultFontPixelHeight * (0.4 + index * 0.25)
+                    radius:         width / 3
+                    color:          !control._commLost && control._linkQuality > index * 25 ? control._linkColor : qgcPal.glassBorder
+                }
+            }
         }
 
         ToolbarValueLabel {

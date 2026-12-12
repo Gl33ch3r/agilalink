@@ -13,4 +13,7 @@ private slots:
     void _sortedTypesStandardFramesFirst();
     void _typeCategory_data();
     void _typeCategory();
+    void _sharedImage_data();
+    void _sharedImage();
+    void _everyGroupHasSharedImage();
 };

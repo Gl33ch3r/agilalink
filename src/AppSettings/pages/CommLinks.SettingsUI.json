@@ -17,6 +17,7 @@
         },
         {
             "heading": "Android Serial",
+            "icon": "qrc:/qmlimages/SetCommLinks.svg",
             "keywords": ["serial", "posix", "uart", "tty", "android"],
             "controls": [
                 {
@@ -26,6 +27,8 @@
         },
         {
             "heading": "AutoConnect",
+            "icon": "qrc:/qmlimages/SetGNSS.svg",
+            "headingDescription": "qsTr(\"Vehicles found without a saved link\")",
             "keywords": ["auto connect", "pixhawk", "sik radio", "librepilot", "udp", "usb"],
             "showWhen": "QGroundControl.settingsManager.autoConnectSettings.userVisible",
             "controls": [

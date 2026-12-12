@@ -10,7 +10,7 @@ AbstractButton   {
     checkable:  true
     padding:    0
 
-    property int  _sliderInset:     2
+    property int  _sliderInset:     3
     property bool _showHighlight:   enabled && (pressed || checked)
     property real _labelSpacing:    ScreenTools.defaultFontPixelWidth
     property color textColor:       qgcPal.textPrimary
@@ -38,18 +38,19 @@ AbstractButton   {
             objectName:             "checkBoxSlider_indicator"
             anchors.right:          parent.right
             anchors.verticalCenter: parent.verticalCenter
-            height:                 ScreenTools.defaultFontPixelHeight
-            width:                  height * 2
+            height:                 ScreenTools.defaultFontPixelHeight * 1.4
+            width:                  height * 1.7
             radius:                 height / 2
-            color:                  checked ? qgcPal.accent : qgcPal.windowInset
+            color:                  qgcPal.windowInset
             border.width:           1
-            border.color:           checked ? qgcPal.accent : qgcPal.borderSubtle
+            border.color:           checked ? "transparent" : qgcPal.glassBorder
 
+            // On: the accent gradient fills the track
             Rectangle {
                 anchors.fill:   parent
-                color:          qgcPal.accent
-                opacity:        _showHighlight ? 1 : control.enabled && control.hovered ? .2 : 0
                 radius:         parent.radius
+                gradient:       AccentGradient { }
+                opacity:        _showHighlight ? 1 : control.enabled && control.hovered ? .25 : 0
             }
 
             Rectangle {
@@ -58,7 +59,9 @@ AbstractButton   {
                 height:                 parent.height - (_sliderInset * 2)
                 width:                  height
                 radius:                 height / 2
-                color:                  qgcPal.textPrimary
+                color:                  checked ? qgcPal.accentText : qgcPal.textSecondary
+
+                Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
             }
         }
     }

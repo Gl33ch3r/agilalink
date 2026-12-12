@@ -37,6 +37,7 @@ void QGCCommandLineParserTest::_testDefaultResult()
 
     QCOMPARE(result.fakeMobile,           false);
     QCOMPARE(result.allowMultiple,        false);
+    QCOMPARE(result.noSplash,             false);
 
     QCOMPARE(result.useSwRast,            false);
     QCOMPARE(result.quietWindowsAsserts,  false);

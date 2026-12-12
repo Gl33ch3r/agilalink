@@ -2,6 +2,7 @@
 
 #include <utility>
 
+#include <QtCore/QHash>
 #include <QtQuick/QQuickItem>
 
 #include "Fact.h"
@@ -14,6 +15,13 @@
 QGC_LOGGING_CATEGORY(VideoStreamControllerLog, "Video.VideoStreamController")
 
 namespace {
+
+/// The stream each video output displays: an output that moves to another stream is given up by the one it leaves
+QHash<QQuickItem*, QPointer<VideoStreamController>>& videoOutputOwners()
+{
+    static QHash<QQuickItem*, QPointer<VideoStreamController>> owners;
+    return owners;
+}
 
 QString nameForRole(VideoStreamResolver::Role role)
 {
@@ -158,6 +166,7 @@ void VideoStreamController::setReceiver(VideoReceiver* receiver)
             emit decodingChanged();
         });
         (void) connect(_receiver, &VideoReceiver::stateChanged, this, &VideoStreamController::_onReceiverStateChanged);
+        (void) connect(_receiver, &VideoReceiver::noSignalChanged, this, &VideoStreamController::noSignalChanged);
         (void) connect(_receiver, &VideoReceiver::recordingChanged, this, [this](bool recording) {
             if (!recording) {
                 _recordingRequested = false;
@@ -454,6 +463,21 @@ void VideoStreamController::registerVideoOutput(QQuickItem* videoOutput)
     qCDebug(VideoStreamControllerLog) << name()
                                       << ((videoOutput == _videoOutput) ? "re-attaching video output" : "video output")
                                       << videoOutput;
+    // The stream this output displayed before lets it go, so that two streams never draw into it
+    auto& owners = videoOutputOwners();
+    const QPointer<VideoStreamController> previousOwner = owners.value(videoOutput);
+    if (!owners.contains(videoOutput)) {
+        (void) connect(videoOutput, &QObject::destroyed, videoOutput,
+                       [videoOutput]() { videoOutputOwners().remove(videoOutput); });
+    }
+    owners.insert(videoOutput, this);
+    if (previousOwner && (previousOwner != this)) {
+        previousOwner->_giveUpVideoOutput(videoOutput);
+    }
+    _earlierVideoOutputs.removeAll(videoOutput);
+    if (_videoOutput && (_videoOutput != videoOutput)) {
+        _earlierVideoOutputs.append(_videoOutput);
+    }
     _videoOutput = videoOutput;
     // An output that goes away without a word leaves the stream out of use as well.
     (void) connect(videoOutput, &QObject::destroyed, this, &VideoStreamController::_updateInUse, Qt::UniqueConnection);
@@ -466,12 +490,37 @@ void VideoStreamController::registerVideoOutput(QQuickItem* videoOutput)
 
 void VideoStreamController::unregisterVideoOutput(QQuickItem* videoOutput)
 {
-    if (!videoOutput || (videoOutput != _videoOutput)) {
+    if (!videoOutput) {
+        return;
+    }
+    auto& owners = videoOutputOwners();
+    if (owners.value(videoOutput) == this) {
+        owners.remove(videoOutput);
+    }
+    _giveUpVideoOutput(videoOutput);
+}
+
+void VideoStreamController::_giveUpVideoOutput(QQuickItem* videoOutput)
+{
+    if (videoOutput != _videoOutput) {
+        _earlierVideoOutputs.removeAll(videoOutput);
         return;
     }
 
     qCDebug(VideoStreamControllerLog) << name() << "video output removed" << videoOutput;
     _videoOutput = nullptr;
+    // The output this one took the place of, if it is still there, displays the stream again.
+    while (!_earlierVideoOutputs.isEmpty() && !_videoOutput) {
+        _videoOutput = _earlierVideoOutputs.takeLast();
+    }
+    if (_videoOutput) {
+        qCDebug(VideoStreamControllerLog) << name() << "back to video output" << _videoOutput.data();
+        if (_receiver && !_displaySuspended) {
+            _receiver->setVideoOutput(_videoOutput);
+        }
+        _updateInUse();
+        return;
+    }
     // Queued: the output that takes this one's place, in the main picture or in a tile, registers in the same pass.
     (void) QMetaObject::invokeMethod(this, &VideoStreamController::_detachVideoOutput, Qt::QueuedConnection);
     _updateInUse();

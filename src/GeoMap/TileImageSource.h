@@ -67,6 +67,9 @@ public:
 
     int pendingCount() const { return _pending.count(); }
 
+    /// Whether the provider answered that it has no imagery for this tile (an overlay with nothing to draw there)
+    bool hasNoImagery(const TileMath::TileKey& key) const { return _tilesWithoutImagery.contains(key); }
+
 #ifdef QGC_UNITTEST_BUILD
     /// Test hook: kMaxTilesWithoutImagery takes too many tiles to reach in a test
     void setMaxTilesWithoutImagery(int count) { _maxTilesWithoutImagery = count; }
@@ -111,6 +114,7 @@ private:
 
     const QString _mapType;
     const int _mapId;
+    const bool _overlay;  ///< transparent tiles over a map, missing where there is nothing to draw
     QNetworkAccessManager* _networkManager = nullptr;
     int _requestIdCounter = 0;
     QSet<int> _pending;                         ///< ids that have not finished or been cancelled

@@ -141,7 +141,8 @@ ColumnLayout {
         model: [
             qsTr("PX4 SITL Default"),
             qsTr("ArduPilot SITL Default"),
-            qsTr("Terrain Test")
+            qsTr("Terrain Test"),
+            qsTr("Laguna de Bay (water)")
         ]
     }
 

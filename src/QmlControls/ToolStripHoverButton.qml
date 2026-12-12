@@ -9,6 +9,8 @@ Button {
     objectName:     toolStripAction ? toolStripAction.objectName : ""
     width:          contentLayoutItem.contentWidth + (contentMargins * 2)
     height:         width
+    // Fills the action's segment in a horizontal strip
+    readonly property real implicitSegmentWidth: segmentRow.implicitWidth + ScreenTools.defaultFontPixelHeight * 2
     hoverEnabled:   !ScreenTools.isMobile
     enabled:        toolStripAction ? toolStripAction.enabled : true
     visible:        toolStripAction ? toolStripAction.visible : true
@@ -25,13 +27,24 @@ Button {
     property alias  contentWidth:       innerText.contentWidth
 
     property bool forceImageScale11: false
-    property real imageScale:        forceImageScale11 && (text == "") ? 0.8 : 0.6
+    property bool showLabel:         true   ///< Without the label the action's name shows in a tooltip
+    property bool horizontalContent: false  ///< Icon beside the label, for a horizontal strip
+    property bool alignContentLeft:  false  ///< With horizontalContent, start the content at the left edge
+    // "primary" fills the segment with the accent gradient, "danger" draws it in the error color
+    readonly property string _emphasis: toolStripAction && toolStripAction.emphasis ? toolStripAction.emphasis : ""
+    property real imageScale:        forceImageScale11 && (text == "") ? 0.8 : (showLabel ? 0.6 : 0.5)
     property real contentMargins:    innerText.height * 0.1
 
-    property color _currentContentColor:  (checked || pressed) ? qgcPal.accentText : qgcPal.textPrimary
+    property color _currentContentColor:  _emphasis === "primary" && enabled ? qgcPal.accentText
+                                          : (_emphasis === "danger" && enabled ? qgcPal.errorText
+                                          : ((checked || pressed) ? qgcPal.accent : qgcPal.textPrimary))
     property color _currentContentColorSecondary:  (checked || pressed) ? qgcPal.textPrimary : qgcPal.accent
 
     signal dropped(int index)
+
+    ToolTip.visible:    !showLabel && hovered && text !== ""
+    ToolTip.text:       text
+    ToolTip.delay:      400
 
     onCheckedChanged: { if (toolStripAction) toolStripAction.checked = checked }
 
@@ -41,7 +54,7 @@ Button {
             if (!toolStripAction.dropPanelComponent) {
                 toolStripAction.triggered(this)
             } else if (checked) {
-                var panelEdgeTopPoint = mapToItem(_root, width, 0)
+                var panelEdgeTopPoint = horizontalContent ? mapToItem(_root, width / 2, 0) : mapToItem(_root, width, 0)
                 dropPanel.show(panelEdgeTopPoint, toolStripAction.dropPanelComponent, this)
                 checked = true
                 control.dropped(index)
@@ -58,9 +71,38 @@ Button {
         anchors.fill:       parent
         anchors.margins:    contentMargins
 
+        Row {
+            id:                 segmentRow
+            anchors.verticalCenter: parent.verticalCenter
+            x:                  control.alignContentLeft ? ScreenTools.defaultFontPixelHeight * 0.75 - contentMargins
+                                                         : (parent.width - width) / 2
+            spacing:            ScreenTools.defaultFontPixelWidth * 0.8
+            visible:            control.horizontalContent
+
+            QGCColoredImage {
+                anchors.verticalCenter: parent.verticalCenter
+                width:                  ScreenTools.defaultFontPixelHeight
+                height:                 width
+                sourceSize.height:      height
+                source:                 control.imageSource
+                color:                  control._currentContentColor
+                fillMode:               Image.PreserveAspectFit
+                visible:                source != ""
+            }
+
+            QGCLabel {
+                anchors.verticalCenter: parent.verticalCenter
+                text:                   control.text
+                color:                  control._currentContentColor
+                font.pointSize:         control.fontPointSize
+                font.weight:            control.alignContentLeft && !control.checked ? Font.Medium : Font.DemiBold
+            }
+        }
+
         Column {
             anchors.centerIn:   parent
             spacing:            0
+            visible:            !control.horizontalContent
 
             Image {
                 id:                         innerImageColorful
@@ -111,7 +153,8 @@ Button {
             QGCLabel {
                 id:                         innerText
                 text:                       control.text
-                color:                      _currentContentColor
+                color:                      (control.checked || control.pressed) ? qgcPal.accent : qgcPal.textSecondary
+                visible:                    control.showLabel
                 anchors.horizontalCenter:   parent.horizontalCenter
                 font.bold:                  !innerImage.visible && !innerImageColorful.visible
                 opacity:                    !innerImage.visible ? 0.8 : 1.0
@@ -120,9 +163,12 @@ Button {
     }
 
     background: Rectangle {
-        id:     buttonBkRect
+        id:         buttonBkRect
+        gradient:   control._emphasis === "primary" && control.enabled ? primaryGradient : null
         color:  (control.checked || control.pressed) ?
-                    qgcPal.accent :
-                    ((control.enabled && control.hovered) ? qgcPal.toolStripHoverColor : "transparent")
+                    Qt.alpha(qgcPal.accent, 0.16) :
+                    ((control.enabled && control.hovered) ? Qt.alpha(qgcPal.textPrimary, 0.08) : "transparent")
+
+        AccentGradient { id: primaryGradient }
     }
 }

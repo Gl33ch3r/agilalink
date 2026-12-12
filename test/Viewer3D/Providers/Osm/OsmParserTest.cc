@@ -121,4 +121,54 @@ void OsmParserTest::_testGpsRefSetReset()
     QVERIFY(!isRefSet);
 }
 
+namespace {
+
+std::vector<OsmParser::Footprint> oneBuilding()
+{
+    // 10 m square, 20 m tall, from (10, 10) to (20, 20)
+    OsmParser::Footprint footprint;
+    footprint.outline = {QVector2D(10, 10), QVector2D(20, 10), QVector2D(20, 20), QVector2D(10, 20)};
+    footprint.bbMin = QVector2D(10, 10);
+    footprint.bbMax = QVector2D(20, 20);
+    footprint.height = 20;
+    return {footprint};
+}
+
+float flatGround(const QVector2D &)
+{
+    return 0;
+}
+
+}  // namespace
+
+void OsmParserTest::_testPathConflicts()
+{
+    const std::vector<OsmParser::Footprint> buildings = oneBuilding();
+
+    // Over the roof with room to spare, then through the building, then beside it
+    const std::vector<QVector3D> path = {QVector3D(0, 15, 30), QVector3D(30, 15, 30), QVector3D(0, 15, 10),
+                                         QVector3D(0, 40, 10)};
+    QCOMPARE(OsmParser::pathConflicts(buildings, path, 5, flatGround), QList<int>({1}));
+
+    // Too close to the roof
+    QCOMPARE(OsmParser::pathConflicts(buildings, {QVector3D(0, 15, 23), QVector3D(30, 15, 23)}, 5, flatGround),
+             QList<int>({0}));
+    QVERIFY(OsmParser::pathConflicts(buildings, {QVector3D(0, 15, 23), QVector3D(30, 15, 23)}, 2, flatGround).isEmpty());
+
+    QVERIFY(OsmParser::pathConflicts(buildings, {QVector3D(0, 15, 10)}, 5, flatGround).isEmpty());
+    QVERIFY(OsmParser::pathConflicts({}, path, 5, flatGround).isEmpty());
+}
+
+void OsmParserTest::_testPathConflictsOnRaisedGround()
+{
+    // The building stands on ground 15 m above the scene's, so its roof is at 35 m
+    const auto raised = [](const QVector2D &) { return 15.0f; };
+    const std::vector<QVector3D> path = {QVector3D(0, 15, 30), QVector3D(30, 15, 30)};
+    QVERIFY(OsmParser::pathConflicts(oneBuilding(), path, 5, flatGround).isEmpty());
+    QCOMPARE(OsmParser::pathConflicts(oneBuilding(), path, 5, raised), QList<int>({0}));
+
+    QVERIFY(OsmParser::insideOutline(oneBuilding().front().outline, QVector2D(15, 15)));
+    QVERIFY(!OsmParser::insideOutline(oneBuilding().front().outline, QVector2D(25, 15)));
+}
+
 UT_REGISTER_TEST(OsmParserTest, TestLabel::Unit)
