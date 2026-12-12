@@ -18,6 +18,8 @@ target_sources(
         BatteryFactGroupTest.h
         FirmwarePluginTest.cc
         FirmwarePluginTest.h
+        FlightTimeHistoryTest.cc
+        FlightTimeHistoryTest.h
         FTPManagerTest.cc
         FTPManagerTest.h
         FTPControllerTest.cc
@@ -54,6 +56,8 @@ target_sources(
         RemoteIDManagerTest.h
         RequestMessageTest.cc
         RequestMessageTest.h
+        ReturnHomeCheckTest.cc
+        ReturnHomeCheckTest.h
         SendMavCommandWithHandlerTest.cc
         SendMavCommandWithHandlerTest.h
         SendMavCommandWithSignallingTest.cc
@@ -153,3 +157,5 @@ add_qgc_test(VehicleReadinessTest LABELS Unit Vehicle)
 add_qgc_test(VehicleReadinessPX4Test LABELS Integration Vehicle)
 add_qgc_test(VehicleReadinessAPMTest LABELS Integration Vehicle)
 add_qgc_test(VehicleRPMFactGroupTest LABELS Unit Vehicle)
+add_qgc_test(FlightTimeHistoryTest LABELS Unit Vehicle)
+add_qgc_test(ReturnHomeCheckTest LABELS Unit Vehicle)

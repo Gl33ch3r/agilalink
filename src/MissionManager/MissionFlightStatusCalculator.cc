@@ -22,6 +22,8 @@ void MissionFlightStatusCalculator::reset(
     _status.plannedDistance =      0.0;
     _status.maxTelemetryDistance = 0.0;
     _status.totalTime =            0.0;
+    _status.totalTimeInWind =      0.0;
+    _status.windTooStrong =        false;
     _status.hoverTime =            0.0;
     _status.cruiseTime =           0.0;
     _status.hoverDistance =        0.0;
@@ -195,7 +197,7 @@ void MissionFlightStatusCalculator::recalc(QmlObjectListModel* visualItems,
                                 // Calculate time/distance
                                 double hoverTime = distance / _status.hoverSpeed;
                                 double cruiseTime = distance / _status.cruiseSpeed;
-                                _addTimeDistance(controllerVehicle, _status.vtolMode == QGCMAVLink::VehicleClassMultiRotor, hoverTime, cruiseTime, 0, distance, item->sequenceNumber());
+                                _addTimeDistance(controllerVehicle, _status.vtolMode == QGCMAVLink::VehicleClassMultiRotor, hoverTime, cruiseTime, 0, distance, item->sequenceNumber(), azimuth);
                             }
                         }
 
@@ -306,7 +308,8 @@ void MissionFlightStatusCalculator::recalc(QmlObjectListModel* visualItems,
                 qIsNaN(altDifference)
                     ? 0.0
                     : qAbs(altDifference) / appSettings->offlineEditingDescentSpeed()->rawValue().toDouble();
-            _addTimeDistance(controllerVehicle, _status.vtolMode == QGCMAVLink::VehicleClassMultiRotor, hoverTime, cruiseTime, landTime, distance, -1);
+            const double course = lastFlyThroughVI->exitCoordinate().azimuthTo(settingsItem->entryCoordinate());
+            _addTimeDistance(controllerVehicle, _status.vtolMode == QGCMAVLink::VehicleClassMultiRotor, hoverTime, cruiseTime, landTime, distance, -1, course);
         }
     }
 
@@ -389,8 +392,49 @@ void MissionFlightStatusCalculator::_updateBatteryInfo(int waypointIndex)
     }
 }
 
-void MissionFlightStatusCalculator::_addHoverTime(double hoverTime, double hoverDistance, int waypointIndex)
+void MissionFlightStatusCalculator::setWind(double speed, double fromDirection)
 {
+    _windSpeed = qIsFinite(speed) ? qMax(0.0, speed) : 0.0;
+    _windFromDirection = qIsFinite(fromDirection) ? fromDirection : 0.0;
+}
+
+double MissionFlightStatusCalculator::windTimeFactor(double airspeed, double course, double windSpeed, double windFromDirection)
+{
+    if ((windSpeed <= 0) || (airspeed <= 0)) {
+        return 1.0;
+    }
+    if (qIsNaN(course)) {
+        // Half the way into the wind and half with it
+        if (windSpeed >= airspeed) {
+            return qInf();
+        }
+        return (airspeed * airspeed) / ((airspeed * airspeed) - (windSpeed * windSpeed));
+    }
+
+    const double angle = qDegreesToRadians(course - windFromDirection);
+    const double headwind = windSpeed * qCos(angle);
+    const double crosswind = windSpeed * qSin(angle);
+    if (qAbs(crosswind) >= airspeed) {
+        return qInf();
+    }
+    // The vehicle points into the crosswind, and the headwind takes the rest off its speed over the ground
+    const double groundSpeed = qSqrt((airspeed * airspeed) - (crosswind * crosswind)) - headwind;
+    return (groundSpeed > 0) ? (airspeed / groundSpeed) : qInf();
+}
+
+void MissionFlightStatusCalculator::_addTimeInWind(double time, double windFactor)
+{
+    if (qIsFinite(windFactor)) {
+        _status.totalTimeInWind += time * windFactor;
+    } else {
+        _status.windTooStrong = true;
+        _status.totalTimeInWind += time;
+    }
+}
+
+void MissionFlightStatusCalculator::_addHoverTime(double hoverTime, double hoverDistance, int waypointIndex, double windFactor)
+{
+    _addTimeInWind(hoverTime, windFactor);
     _status.totalTime += hoverTime;
     _status.hoverTime += hoverTime;
     _status.hoverDistance += hoverDistance;
@@ -398,8 +442,9 @@ void MissionFlightStatusCalculator::_addHoverTime(double hoverTime, double hover
     _updateBatteryInfo(waypointIndex);
 }
 
-void MissionFlightStatusCalculator::_addCruiseTime(double cruiseTime, double cruiseDistance, int waypointIndex)
+void MissionFlightStatusCalculator::_addCruiseTime(double cruiseTime, double cruiseDistance, int waypointIndex, double windFactor)
 {
+    _addTimeInWind(cruiseTime, windFactor);
     _status.totalTime += cruiseTime;
     _status.cruiseTime += cruiseTime;
     _status.cruiseDistance += cruiseDistance;
@@ -407,23 +452,21 @@ void MissionFlightStatusCalculator::_addCruiseTime(double cruiseTime, double cru
     _updateBatteryInfo(waypointIndex);
 }
 
-void MissionFlightStatusCalculator::_addTimeDistance(Vehicle* controllerVehicle, bool vtolInHover, double hoverTime, double cruiseTime, double extraTime, double distance, int seqNum)
+void MissionFlightStatusCalculator::_addTimeDistance(Vehicle* controllerVehicle, bool vtolInHover, double hoverTime, double cruiseTime, double extraTime, double distance, int seqNum, double course)
 {
-    if (controllerVehicle->vtol()) {
-        if (vtolInHover) {
-            _addHoverTime(hoverTime, distance, seqNum);
-            _addHoverTime(extraTime, 0, -1);
-        } else {
-            _addCruiseTime(cruiseTime, distance, seqNum);
-            _addCruiseTime(extraTime, 0, -1);
-        }
+    // Ground vehicles and boats are not slowed by the wind like aircraft. Multirotors hold their ground speed and pay
+    // for a headwind in power rather than time: the same factor stands for that extra energy.
+    const bool hover = controllerVehicle->vtol() ? vtolInHover : controllerVehicle->multiRotor();
+    const bool windApplies = (distance > 0) && !controllerVehicle->rover() && !controllerVehicle->sub();
+    const double windFactor = windApplies
+        ? windTimeFactor(hover ? _status.hoverSpeed : _status.cruiseSpeed, course, _windSpeed, _windFromDirection)
+        : 1.0;
+
+    if (hover) {
+        _addHoverTime(hoverTime, distance, seqNum, windFactor);
+        _addHoverTime(extraTime, 0, -1);
     } else {
-        if (controllerVehicle->multiRotor()) {
-            _addHoverTime(hoverTime, distance, seqNum);
-            _addHoverTime(extraTime, 0, -1);
-        } else {
-            _addCruiseTime(cruiseTime, distance, seqNum);
-            _addCruiseTime(extraTime, 0, -1);
-        }
+        _addCruiseTime(cruiseTime, distance, seqNum, windFactor);
+        _addCruiseTime(extraTime, 0, -1);
     }
 }

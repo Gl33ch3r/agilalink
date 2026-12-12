@@ -75,6 +75,98 @@
             "max": 85,
             "default": 0,
             "label": "GeoMap camera tilt"
+        },
+        {
+            "name": "noFlyZones",
+            "shortDesc": "Shows the airports from OpenStreetMap on the maps and warns when a mission comes too close to one. Needs an internet connection the first time an area is shown.",
+            "type": "bool",
+            "default": true,
+            "label": "Airport no-fly zones",
+            "keywords": "airport,no-fly,airspace,zone"
+        },
+        {
+            "name": "airportDistance",
+            "shortDesc": "Distance kept from every airport. Check the rules where you fly.",
+            "type": "double",
+            "units": "m",
+            "min": 500,
+            "max": 20000,
+            "decimalPlaces": 0,
+            "default": 10000,
+            "label": "Distance from airports",
+            "keywords": "airport,no-fly,airspace,zone,distance"
+        },
+        {
+            "name": "enduranceMultiRotor",
+            "shortDesc": "Flight time of multirotors on a full battery, used to tell whether the battery lasts for a mission.",
+            "type": "double",
+            "units": "min",
+            "min": 1,
+            "max": 600,
+            "decimalPlaces": 0,
+            "default": 20,
+            "label": "Flight time: multirotors",
+            "keywords": "battery,endurance,flight time"
+        },
+        {
+            "name": "enduranceFixedWing",
+            "shortDesc": "Flight time of fixed wing vehicles on a full battery, used to tell whether the battery lasts for a mission.",
+            "type": "double",
+            "units": "min",
+            "min": 1,
+            "max": 600,
+            "decimalPlaces": 0,
+            "default": 60,
+            "label": "Flight time: fixed wing",
+            "keywords": "battery,endurance,flight time"
+        },
+        {
+            "name": "enduranceVtol",
+            "shortDesc": "Flight time of VTOL vehicles on a full battery, used to tell whether the battery lasts for a mission.",
+            "type": "double",
+            "units": "min",
+            "min": 1,
+            "max": 600,
+            "decimalPlaces": 0,
+            "default": 45,
+            "label": "Flight time: VTOL",
+            "keywords": "battery,endurance,flight time"
+        },
+        {
+            "name": "enduranceRover",
+            "shortDesc": "Flight time of rovers on a full battery, used to tell whether the battery lasts for a mission.",
+            "type": "double",
+            "units": "min",
+            "min": 1,
+            "max": 600,
+            "decimalPlaces": 0,
+            "default": 60,
+            "label": "Flight time: rovers",
+            "keywords": "battery,endurance,flight time"
+        },
+        {
+            "name": "enduranceBoat",
+            "shortDesc": "Flight time of boats on a full battery, used to tell whether the battery lasts for a mission.",
+            "type": "double",
+            "units": "min",
+            "min": 1,
+            "max": 600,
+            "decimalPlaces": 0,
+            "default": 60,
+            "label": "Flight time: boats",
+            "keywords": "battery,endurance,flight time"
+        },
+        {
+            "name": "enduranceOther",
+            "shortDesc": "Flight time of other vehicles on a full battery, used to tell whether the battery lasts for a mission.",
+            "type": "double",
+            "units": "min",
+            "min": 1,
+            "max": 600,
+            "decimalPlaces": 0,
+            "default": 20,
+            "label": "Flight time: other vehicles",
+            "keywords": "battery,endurance,flight time"
         }
     ]
 }

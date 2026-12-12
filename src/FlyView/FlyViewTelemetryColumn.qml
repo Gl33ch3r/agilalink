@@ -39,6 +39,14 @@ ColumnLayout {
         return isNaN(metersSecond) ? "--" : QGroundControl.unitsConversion.metersSecondToAppSettingsSpeedUnits(metersSecond).toFixed(1)
     }
 
+    function _minutes(seconds) {
+        if (isNaN(seconds)) {
+            return "--"
+        }
+        const total = Math.round(seconds)
+        return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0")
+    }
+
     function _compass(degrees) {
         const points = [qsTr("N"), qsTr("NE"), qsTr("E"), qsTr("SE"), qsTr("S"), qsTr("SW"), qsTr("W"), qsTr("NW")]
         return isNaN(degrees) ? "" : points[Math.round(degrees / 45) % 8]
@@ -106,6 +114,54 @@ ColumnLayout {
                     }
                     return weather.rainOk ? qsTr("Above the %1 wind limit").arg(limit) : qsTr("Rain at the vehicle")
                 }
+            }
+        }
+    }
+
+    // Learns the flight time on a full battery from each flight of the vehicle
+    FlightTimeHistory {
+        vehicle:        control._vehicle
+        vehicleKind:    PreFlightVehicleKind.of(control._vehicle)
+    }
+
+    ReturnHomeCheck {
+        id:             returnHome
+        vehicle:        control._vehicle
+        vehicleKind:    PreFlightVehicleKind.of(control._vehicle)
+        windSpeed:      weather.valid ? weather.windSpeed : NaN
+        windDirection:  weather.valid ? weather.windDirection : NaN
+    }
+
+    // In place of the weather once the vehicle is armed: whether the battery still takes it home
+    BentoTile {
+        objectName:             "flyTelemetry_returnHome"
+        Layout.fillWidth:       true
+        Layout.preferredHeight: ScreenTools.defaultFontPixelHeight * 6.2
+        visible:                control._hasVehicle && control._vehicle.armed && returnHome.active
+        title:                  qsTr("Return home")
+        detail:                 returnHome.level === ReturnHomeCheck.LevelNow ? qsTr("go home now")
+                                : returnHome.level === ReturnHomeCheck.LevelSoon ? qsTr("go home soon") : qsTr("battery OK")
+
+        GridLayout {
+            anchors.left:   parent.left
+            anchors.right:  parent.right
+            columns:        2
+            columnSpacing:  ScreenTools.defaultFontPixelWidth
+            rowSpacing:     ScreenTools.defaultFontPixelHeight * 0.2
+
+            KeyLabel { text: qsTr("Home in") }
+            ValueLabel { text: isFinite(returnHome.timeToHome) ? control._minutes(returnHome.timeToHome) : qsTr("too windy") }
+            KeyLabel { text: qsTr("Battery") }
+            ValueLabel { text: control._minutes(returnHome.timeLeft) }
+            QGCLabel {
+                Layout.columnSpan:  2
+                Layout.fillWidth:   true
+                elide:              Text.ElideRight
+                font.pointSize:     ScreenTools.smallFontPointSize
+                color:              returnHome.level === ReturnHomeCheck.LevelOk ? qgcPal.successText : qgcPal.warningText
+                text:               isFinite(returnHome.timeToHome)
+                                    ? qsTr("%1 to spare before the reserve").arg(control._minutes(Math.max(0, returnHome.timeLeft - returnHome.timeToHome)))
+                                    : qsTr("The wind is too strong to make it home")
             }
         }
     }

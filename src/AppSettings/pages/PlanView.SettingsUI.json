@@ -22,6 +22,27 @@
                     "setting": "planViewSettings.allowMultipleLandingPatterns"
                 }
             ]
+        },
+        {
+            "heading": "Airports",
+            "keywords": ["airport", "no-fly", "airspace", "zone", "distance"],
+            "controls": [
+                { "setting": "planViewSettings.noFlyZones" },
+                { "setting": "planViewSettings.airportDistance", "enableWhen": "QGroundControl.settingsManager.planViewSettings.noFlyZones.rawValue" }
+            ]
+        },
+        {
+            "heading": "Battery",
+            "keywords": ["battery", "endurance", "flight time", "reserve"],
+            "controls": [
+                { "setting": "planViewSettings.enduranceMultiRotor" },
+                { "setting": "planViewSettings.enduranceFixedWing" },
+                { "setting": "planViewSettings.enduranceVtol" },
+                { "setting": "planViewSettings.enduranceRover" },
+                { "setting": "planViewSettings.enduranceBoat" },
+                { "setting": "planViewSettings.enduranceOther" },
+                { "setting": "appSettings.batteryPercentRemainingAnnounce" }
+            ]
         }
     ]
 }

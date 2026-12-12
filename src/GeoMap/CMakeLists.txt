@@ -102,6 +102,7 @@ qt_add_qml_module(
         GeoMapMissionLabel.qml
         GeoMapMissionPath.qml
         GeoMapMissionSplitIndicator.qml
+        GeoMapNoFlyZones.qml
         GeoMapPathRibbon.qml
         GeoMapPin.qml
         GeoMapPolygon.qml

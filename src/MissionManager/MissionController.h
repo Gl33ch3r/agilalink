@@ -66,6 +66,10 @@ public:
     Q_PROPERTY(double               missionTotalDistance            READ missionTotalDistance           NOTIFY missionTotalDistanceChanged)
     Q_PROPERTY(double               missionPlannedDistance          READ missionPlannedDistance         NOTIFY missionPlannedDistanceChanged)
     Q_PROPERTY(double               missionTime                     READ missionTime                    NOTIFY missionTimeChanged)
+    Q_PROPERTY(double               missionTimeInWind               READ missionTimeInWind              NOTIFY missionTimeChanged)              ///< missionTime in the wind set
+    Q_PROPERTY(bool                 windTooStrong                   READ windTooStrong                  NOTIFY missionTimeChanged)              ///< Some leg cannot be flown in the wind set
+    Q_PROPERTY(double               windSpeed                       READ windSpeed                      WRITE setWindSpeed NOTIFY windChanged)  ///< m/s, 0 for still air
+    Q_PROPERTY(double               windDirection                   READ windDirection                  WRITE setWindDirection NOTIFY windChanged) ///< Degrees the wind blows from
     Q_PROPERTY(double               missionHoverDistance            READ missionHoverDistance           NOTIFY missionHoverDistanceChanged)
     Q_PROPERTY(double               missionCruiseDistance           READ missionCruiseDistance          NOTIFY missionCruiseDistanceChanged)
     Q_PROPERTY(double               missionHoverTime                READ missionHoverTime               NOTIFY missionHoverTimeChanged)
@@ -279,6 +283,12 @@ public:
     double  missionTotalDistance    (void) const { return _missionFlightStatus.totalDistance; }
     double  missionPlannedDistance  (void) const { return _missionFlightStatus.plannedDistance; }
     double  missionTime             (void) const { return _missionFlightStatus.totalTime; }
+    double  missionTimeInWind       (void) const { return _missionFlightStatus.totalTimeInWind; }
+    bool    windTooStrong           (void) const { return _missionFlightStatus.windTooStrong; }
+    double  windSpeed               (void) const { return _windSpeed; }
+    double  windDirection           (void) const { return _windDirection; }
+    void    setWindSpeed            (double windSpeed);
+    void    setWindDirection        (double windDirection);
     double  missionHoverDistance    (void) const { return _missionFlightStatus.hoverDistance; }
     double  missionHoverTime        (void) const { return _missionFlightStatus.hoverTime; }
     double  missionCruiseDistance   (void) const { return _missionFlightStatus.cruiseDistance; }
@@ -302,6 +312,7 @@ signals:
     void missionTotalDistanceChanged        (double missionTotalDistance);
     void missionPlannedDistanceChanged      (double missionPlannedDistance);
     void missionTimeChanged                 (void);
+    void windChanged                        (void);
     void missionHoverDistanceChanged        (double missionHoverDistance);
     void missionHoverTimeChanged            (void);
     void missionCruiseDistanceChanged       (double missionCruiseDistance);
@@ -406,6 +417,8 @@ private:
     bool                        _inRecalcSequence =             false;
     MissionFlightStatusCalculator _flightStatusCalc;
     MissionFlightStatus_t       _missionFlightStatus;
+    double                      _windSpeed =                    0;
+    double                      _windDirection =                0;
     AppSettings*                _appSettings =                  nullptr;
     double                      _progressPct =                  0;
     int                         _currentPlanViewSeqNum =        -1;

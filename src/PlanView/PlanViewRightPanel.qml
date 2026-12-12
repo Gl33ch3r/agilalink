@@ -4,12 +4,14 @@ import QtQuick.Layouts
 
 import QGroundControl
 import QGroundControl.Controls
+import QGroundControl.FlyView
 
 /// Mission tile beside the Plan view map: plan name and totals, the tabbed plan editor, then the file and vehicle
 /// actions. Slides off the right edge when closed so the map can use the width.
 Item {
     required property var editorMap
     required property var planMasterController
+    property var noFlyZones: null   ///< NoFlyZones checking the mission against the airports
 
     signal editingLayerChangeRequested(int layer)
     signal toolbarButtonClicked()
@@ -50,6 +52,103 @@ Item {
     }
 
     QGCPalette { id: qgcPal }
+
+    readonly property var _planVehicle: planMasterController.controllerVehicle
+    readonly property var _batteryGroup: _planVehicle && !_planVehicle.isOfflineEditingVehicle && _planVehicle.batteries.count
+                                         ? _planVehicle.batteries.get(0) : null
+    readonly property var _speedUnits: QGroundControl.unitsConversion.appSettingsSpeedUnitsString
+    readonly property bool _windKnown: planWeather.enabled && planWeather.valid
+
+    // The wind at the plan, which the mission time in wind and the battery check are worked out with
+    WeatherCheck {
+        id:             planWeather
+        vehicleKind:    PreFlightVehicleKind.of(root._planVehicle)
+        coordinate:     root._missionController.plannedHomePosition.isValid ? root._missionController.plannedHomePosition
+                                                                             : QGroundControl.flightMapPosition
+    }
+
+    Binding {
+        target:     root._missionController
+        property:   "windSpeed"
+        value:      root._windKnown ? planWeather.windSpeed : 0
+    }
+
+    Binding {
+        target:     root._missionController
+        property:   "windDirection"
+        value:      root._windKnown ? planWeather.windDirection : 0
+    }
+
+    MissionEndurance {
+        id:             endurance
+        vehicleKind:    PreFlightVehicleKind.of(root._planVehicle)
+        missionTime:    root._missionController.windTooStrong ? Infinity : root._missionController.missionTimeInWind
+        batteryPercent: root._batteryGroup && !isNaN(root._batteryGroup.percentRemaining.rawValue)
+                        ? root._batteryGroup.percentRemaining.rawValue : NaN
+    }
+
+    WeatherForecast {
+        id:             forecast
+        vehicleKind:    PreFlightVehicleKind.of(root._planVehicle)
+        coordinate:     planWeather.coordinate
+    }
+
+    FlightTimeHistory {
+        id:             flightHistory
+        vehicleKind:    PreFlightVehicleKind.of(root._planVehicle)
+    }
+
+    function _hourText(time) {
+        return Qt.formatTime(time, "HH:mm")
+    }
+
+    function _forecastText() {
+        const start = forecast.windowStart
+        const end = forecast.windowEnd
+        const hours = forecast.hours
+        if (start < 0) {
+            return qsTr("No good hour to fly in the next %1 hours").arg(hours.length)
+        }
+        const until = end < hours.length ? qsTr("until %1").arg(_hourText(hours[end].time))
+                                         : qsTr("for the next %1 hours").arg(hours.length - start)
+        return start === 0 ? qsTr("Good to fly now, %1").arg(until)
+                           : qsTr("Good to fly from %1, %2").arg(_hourText(hours[start].time)).arg(until)
+    }
+
+    function _batteryCheckText() {
+        const wind = _windKnown ? qsTr("in %1 %2 wind").arg(QGroundControl.unitsConversion.metersSecondToAppSettingsSpeedUnits(
+                                                               planWeather.windSpeed).toFixed(0)).arg(_speedUnits)
+                                : qsTr("in still air")
+        if (_missionController.windTooStrong) {
+            return qsTr("The wind is too strong to fly every leg")
+        }
+        const needs = _formatTime(_missionController.missionTimeInWind)
+        const has = _formatTime(endurance.availableTime)
+        if (endurance.passed) {
+            return qsTr("Battery lasts: the mission takes %1 %2, the battery gives %3").arg(needs).arg(wind).arg(has)
+        }
+        return endurance.batteriesNeeded > 1
+               ? qsTr("Not enough battery: the mission takes %1 %2, the battery gives %3 (%4 batteries)")
+                 .arg(needs).arg(wind).arg(has).arg(endurance.batteriesNeeded)
+               : qsTr("Not enough battery: the mission takes %1 %2, the battery gives %3").arg(needs).arg(wind).arg(has)
+    }
+
+    // Airport distances are kilometers or miles apart
+    function _distanceText(meters) {
+        const units = QGroundControl.unitsConversion.appSettingsHorizontalDistanceUnitsString
+        const distance = QGroundControl.unitsConversion.metersToAppSettingsHorizontalDistanceUnits(meters)
+        if (units === "m" && distance >= 1000) {
+            return qsTr("%1 km").arg((distance / 1000).toFixed(1))
+        }
+        if (units === "ft" && distance >= 5280) {
+            return qsTr("%1 mi").arg((distance / 5280).toFixed(1))
+        }
+        return distance.toFixed(0) + " " + units
+    }
+
+    function _airportName(zone) {
+        return zone.code !== "" && zone.code !== zone.name ? qsTr("%1 (%2)").arg(zone.name).arg(zone.code) : zone.name
+    }
 
     // Open/Close panel
     Item {
@@ -161,8 +260,121 @@ Item {
                     }
                     StatBox {
                         label: qsTr("Batteries")
-                        value: root._missionController.batteriesRequired < 0 ? "--"
-                                                                             : String(root._missionController.batteriesRequired)
+                        value: root._missionController.batteriesRequired >= 0 ? String(root._missionController.batteriesRequired)
+                                                                              : endurance.batteriesNeeded > 0 ? String(endurance.batteriesNeeded)
+                                                                                                              : "--"
+                    }
+                }
+
+                CheckRow {
+                    objectName: "planView_batteryCheck"
+                    visible:    root._missionController.missionTime > 0
+                    ok:         endurance.passed
+                    text:       root._batteryCheckText()
+                }
+
+                // The flight time learned from past flights, when it differs from the one set
+                RowLayout {
+                    objectName:         "planView_learnedFlightTime"
+                    Layout.fillWidth:   true
+                    visible:            flightHistory.flightCount > 0
+                    spacing:            ScreenTools.defaultFontPixelWidth
+
+                    readonly property int _learnedMinutes: Math.round(flightHistory.learnedEndurance / 60)
+
+                    QGCLabel {
+                        Layout.fillWidth:   true
+                        wrapMode:           Text.WordWrap
+                        font.pointSize:     ScreenTools.smallFontPointSize
+                        color:              qgcPal.textSecondary
+                        text: {
+                            let line = qsTr("Your last %1 flights show %2 min on a full battery")
+                                       .arg(Math.min(flightHistory.flightCount, 5)).arg(parent._learnedMinutes)
+                            if (flightHistory.trendPercent <= -10) {
+                                line += qsTr(", %1% less than your first flights: the batteries may be wearing out")
+                                        .arg(Math.round(-flightHistory.trendPercent))
+                            }
+                            return line
+                        }
+                    }
+
+                    QGCButton {
+                        text:       qsTr("Use")
+                        visible:    parent._learnedMinutes !== Math.round(endurance.enduranceTime / 60)
+                        onClicked:  flightHistory.applyToSettings()
+                    }
+                }
+
+                // The next hours of weather at the plan, green where they are good to fly
+                ColumnLayout {
+                    objectName:         "planView_forecast"
+                    Layout.fillWidth:   true
+                    Layout.topMargin:   ScreenTools.defaultFontPixelHeight * 0.25
+                    visible:            forecast.enabled && forecast.hours.length > 0
+                    spacing:            ScreenTools.defaultFontPixelHeight * 0.2
+
+                    QGCLabel {
+                        Layout.fillWidth:   true
+                        wrapMode:           Text.WordWrap
+                        font.pointSize:     ScreenTools.smallFontPointSize
+                        text:               root._forecastText()
+                    }
+
+                    Row {
+                        Layout.fillWidth:   true
+                        spacing:            2
+
+                        Repeater {
+                            model: forecast.hours
+
+                            Column {
+                                required property var modelData
+                                required property int index
+
+                                width:      (parent.width - parent.spacing * (forecast.hours.length - 1)) / forecast.hours.length
+                                spacing:    1
+
+                                Rectangle {
+                                    width:  parent.width
+                                    height: ScreenTools.defaultFontPixelHeight * 0.6
+                                    radius: 2
+                                    color:  modelData.ok ? qgcPal.colorGreen : qgcPal.colorRed
+                                    opacity: 0.85
+                                }
+
+                                QGCLabel {
+                                    width:                  parent.width
+                                    horizontalAlignment:    Text.AlignHCenter
+                                    font.pointSize:         ScreenTools.smallFontPointSize * 0.8
+                                    color:                  qgcPal.textSecondary
+                                    // Every third hour, so the labels fit
+                                    text:                   index % 3 === 0 ? Qt.formatTime(modelData.time, "HH") : ""
+                                }
+                            }
+                        }
+                    }
+                }
+
+                CheckRow {
+                    objectName: "planView_airportCheck"
+                    visible:    !!root.noFlyZones && root.noFlyZones.enabled && root._missionController.visualItems.count > 1
+                                && root.noFlyZones.conflicts.length === 0
+                    ok:         true
+                    text:       root.noFlyZones && root.noFlyZones.loading ? qsTr("Checking for airports nearby…")
+                                                                           : qsTr("No airport within %1").arg(
+                                                                                 root._distanceText(root.noFlyZones ? root.noFlyZones.radius : 0))
+                }
+
+                Repeater {
+                    model: root.noFlyZones && root.noFlyZones.enabled ? root.noFlyZones.conflicts : []
+
+                    CheckRow {
+                        required property var modelData
+
+                        objectName: "planView_airportConflict"
+                        ok:         false
+                        text:       qsTr("%1 from %2, closer than %3").arg(root._distanceText(modelData.distance))
+                                    .arg(root._airportName(modelData)).arg(root._distanceText(root.noFlyZones.radius))
                     }
                 }
             }
@@ -214,6 +426,32 @@ Item {
     function showFenceInspector() {
         _openPanel()
         planPanel.showFenceInspector()
+    }
+
+    /// A line of the plan checks: a green or red dot and what was found
+    component CheckRow: RowLayout {
+        property bool   ok
+        property string text
+
+        Layout.fillWidth:   true
+        spacing:            ScreenTools.defaultFontPixelWidth * 0.75
+
+        Rectangle {
+            Layout.alignment:       Qt.AlignTop
+            Layout.topMargin:       ScreenTools.defaultFontPixelHeight * 0.3
+            Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 0.5
+            Layout.preferredHeight: Layout.preferredWidth
+            radius:                 width / 2
+            color:                  parent.ok ? qgcPal.colorGreen : qgcPal.colorRed
+        }
+
+        QGCLabel {
+            Layout.fillWidth:   true
+            text:               parent.text
+            wrapMode:           Text.WordWrap
+            font.pointSize:     ScreenTools.smallFontPointSize
+            color:              parent.ok ? qgcPal.textSecondary : qgcPal.text
+        }
     }
 
     component StatBox: Rectangle {

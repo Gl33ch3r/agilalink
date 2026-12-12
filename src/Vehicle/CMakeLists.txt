@@ -7,6 +7,8 @@ target_sources(${CMAKE_PROJECT_NAME}
     PRIVATE
         Autotune.cpp
         Autotune.h
+        FlightTimeHistory.cc
+        FlightTimeHistory.h
         FTPController.cc
         FTPController.h
         FTPManager.cc
@@ -25,6 +27,8 @@ target_sources(${CMAKE_PROJECT_NAME}
         RemoteIDManager.h
         RequestMessageCoordinator.cc
         RequestMessageCoordinator.h
+        ReturnHomeCheck.cc
+        ReturnHomeCheck.h
         StandardModes.cc
         StandardModes.h
         TerrainProtocolHandler.cc

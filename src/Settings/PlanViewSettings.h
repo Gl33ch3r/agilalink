@@ -24,4 +24,12 @@ public:
     DEFINE_SETTINGFACT(vtolTransitionDistance)
     DEFINE_SETTINGFACT(geoMapCameraMode)
     DEFINE_SETTINGFACT(geoMapCameraTilt)
+    DEFINE_SETTINGFACT(noFlyZones)
+    DEFINE_SETTINGFACT(airportDistance)
+    DEFINE_SETTINGFACT(enduranceMultiRotor)
+    DEFINE_SETTINGFACT(enduranceFixedWing)
+    DEFINE_SETTINGFACT(enduranceVtol)
+    DEFINE_SETTINGFACT(enduranceRover)
+    DEFINE_SETTINGFACT(enduranceBoat)
+    DEFINE_SETTINGFACT(enduranceOther)
 };

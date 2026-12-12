@@ -147,6 +147,17 @@ GeoMapView {
         }
     }
 
+    NoFlyZones {
+        id: noFlyZones
+        coordinate: root._activeVehicle && root._activeVehicle.coordinate.isValid ? root._activeVehicle.coordinate : root.center
+    }
+
+    GeoMapNoFlyZones {
+        scene: root.scene
+        surfaceModel: root.surfaceModel
+        noFlyZones: noFlyZones
+    }
+
     GeoMapFlightPath {
         scene: root.scene
         surfaceModel: root.surfaceModel

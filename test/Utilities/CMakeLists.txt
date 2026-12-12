@@ -22,6 +22,8 @@ target_sources(
     PRIVATE
         DataRateTrackerTest.cc
         DataRateTrackerTest.h
+        NoFlyZonesTest.cc
+        NoFlyZonesTest.h
         QGCCommandLineParserTest.cc
         QGCCommandLineParserTest.h
         QGCMathTest.cc
@@ -34,6 +36,8 @@ target_sources(
         SplashWindowTest.h
         WeatherCheckTest.cc
         WeatherCheckTest.h
+        WeatherForecastTest.cc
+        WeatherForecastTest.h
 )
 
 target_include_directories(QGCUnitTests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -49,9 +53,11 @@ qt_add_resources(
 )
 
 add_qgc_test(DataRateTrackerTest LABELS Unit Utilities)
+add_qgc_test(NoFlyZonesTest LABELS Unit Utilities RESOURCE_LOCK PlanViewSettings)
 add_qgc_test(QGCCommandLineParserTest LABELS Unit Utilities)
 add_qgc_test(QGCMathTest LABELS Unit Utilities)
 add_qgc_test(QGCVersionCheckTest LABELS Unit Utilities)
 add_qgc_test(SecureMemoryTest LABELS Unit Utilities)
 add_qgc_test(SplashWindowTest LABELS Unit Utilities)
 add_qgc_test(WeatherCheckTest LABELS Unit Utilities)
+add_qgc_test(WeatherForecastTest LABELS Unit Utilities)

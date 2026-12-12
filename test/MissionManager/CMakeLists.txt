@@ -28,6 +28,8 @@ target_sources(
         MissionControllerManagerTest.h
         MissionControllerTest.cc
         MissionControllerTest.h
+        MissionEnduranceTest.cc
+        MissionEnduranceTest.h
         MissionItemTest.cc
         MissionItemTest.h
         MissionManagerTest.cc
@@ -138,6 +140,7 @@ add_qgc_test(LandingComplexItemTest LABELS Unit MissionManager)
 add_qgc_test(MissionCommandTreeEditorTest LABELS Integration MissionManager TIMEOUT ${QGC_TEST_TIMEOUT_EXTENDED})
 add_qgc_test(MissionCommandTreeTest LABELS Unit MissionManager)
 add_qgc_test(MissionControllerTest LABELS Integration MissionManager)
+add_qgc_test(MissionEnduranceTest LABELS Unit MissionManager RESOURCE_LOCK PlanViewSettings)
 add_qgc_test(MissionItemTest LABELS Unit MissionManager)
 add_qgc_test(MissionManagerTest LABELS Integration MissionManager)
 add_qgc_test(MissionSettingsTest LABELS Unit MissionManager)

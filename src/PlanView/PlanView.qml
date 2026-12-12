@@ -308,6 +308,41 @@ Item {
         }
     }
 
+    // The airports near the plan, and the legs that come too close to them
+    NoFlyZones {
+        id: noFlyZones
+        coordinate: _missionController.plannedHomePosition.isValid ? _missionController.plannedHomePosition : geoMap.center
+        path: {
+            // Followed again whenever the mission is worked out again
+            _missionController.missionTotalDistance
+            _missionController.visualItems.count
+            return _root._missionPath()
+        }
+    }
+
+    /// The places the mission passes, in order: home, each item's coordinates and the outline of each survey area
+    function _missionPath() {
+        const path = []
+        const items = _missionController.visualItems
+        for (let i = 0; i < items.count; i++) {
+            const item = items.get(i)
+            if (!item.specifiesCoordinate || item.isStandaloneCoordinate) {
+                continue
+            }
+            path.push(item.coordinate)
+            const area = item.surveyAreaPolygon || item.structurePolygon
+            if (area) {
+                for (let j = 0; j < area.path.length; j++) {
+                    path.push(area.path[j])
+                }
+            }
+            if (item.exitCoordinate.isValid && item.exitCoordinate !== item.coordinate) {
+                path.push(item.exitCoordinate)
+            }
+        }
+        return path
+    }
+
     Item {
         id: mainPlanViewArea
         anchors.left: parent.left
@@ -332,6 +367,7 @@ Item {
             rallyInteractive: _root._editingLayer == _root._layerRally
             fenceOpacity: _root._editingLayer == _root._layerFence ? 1 : _root._nonInteractiveOpacity
             fenceInteractive: _root._editingLayer == _root._layerFence
+            noFlyZones: noFlyZones
             showControls: true
             showScale: true
             controlsLeftMargin: _root._leftToolWidth + _root._toolsMargin
@@ -468,6 +504,7 @@ Item {
             width: _rightPanelWidth
             planMasterController: _planMasterController
             editorMap: _root.editorMap
+            noFlyZones: noFlyZones
             onEditingLayerChangeRequested: (layer) => _editingLayer = layer
         }
 

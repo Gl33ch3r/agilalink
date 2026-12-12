@@ -3,9 +3,10 @@
 # Core utilities, logging, file system helpers, and platform abstractions
 # ============================================================================
 
-target_sources(${CMAKE_PROJECT_NAME} PRIVATE AppMessages.cc AppMessages.h QGCCommandLineParser.cc
-                                             QGCCommandLineParser.h QGCVersionCheck.cc QGCVersionCheck.h
-                                             SplashWindow.cc SplashWindow.h WeatherCheck.cc WeatherCheck.h
+target_sources(${CMAKE_PROJECT_NAME} PRIVATE AppMessages.cc AppMessages.h NoFlyZones.cc NoFlyZones.h
+                                             QGCCommandLineParser.cc QGCCommandLineParser.h QGCVersionCheck.cc
+                                             QGCVersionCheck.h SplashWindow.cc SplashWindow.h WeatherCheck.cc WeatherCheck.h
+                                             WeatherForecast.cc WeatherForecast.h
 )
 
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} Compression)

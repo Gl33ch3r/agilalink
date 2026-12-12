@@ -1417,6 +1417,28 @@ bool MissionController::_isFlyThroughWaypointItem(VisualMissionItem* visualItem)
     return simpleItem && isFlyThroughCommand(simpleItem->mavCommand(), simpleItem->missionItem().param1());
 }
 
+void MissionController::setWindSpeed(double windSpeed)
+{
+    windSpeed = qIsFinite(windSpeed) ? qMax(0.0, windSpeed) : 0.0;
+    if (_windSpeed == windSpeed) {
+        return;
+    }
+    _windSpeed = windSpeed;
+    emit windChanged();
+    emit _recalcMissionFlightStatusSignal();
+}
+
+void MissionController::setWindDirection(double windDirection)
+{
+    windDirection = qIsFinite(windDirection) ? windDirection : 0.0;
+    if (_windDirection == windDirection) {
+        return;
+    }
+    _windDirection = windDirection;
+    emit windChanged();
+    emit _recalcMissionFlightStatusSignal();
+}
+
 void MissionController::_recalcMissionFlightStatus()
 {
     if (!_visualItems->count()) {
@@ -1425,6 +1447,7 @@ void MissionController::_recalcMissionFlightStatus()
 
     qCDebug(MissionControllerLog) << "_recalcMissionFlightStatus";
 
+    _flightStatusCalc.setWind(_windSpeed, _windDirection);
     _flightStatusCalc.recalc(
         _visualItems, _settingsItem, _controllerVehicle, _managerVehicle, _appSettings, _planViewSettings,
         _missionStartsInVTOLMulticopterMode);

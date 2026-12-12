@@ -21,11 +21,6 @@ namespace {
 
 constexpr int kWeatherTimeoutMs = 20000;
 
-bool isThunderstorm(int weatherCode)
-{
-    return (weatherCode >= 95) && (weatherCode <= 99);
-}
-
 }  // namespace
 
 WeatherCheck::WeatherCheck(QObject* parent, QNetworkAccessManager* networkManager)
@@ -182,20 +177,25 @@ double WeatherCheck::windLimit() const
 
 Fact* WeatherCheck::_windLimitFact() const
 {
+    return windLimitFact(_vehicleKind);
+}
+
+Fact* WeatherCheck::windLimitFact(const QString& vehicleKind)
+{
     FlyViewSettings* const settings = SettingsManager::instance()->flyViewSettings();
-    if (_vehicleKind == QStringLiteral("multiRotor")) {
+    if (vehicleKind == QStringLiteral("multiRotor")) {
         return settings->windLimitMultiRotor();
     }
-    if (_vehicleKind == QStringLiteral("fixedWing")) {
+    if (vehicleKind == QStringLiteral("fixedWing")) {
         return settings->windLimitFixedWing();
     }
-    if (_vehicleKind == QStringLiteral("vtol")) {
+    if (vehicleKind == QStringLiteral("vtol")) {
         return settings->windLimitVtol();
     }
-    if (_vehicleKind == QStringLiteral("rover")) {
+    if (vehicleKind == QStringLiteral("rover")) {
         return settings->windLimitRover();
     }
-    if (_vehicleKind == QStringLiteral("boat")) {
+    if (vehicleKind == QStringLiteral("boat")) {
         return settings->windLimitBoat();
     }
     return settings->windLimitOther();

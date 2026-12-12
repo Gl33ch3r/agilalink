@@ -7,6 +7,8 @@ struct MissionFlightStatus_t {
     double                      totalDistance;
     double                      plannedDistance;
     double                      totalTime;
+    double                      totalTimeInWind;        ///< totalTime with the wind set on the calculator
+    bool                        windTooStrong;          ///< some leg cannot be flown against the wind
     double                      hoverDistance;
     double                      hoverTime;
     double                      cruiseDistance;

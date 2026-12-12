@@ -38,6 +38,8 @@ target_sources(
         MissionCommandUIInfo.h
         MissionController.cc
         MissionController.h
+        MissionEndurance.cc
+        MissionEndurance.h
         MissionFlightStatus.h
         MissionFlightStatusCalculator.cc
         MissionFlightStatusCalculator.h

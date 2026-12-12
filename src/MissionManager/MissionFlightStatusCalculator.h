@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QtCore/QtNumeric>
+
 #include "MissionFlightStatus.h"
 
 class AppSettings;
@@ -32,6 +34,14 @@ public:
                 PlanViewSettings* planViewSettings,
                 bool missionStartsInVTOLMulticopterMode);
 
+    /// The wind the flight times in wind are worked out with: speed in m/s, direction in degrees it blows from
+    void setWind(double speed, double fromDirection);
+
+    /// How many times longer a leg takes in the wind than in still air, at airspeed on course (degrees, NaN for a
+    /// leg flown back and forth in any direction, which is taken as flown along the wind). Infinite when the wind
+    /// stops the vehicle.
+    static double windTimeFactor(double airspeed, double course, double windSpeed, double windFromDirection);
+
     const MissionFlightStatus_t& status() const { return _status; }
     double minAMSLAltitude() const { return _minAMSLAltitude; }
     double maxAMSLAltitude() const { return _maxAMSLAltitude; }
@@ -44,13 +54,17 @@ public:
 
 private:
     void _updateBatteryInfo(int waypointIndex);
-    void _addHoverTime(double hoverTime, double hoverDistance, int waypointIndex);
-    void _addCruiseTime(double cruiseTime, double cruiseDistance, int waypointIndex);
+    void _addHoverTime(double hoverTime, double hoverDistance, int waypointIndex, double windFactor = 1);
+    void _addCruiseTime(double cruiseTime, double cruiseDistance, int waypointIndex, double windFactor = 1);
+    void _addTimeInWind(double time, double windFactor);
+    /// @param course of the leg in degrees, NaN when it has no single direction
     void _addTimeDistance(Vehicle* controllerVehicle, bool vtolInHover,
                           double hoverTime, double cruiseTime, double extraTime,
-                          double distance, int seqNum);
+                          double distance, int seqNum, double course = qQNaN());
 
     MissionFlightStatus_t _status {};
     double _minAMSLAltitude = 0;
     double _maxAMSLAltitude = 0;
+    double _windSpeed = 0;
+    double _windFromDirection = 0;
 };

@@ -28,6 +28,7 @@ GeoMapView {
     property bool rallyInteractive: false                      ///< Rally points can be selected and the current one dragged
     property real fenceOpacity: 1                              ///< Dims the fence while another layer is edited
     property bool fenceInteractive: false                      ///< The selected fence can be edited on the map
+    property var noFlyZones: null                              ///< NoFlyZones of the airports drawn under the plan
 
     /// How long the camera mode and tilt must be unchanged before they are saved. They change every frame of a gesture
     /// or animation; the delay matches the one for the shared map position, zoom and heading.
@@ -169,6 +170,12 @@ GeoMapView {
             surfaceModel: root.surfaceModel
             vehicle: object
         }
+    }
+
+    GeoMapNoFlyZones {
+        scene: root.scene
+        surfaceModel: root.surfaceModel
+        noFlyZones: root.noFlyZones
     }
 
     GeoMapMissionPath {

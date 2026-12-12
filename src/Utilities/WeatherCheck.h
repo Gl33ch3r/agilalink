@@ -83,6 +83,10 @@ public:
     static std::optional<Conditions> parseReply(const QByteArray& reply);
     static Verdict evaluate(const Conditions& conditions, double windLimit);
     static QString describe(int weatherCode);
+    /// True for the WMO codes of a thunderstorm
+    static bool isThunderstorm(int weatherCode) { return (weatherCode >= 95) && (weatherCode <= 99); }
+    /// The Fly View setting of the wind limit for a vehicle kind
+    static Fact* windLimitFact(const QString& vehicleKind);
     /// True when conditions fetched at  updated for  from no longer hold at  now for  here
     static bool isStale(const QDateTime& updated, const QGeoCoordinate& from, const QDateTime& now,
                         const QGeoCoordinate& here);
