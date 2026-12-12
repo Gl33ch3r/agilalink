@@ -81,6 +81,16 @@ GeoMapView {
         handleChanges()
     }
 
+    /// Starts a new set framed on region (a QGeoShape), such as the area of a mission
+    function addNewSetForRegion(region) {
+        addNewSet()
+        // Fitted once the editor has its size
+        Qt.callLater(function() {
+            _map.setVisibleRegion(region)
+            handleChanges()
+        })
+    }
+
     function showInfo() {
         isMapInteractive = false
         if (!tileSet.defaultSet) {

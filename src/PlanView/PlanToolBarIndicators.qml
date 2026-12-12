@@ -2,8 +2,10 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs
+import QtPositioning
 
 import QGroundControl
+import QGroundControl.AppSettings
 import QGroundControl.Controls
 import QGroundControl.FactControls
 import QGroundControl.Toolbar
@@ -31,6 +33,42 @@ RowLayout {
 
     function _uploadClicked() {
         _planMasterController.upload()
+    }
+
+    /// Opens the offline map editor on the plan's area, with a margin around it, or on the map view without a plan
+    function _saveMapClicked() {
+        const editor = offlineMapEditorComponent.createObject(mainWindow.contentItem)
+        let north = -90, south = 90, east = -180, west = 180
+        const extend = (coordinate) => {
+            if (coordinate && coordinate.isValid) {
+                north = Math.max(north, coordinate.latitude)
+                south = Math.min(south, coordinate.latitude)
+                east = Math.max(east, coordinate.longitude)
+                west = Math.min(west, coordinate.longitude)
+            }
+        }
+        for (let i = 0; i < _visualItems.count; i++) {
+            const item = _visualItems.get(i)
+            if (!item.specifiesCoordinate) {
+                continue
+            }
+            extend(item.coordinate)
+            extend(item.exitCoordinate)
+            const area = item.surveyAreaPolygon || item.structurePolygon
+            if (area) {
+                for (let j = 0; j < area.path.length; j++) {
+                    extend(area.path[j])
+                }
+            }
+        }
+        if (north < south) {
+            editor.addNewSet()
+            return
+        }
+        // A fifth of the plan's size around it, and never less than about 500 m
+        const margin = Math.max((north - south) * 0.2, (east - west) * 0.2, 0.005)
+        editor.addNewSetForRegion(QtPositioning.rectangle(QtPositioning.coordinate(north + margin, west - margin),
+                                                          QtPositioning.coordinate(south - margin, east + margin)))
     }
 
     function _downloadClicked() {
@@ -180,6 +218,16 @@ RowLayout {
     }
 
     Component {
+        id: offlineMapEditorComponent
+
+        OfflineMapEditor {
+            objectName:     "planView_offlineMapEditor"
+            anchors.fill:   parent
+            z:              QGroundControl.zOrderTopMost
+        }
+    }
+
+    Component {
         id: hamburgerDropPanelComponent
 
         DropPanel {
@@ -210,6 +258,17 @@ RowLayout {
                         onClicked: {
                             dropPanel.close()
                             _saveAsKMLClicked()
+                        }
+                    }
+
+                    QGCButton {
+                        objectName: "planToolbar_saveMapButton"
+                        Layout.fillWidth: true
+                        text: qsTr("Save map for offline use")
+
+                        onClicked: {
+                            dropPanel.close()
+                            _saveMapClicked()
                         }
                     }
 
