@@ -1,63 +1,113 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Dronecode/UX-Design/35d8148a8a0559cd4bcf50bfa2c94614983cce91/QGC/Branding/Deliverables/QGC_RGB_Logo_Horizontal_Positive_PREFERRED/QGC_RGB_Logo_Horizontal_Positive_PREFERRED.svg" alt="QGroundControl Logo" width="500">
+  <img src=".github/assets/readme/logo.svg" alt="AgilaLink logo" width="120">
+</p>
+
+<h1 align="center">AgilaLink</h1>
+
+<p align="center">
+  <b>A ground control station for drones, planes, VTOLs and boats.</b><br>
+  Plan, fly and set up any MAVLink vehicle running ArduPilot or PX4.
 </p>
 
 <p align="center">
-  <a href="https://github.com/mavlink/QGroundControl/releases"><img src="https://img.shields.io/github/v/release/mavlink/QGroundControl" alt="Latest Release"></a>
-  <a href="https://github.com/mavlink/qgroundcontrol/blob/master/.github/COPYING.md"><img src="https://img.shields.io/github/license/mavlink/QGroundControl" alt="License"></a>
-  <a href="https://github.com/mavlink/QGroundControl/actions/workflows/linux.yml"><img src="https://github.com/mavlink/QGroundControl/actions/workflows/linux.yml/badge.svg" alt="Linux Build"></a>
-  <a href="https://securityscorecards.dev/viewer/?uri=github.com/mavlink/qgroundcontrol"><img src="https://img.shields.io/ossf-scorecard/github.com/mavlink/qgroundcontrol?label=openssf%20scorecard" alt="OpenSSF Scorecard"></a>
-  <a href="https://crowdin.com/project/qgroundcontrol"><img src="https://badges.crowdin.net/qgroundcontrol/localized.svg" alt="Crowdin"></a>
-  <a href="https://discord.com/channels/1022170275984457759/1022185820683255908"><img src="https://img.shields.io/discord/1022170275984457759?logo=discord&logoColor=white&label=Discord" alt="Dronecode Discord"></a>
-  <a href="https://doi.org/10.5281/zenodo.595404"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.595404.svg" alt="DOI"></a>
+  <img src="https://img.shields.io/badge/Qt-6.12-41CD52?logo=qt&logoColor=white" alt="Qt 6.12">
+  <img src="https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white" alt="C++20">
+  <img src="https://img.shields.io/badge/ArduPilot-supported-1f6feb" alt="ArduPilot">
+  <img src="https://img.shields.io/badge/PX4-supported-1f6feb" alt="PX4">
+  <img src="https://img.shields.io/badge/license-Apache%202.0%20%2F%20GPLv3-8b74ff" alt="License">
 </p>
-
-**QGroundControl** (QGC) is a Ground Control Station (GCS) for UAVs, providing full flight control
-and mission planning for any *MAVLink-enabled* drone, including *PX4* and *ArduPilot* platforms.
-
-## Features
-
-- **Mission planning** — plan, edit, and fly autonomous waypoint, survey, and structure-scan missions.
-- **Live Fly View** — real-time flight display with map, instruments, and full vehicle telemetry.
-- **Vehicle setup** — guided wizards for sensor calibration, radio, flight modes, and power.
-- **Parameter tuning** — inspect and edit every vehicle parameter through the Fact System.
-- **Video streaming** — GStreamer-based UDP RTP / RTSP video with recording in the Flight Display.
-- **Multi-vehicle** — connect to and monitor multiple vehicles simultaneously.
-- **MAVLink tooling** — built-in MAVLink Inspector, console, and log download/analysis.
-- **Cross-platform** — Windows, macOS, Linux, Android, and iOS from a single codebase.
-
-## Download
-
-Grab the latest stable build for your platform, or see all assets on the
-[releases page](https://github.com/mavlink/QGroundControl/releases/latest):
 
 <p align="center">
-  <a href="https://github.com/mavlink/QGroundControl/releases/latest/download/QGroundControl-installer-AMD64.exe"><img src="https://img.shields.io/badge/Windows-0078D6?logo=windows&logoColor=white" alt="Windows"></a>
-  <a href="https://github.com/mavlink/QGroundControl/releases/latest/download/QGroundControl.dmg"><img src="https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white" alt="macOS"></a>
-  <a href="https://github.com/mavlink/QGroundControl/releases/latest/download/QGroundControl-x86_64.AppImage"><img src="https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black" alt="Linux (AppImage)"></a>
-  <a href="https://github.com/mavlink/QGroundControl/releases/latest/download/QGroundControl.apk"><img src="https://img.shields.io/badge/Android-3DDC84?logo=android&logoColor=white" alt="Android"></a>
+  <img src=".github/assets/readme/fly.jpg" alt="Fly view with live weather, attitude, altitude, speed and battery tiles" width="100%">
 </p>
 
-## Links
+AgilaLink is built on [QGroundControl](https://github.com/mavlink/qgroundcontrol) with a redesigned
+dark interface: a slim navigation rail, a command search (<kbd>Ctrl</kbd>+<kbd>K</kbd>), and the
+flight data laid out as tiles. It keeps everything QGroundControl does and adds tools for setting up
+and checking a vehicle before it flies.
 
-- [Official Website](https://qgroundcontrol.com)
-- [User Manual](https://docs.qgroundcontrol.com/master/en/qgc-user-guide/)
-- [Developer Guide](https://docs.qgroundcontrol.com/master/en/qgc-dev-guide/) / [Build Instructions](https://docs.qgroundcontrol.com/master/en/qgc-dev-guide/getting_started/)
-- [Discussion & Support](https://docs.qgroundcontrol.com/master/en/qgc-user-guide/support/support.html)
-- [Dronecode Discord](https://discord.com/channels/1022170275984457759/1022185820683255908)
-- [Security Policy](.github/SECURITY.md)
-- [Code of Conduct](.github/CODE_OF_CONDUCT.md)
-- [License](https://github.com/mavlink/qgroundcontrol/blob/master/.github/COPYING.md)
+## Highlights
+
+### Set up any airframe
+
+Pick what you're building from pictures, and AgilaLink writes the frame and output parameters for you.
+
+<p align="center">
+  <img src=".github/assets/readme/frame.jpg" alt="Frame page listing fixed-wing, VTOL and copter types" width="100%">
+</p>
+
+- **ArduPilot frames:** six fixed-wing types (conventional, V-tail, delta, twin boom, twin motor,
+  glider), twelve VTOL types (quadplanes, tiltrotors and tailsitters), all copter frames,
+  helicopters and boats.
+- **Wiring included:** control surfaces, motors and tilt servos are assigned to outputs, and the
+  vehicle is rebooted once it has confirmed every parameter. If it rejects one, nothing is rebooted.
+- **PX4 airframes** use the same frame pictures.
+
+### Know before you fly
+
+- **Preflight checklists** for each vehicle type, including boats. Add your own checks, and
+  override when you need to.
+- **Weather check** from [Open-Meteo](https://open-meteo.com): wind, gusts, rain and thunderstorms
+  at the vehicle, compared with a wind limit you set for each vehicle type.
+- **Setup overview** showing what's done and the current settings at a glance.
+
+<p align="center">
+  <img src=".github/assets/readme/setup.jpg" alt="Vehicle setup overview with required steps and current settings" width="100%">
+</p>
+
+### See it in 3D
+
+- Satellite imagery draped over real terrain relief.
+- Buildings downloaded from OpenStreetMap around the vehicle, with a warning when a mission leg
+  passes through or too close above one.
+- The mission path and the track already flown, drawn in the scene.
+
+### Plan and review
+
+- Mission, fence and rally planning in a single side panel.
+- **Log replay with video:** replay a telemetry log and the recording from that flight plays
+  alongside it, in sync.
+
+<p align="center">
+  <img src=".github/assets/readme/plan.jpg" alt="Plan view with the mission panel" width="100%">
+</p>
+
+### Plus everything from QGroundControl
+
+Survey and structure-scan missions, sensor and radio calibration, parameter editing,
+GStreamer video, multiple vehicles at once, the MAVLink Inspector and onboard log download.
+
+## Building
+
+AgilaLink builds like QGroundControl. You need **Qt 6.12** and **CMake**. On Windows, you also need
+**Visual Studio 2022 Build Tools**.
+
+```bash
+just configure   # configure build/ with the default preset
+just build       # build it
+just test        # run the unit and integration tests
+```
+
+Without `just`, run `cmake --preset default` and then `cmake --build build --config Debug`.
+See [tools/README.md](tools/README.md) for every recipe and
+[the QGroundControl build guide](https://docs.qgroundcontrol.com/master/en/qgc-dev-guide/getting_started/)
+for setting up Qt on each platform.
+
+### Map tokens
+
+The Mapbox imagery and terrain need your own Mapbox token. Enter it in
+**Settings → Maps → Tokens**. It is saved in your local settings file and is never part of the source.
 
 ## Contributing
 
-QGC is open source and welcomes contributions. See [AGENTS.md](AGENTS.md) for build/test/lint
-commands and coding conventions, and [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md) for
-architecture patterns and the contribution workflow.
+Read [AGENTS.md](AGENTS.md) for the build, test and lint commands, and
+[CODING_STYLE.md](CODING_STYLE.md) for the conventions. Contributions must be compatible with both
+licenses below.
 
-QGC's interface is translated by the community — help translate it into your language on
-[Crowdin](https://crowdin.com/project/qgroundcontrol).
+## License and credits
 
-## Star History
-
-[![Star History Chart](https://star-history.dera.page/svg?repos=mavlink/qgroundcontrol&type=date&legend=top-left)](https://star-history.dera.page/#mavlink/qgroundcontrol&type=date&legend=top-left)
+AgilaLink is a fork of [QGroundControl](https://github.com/mavlink/qgroundcontrol) by the
+Dronecode Project and its contributors. Like QGroundControl, it is dual-licensed under
+[Apache 2.0](LICENSE-APACHE) and [GPL v3](LICENSE-GPL); see [COPYING](.github/COPYING.md).
+Weather data comes from [Open-Meteo](https://open-meteo.com), and building data is
+© [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
