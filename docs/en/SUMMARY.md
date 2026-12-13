@@ -1,5 +1,17 @@
 # Sidebar
 
+- [AgilaLink GCS guide](agilalink-guide/index.md)
+  - [Getting started](agilalink-guide/getting-started.md)
+  - [Finding your way around](agilalink-guide/interface.md)
+  - [Setting up a vehicle](agilalink-guide/setup.md)
+  - [Planning a mission](agilalink-guide/planning.md)
+  - [Flying](agilalink-guide/flying.md)
+  - [After the flight](agilalink-guide/after-flight.md)
+  - [Boats](agilalink-guide/boats.md)
+  - [Android](agilalink-guide/android.md)
+  - [Settings reference](agilalink-guide/settings.md)
+  - [Troubleshooting](agilalink-guide/troubleshooting.md)
+  - [Safety and the rules](agilalink-guide/safety.md)
 - [Overview](qgc-user-guide/index.md)
   - [What's New](qgc-user-guide/getting_started/whats_new.md)
   - [Download and Install](qgc-user-guide/getting_started/download_and_install.md)
