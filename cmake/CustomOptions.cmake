@@ -202,8 +202,9 @@ set(QGC_QT_ANDROID_MIN_SDK_VERSION
     "${QGC_CONFIG_ANDROID_MIN_SDK}"
     CACHE STRING "Android minimum SDK version"
 )
+# AgilaLink installs beside QGroundControl, so it has its own package identifier
 set(QGC_ANDROID_PACKAGE_NAME
-    "${QGC_PACKAGE_NAME}"
+    "com.agilalink.gcs"
     CACHE STRING "Android package identifier"
 )
 set(QGC_ANDROID_PACKAGE_SOURCE_DIR
