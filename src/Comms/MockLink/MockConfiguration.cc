@@ -190,6 +190,9 @@ QGeoCoordinate MockConfiguration::homeCoordinate(HomeLocation location)
             return QGeoCoordinate(47.6305111, -122.0863806, 9.26);
         case HomeLocationLagunaDeBay:
             return QGeoCoordinate(14.4300, 121.1200, 1.0);
+        case HomeLocationManilaBay:
+            // Mid-bay, clear of the shore and the Manila and Cavite anchorages
+            return QGeoCoordinate(14.5500, 120.7800, 0.0);
         case HomeLocationPX4SITL:
             break;
     }

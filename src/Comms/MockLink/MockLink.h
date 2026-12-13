@@ -441,6 +441,7 @@ private:
     void _respondWithAutopilotVersion();
     void _sendRCChannels();
     void _sendADSBVehicles();
+    void _sendAISVessels();
     void _sendGeneralMetaData();
     void _sendRemoteIDArmStatus();
     /// Queues send onto the worker thread, where it runs only while connected over a normal-latency link
@@ -544,7 +545,8 @@ private:
     bool _inNSH = false;
 
     uint8_t _mavBaseMode = MAV_MODE_FLAG_MANUAL_INPUT_ENABLED | MAV_MODE_FLAG_CUSTOM_MODE_ENABLED;
-    uint32_t _mavCustomMode = PX4CustomMode::MANUAL;
+    // Each firmware's own manual mode: ArduPilot's mode 0 is Manual on Plane and Rover, Stabilize on Copter and Sub
+    uint32_t _mavCustomMode = (_firmwareType == MAV_AUTOPILOT_ARDUPILOTMEGA) ? 0u : static_cast<uint32_t>(PX4CustomMode::MANUAL);
 
     QElapsedTimer _runningTime;
     static constexpr int kTestParamRequestListBatch = 25;
@@ -680,6 +682,19 @@ private:
         double altitude = 0.0;                      ///< Store unique altitude for each vehicle
     };
     QList<ADSBVehicle> _adsbVehicles;               ///< Store data for multiple ADS-B vehicles
+
+    /// Ships a simulated boat's AIS receiver hears
+    struct AISVessel {
+        uint32_t mmsi = 0;
+        const char *name = "";
+        uint8_t type = 0;
+        uint8_t navStatus = 0;
+        QGeoCoordinate start;
+        QGeoCoordinate coordinate;
+        double course = 0.0;
+        double speed = 0.0;                         ///< m/s
+    };
+    QList<AISVessel> _aisVessels;
     QList<QGeoCoordinate> _adsbVehicleCoordinates;  ///< List for multiple vehicles
     static constexpr int _numberOfVehicles = 5;     ///< Number of ADS-B vehicles
     double _adsbAngles[_numberOfVehicles]{};        ///< Array for angles of each vehicle

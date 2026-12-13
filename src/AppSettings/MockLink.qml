@@ -83,6 +83,13 @@ Rectangle {
                 // Entries are ordered supported firmwares first, Generic last resort
                 readonly property var selectedEntry: _vehicleEntries[Math.max(currentIndex, 0)]
                 readonly property bool apmSelected: selectedEntry.firmware === MAVLinkEnums.MAV_AUTOPILOT_ARDUPILOTMEGA
+
+                // A boat starts on the water: Manila Bay, unless a water location is already chosen
+                onActivated: {
+                    if (selectedEntry.vehicle === MAVLinkEnums.MAV_TYPE_SURFACE_BOAT && homeLocationCombo.currentIndex < 3) {
+                        homeLocationCombo.currentIndex = 4
+                    }
+                }
             }
             LabelledComboBox {
                 id:                 homeLocationCombo
@@ -92,7 +99,8 @@ Rectangle {
                     qsTr("PX4 SITL Default"),
                     qsTr("ArduPilot SITL Default"),
                     qsTr("Terrain Test"),
-                    qsTr("Laguna de Bay (water)")
+                    qsTr("Laguna de Bay (water)"),
+                    qsTr("Manila Bay (water)")
                 ]
             }
             LabelledComboBox {

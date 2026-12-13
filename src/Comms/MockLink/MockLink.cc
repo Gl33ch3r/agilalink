@@ -446,6 +446,9 @@ void MockLink::run1HzTasks()
     if (_enableADSB) {
         _sendADSBVehicles();
     }
+    if (_vehicleType == MAV_TYPE_SURFACE_BOAT) {
+        _sendAISVessels();
+    }
     if (_vehicleType != MAV_TYPE_SUBMARINE) {
         _sendRemoteIDArmStatus();
     }
@@ -3362,6 +3365,63 @@ void MockLink::_sendADSBVehicles()
             0  // Squawk code
         );
         respondWithMavlinkMessage(responseMsg);
+    }
+}
+
+void MockLink::_sendAISVessels()
+{
+    if (_aisVessels.isEmpty()) {
+        const QGeoCoordinate home(_vehicleLatitude, _vehicleLongitude);
+        // One heading straight for the boat, one crossing south of it and one at anchor
+        const QGeoCoordinate cargoStart = home.atDistanceAndAzimuth(1800, 45);
+        _aisVessels = {
+            {563012300, "MANILA STAR", 70, 0, cargoStart, cargoStart, cargoStart.azimuthTo(home), 6.0},
+            {548771200, "BANCA RAPIDO", 30, 7, home.atDistanceAndAzimuth(900, 200), home.atDistanceAndAzimuth(900, 200), 95.0, 3.0},
+            {548003400, "PILOT TWO", 50, 1, home.atDistanceAndAzimuth(2200, 280), home.atDistanceAndAzimuth(2200, 280), 0.0, 0.0},
+        };
+    }
+
+    const QGeoCoordinate home(_vehicleLatitude, _vehicleLongitude);
+    for (AISVessel &vessel : _aisVessels) {
+        if (vessel.speed > 0) {
+            vessel.coordinate = vessel.coordinate.atDistanceAndAzimuth(vessel.speed, vessel.course);
+            // Back to the start once well past, so the encounter repeats
+            if (vessel.coordinate.distanceTo(home) > 3000) {
+                vessel.coordinate = vessel.start;
+            }
+        }
+
+        QByteArray name(vessel.name);
+        name.resize(MAVLINK_MSG_AIS_VESSEL_FIELD_NAME_LEN);
+        QByteArray callsign = QByteArray::number(vessel.mmsi % 10000).prepend("DU");
+        callsign.resize(MAVLINK_MSG_AIS_VESSEL_FIELD_CALLSIGN_LEN);
+
+        mavlink_message_t message{};
+        (void) mavlink_msg_ais_vessel_pack_chan(
+            _vehicleSystemId,
+            _vehicleComponentId,
+            _outgoingMavlinkChannel,
+            &message,
+            vessel.mmsi,
+            static_cast<int32_t>(vessel.coordinate.latitude() * 1e7),
+            static_cast<int32_t>(vessel.coordinate.longitude() * 1e7),
+            // A ship at anchor reports no course, and here no heading either
+            vessel.speed > 0 ? static_cast<uint16_t>(vessel.course * 100) : static_cast<uint16_t>(36000),
+            vessel.speed > 0 ? static_cast<uint16_t>(vessel.course * 100) : static_cast<uint16_t>(UINT16_MAX),
+            static_cast<uint16_t>(vessel.speed * 100),
+            0,
+            vessel.navStatus,
+            vessel.type,
+            vessel.type == 70 ? 120 : 8,   // bow
+            vessel.type == 70 ? 40 : 4,    // stern
+            vessel.type == 70 ? 12 : 2,    // port
+            vessel.type == 70 ? 12 : 2,    // starboard
+            callsign.constData(),
+            name.constData(),
+            1,
+            (vessel.speed > 0 ? AIS_FLAGS_VALID_COG : 0) | AIS_FLAGS_VALID_VELOCITY | AIS_FLAGS_VALID_DIMENSIONS
+                | AIS_FLAGS_VALID_CALLSIGN | AIS_FLAGS_VALID_NAME);
+        respondWithMavlinkMessage(message);
     }
 }
 

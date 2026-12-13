@@ -91,6 +91,7 @@ public:
         HomeLocationArduPilotSITL,  ///< ArduPilot SITL default (CMAC, Canberra)
         HomeLocationTerrainTest,    ///< Location with good terrain elevation variation
         HomeLocationLagunaDeBay,    ///< Open water on Laguna de Bay, Philippines, for boats
+        HomeLocationManilaBay,      ///< Open water in Manila Bay, Philippines, for boats; the boat vehicles' default
     };
     Q_ENUM(HomeLocation)
 
@@ -214,8 +215,8 @@ public:
     /// Out-of-range values (e.g. corrupted settings) map to HomeLocationPX4SITL.
     static HomeLocation homeLocationFromInt(int value)
     {
-        return ((value >= HomeLocationPX4SITL) && (value <= HomeLocationLagunaDeBay)) ? static_cast<HomeLocation>(value)
-                                                                                      : HomeLocationPX4SITL;
+        return ((value >= HomeLocationPX4SITL) && (value <= HomeLocationManilaBay)) ? static_cast<HomeLocation>(value)
+                                                                                    : HomeLocationPX4SITL;
     }
 
     /// Home coordinate, altitude AMSL, for the given location
