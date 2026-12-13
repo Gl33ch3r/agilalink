@@ -33,6 +33,7 @@ Item {
     readonly property real _padding:          ScreenTools.defaultFontPixelHeight
     readonly property real _cardRadius:       ScreenTools.defaultFontPixelHeight * 1.125
     readonly property real _bigPointSize:     ScreenTools.defaultFontPointSize * 1.75
+    readonly property var  _closestVessel:    QGroundControl.aisVesselManager.enabled ? QGroundControl.aisVesselManager.closestAlert : null
 
     width:          collapsed ? collapsedWidth : expandedWidth
     implicitHeight: collapsed ? compactCard.implicitHeight : cards.implicitHeight
@@ -203,7 +204,7 @@ Item {
             rows.push({
                 // Not ready until the airports nearby are known
                 ok:     nearest ? nearest.distance >= airports.radius : (!airports.loading && airports.errorString === ""),
-                label:  qsTr("Airport"),
+                label:  airports.kind === NoFlyZones.Seaports ? qsTr("Seaport") : qsTr("Airport"),
                 value:  nearest ? qsTr("%1 · keep %2").arg(_distanceText(nearest.distance)).arg(_distanceText(airports.radius))
                                 : (airports.loading ? qsTr("checking…") : (airports.errorString !== "" ? qsTr("no data") : qsTr("none near")))
             })
@@ -241,6 +242,66 @@ Item {
         width:      parent.width
         spacing:    ScreenTools.defaultFontPixelHeight * 0.625
         visible:    !control.collapsed
+
+        // ---- A ship coming close, first while it lasts ----
+
+        OverlayCard {
+            objectName: "flyTelemetry_vessel"
+            visible:    !!control._closestVessel
+            title:      qsTr("Vessel close")
+            detail:     QGroundControl.aisVesselManager.alertCount > 1 ? qsTr("%1 alerts").arg(QGroundControl.aisVesselManager.alertCount) : ""
+            detailColor: qgcPal.errorText
+
+            RowLayout {
+                Layout.fillWidth: true
+
+                QGCLabel {
+                    text:           control._closestVessel ? control._closestVessel.label : ""
+                    font.weight:    Font.DemiBold
+                    color:          qgcPal.errorText
+                    elide:          Text.ElideRight
+                    Layout.fillWidth: true
+                }
+
+                QGCLabel {
+                    text:           control._closestVessel ? control._closestVessel.typeText : ""
+                    color:          qgcPal.textSecondary
+                    font.pointSize: ScreenTools.smallFontPointSize
+                }
+            }
+
+            GridLayout {
+                Layout.fillWidth:   true
+                columns:            2
+                columnSpacing:      ScreenTools.defaultFontPixelHeight
+                rowSpacing:         ScreenTools.defaultFontPixelHeight * 0.5
+
+                Stat {
+                    label:      qsTr("Closest")
+                    value:      control._closestVessel ? control._distance(control._closestVessel.cpaDistance).value : "--"
+                    unit:       control._closestVessel ? control._distance(control._closestVessel.cpaDistance).unit : ""
+                    small:      true
+                    valueColor: qgcPal.errorText
+                }
+                Stat {
+                    label:  qsTr("In")
+                    value:  control._closestVessel ? (control._closestVessel.cpaTime < 1 ? qsTr("now") : control._minutes(control._closestVessel.cpaTime)) : "--"
+                    small:  true
+                }
+                Stat {
+                    label:  qsTr("Range")
+                    value:  control._closestVessel ? control._distance(control._closestVessel.range).value : "--"
+                    unit:   control._closestVessel ? control._distance(control._closestVessel.range).unit : ""
+                    small:  true
+                }
+                Stat {
+                    label:  qsTr("Speed")
+                    value:  control._closestVessel && !isNaN(control._closestVessel.speed) ? (control._closestVessel.speed * 1.943844).toFixed(1) : "--"
+                    unit:   qsTr("kn")
+                    small:  true
+                }
+            }
+        }
 
         // ---- Before arming ----
 

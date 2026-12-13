@@ -4,8 +4,8 @@ import QGroundControl.FlyView
 GuidedToolStripAction {
     text:       _guidedController.rtlTitle
     iconSource: "/res/rtl.svg"
-    // A flight action: the Fly view dock shows it once the vehicle is armed
-    visible:    !!_activeVehicle && _activeVehicle.armed && _activeVehicle.rtlFlightMode !== ""
+    // Always in the action bar of a vehicle that can return, available once it is armed
+    visible:    !!_activeVehicle && _activeVehicle.rtlFlightMode !== ""
     enabled:    _guidedController.showRTL
     actionID:   _guidedController.actionRTL
     emphasis:   "danger"

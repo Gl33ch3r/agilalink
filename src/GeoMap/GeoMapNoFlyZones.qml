@@ -4,7 +4,8 @@ import QGroundControl
 import QGroundControl.Controls
 import QGroundControl.GeoMap
 
-/// The airport zones of a NoFlyZones: a red circle of the distance kept from each airport, with its name in the middle
+/// The zones of a NoFlyZones: a circle of the distance kept from each airport (red) or seaport (blue), with its name in
+/// the middle
 Item {
     id: root
 
@@ -12,7 +13,7 @@ Item {
     property var surfaceModel
     property var noFlyZones                     ///< NoFlyZones
 
-    readonly property color _zoneColor: "#ef4444"
+    readonly property color _zoneColor: noFlyZones && noFlyZones.kind === NoFlyZones.Seaports ? "#3b82f6" : "#ef4444"
 
     Repeater {
         model: root.noFlyZones && root.noFlyZones.enabled ? root.noFlyZones.zones : []

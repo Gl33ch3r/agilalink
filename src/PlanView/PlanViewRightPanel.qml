@@ -450,7 +450,7 @@ Item {
             text:               parent.text
             wrapMode:           Text.WordWrap
             font.pointSize:     ScreenTools.smallFontPointSize
-            color:              parent.ok ? qgcPal.textSecondary : qgcPal.text
+            color:              parent.ok ? qgcPal.textSecondary : qgcPal.textPrimary
         }
     }
 

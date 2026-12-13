@@ -14,4 +14,5 @@ private slots:
     void _distanceToSegment();
     void _findConflicts();
     void _radiusFollowsSetting();
+    void _seaports();
 };

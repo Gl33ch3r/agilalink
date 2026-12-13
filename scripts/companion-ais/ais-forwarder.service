@@ -1,0 +1,17 @@
+[Unit]
+Description=Forward AIS sentences to AgilaLink GCS
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/default/ais-forwarder
+ExecStart=/usr/bin/python3 /opt/ais-forwarder/ais_forwarder.py $AIS_FORWARDER_ARGS
+Restart=always
+RestartSec=5
+# The serial port of the AIS receiver
+SupplementaryGroups=dialout
+DynamicUser=yes
+
+[Install]
+WantedBy=multi-user.target

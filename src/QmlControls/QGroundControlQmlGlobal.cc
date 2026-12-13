@@ -1,6 +1,7 @@
 #include "QGroundControlQmlGlobal.h"
 
 #include "ADSBVehicleManager.h"
+#include "AISVesselManager.h"
 #include "AppSettings.h"
 #include "AudioOutput.h"
 #include "FirmwarePluginManager.h"
@@ -45,6 +46,7 @@ QGroundControlQmlGlobal::QGroundControlQmlGlobal(QObject *parent)
     : QObject(parent)
     , _mapEngineManager(QGCMapEngineManager::instance())
     , _adsbVehicleManager(ADSBVehicleManager::instance())
+    , _aisVesselManager(AISVesselManager::instance())
     , _missionCommandTree(MissionCommandTree::instance())
     , _mavlinkSigningKeys(MAVLinkSigningKeys::instance())
     , _videoManager(VideoManager::instance())

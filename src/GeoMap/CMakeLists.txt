@@ -78,6 +78,7 @@ qt_add_qml_module(
     QML_FILES
         GeoMap.qml
         GeoMapADSBVehicleItem.qml
+        GeoMapAISVesselItem.qml
         GeoMapAltitude.js
         GeoMapCircle.qml
         GeoMapCircleVisuals.qml

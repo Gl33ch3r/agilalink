@@ -10,6 +10,7 @@
 #include "QmlUnitsConversion.h"
 
 class ADSBVehicleManager;
+class AISVesselManager;
 class GPSManager;
 class LinkManager;
 class MAVLinkSigningKeys;
@@ -24,6 +25,7 @@ class VideoManager;
 class QmlObjectListModel;
 
 Q_MOC_INCLUDE("ADSBVehicleManager.h")
+Q_MOC_INCLUDE("AISVesselManager.h")
 Q_MOC_INCLUDE("GPSManager.h")
 Q_MOC_INCLUDE("LinkManager.h")
 Q_MOC_INCLUDE("MAVLinkSigningKeys.h")
@@ -67,6 +69,7 @@ public:
     Q_PROPERTY(VideoManager*        videoManager            READ    videoManager            CONSTANT)
     Q_PROPERTY(SettingsManager*     settingsManager         READ    settingsManager         CONSTANT)
     Q_PROPERTY(ADSBVehicleManager*  adsbVehicleManager      READ    adsbVehicleManager      CONSTANT)
+    Q_PROPERTY(AISVesselManager*    aisVesselManager        READ    aisVesselManager        CONSTANT)
     Q_PROPERTY(QGCCorePlugin*       corePlugin              READ    corePlugin              CONSTANT)
     Q_PROPERTY(MissionCommandTree*  missionCommandTree      READ    missionCommandTree      CONSTANT)
     Q_PROPERTY(MAVLinkSigningKeys*   mavlinkSigningKeys      READ    mavlinkSigningKeys      CONSTANT)
@@ -162,6 +165,7 @@ public:
     GPSManager* gpsManager() const;
 
     ADSBVehicleManager* adsbVehicleManager() { return _adsbVehicleManager; }
+    AISVesselManager*   aisVesselManager() { return _aisVesselManager; }
 
     QmlUnitsConversion* unitsConversion() { return &_unitsConversion; }
 
@@ -217,6 +221,7 @@ signals:
 private:
     QGCMapEngineManager*    _mapEngineManager       = nullptr;
     ADSBVehicleManager*     _adsbVehicleManager     = nullptr;
+    AISVesselManager*       _aisVesselManager       = nullptr;
     MissionCommandTree*     _missionCommandTree     = nullptr;
     MAVLinkSigningKeys*     _mavlinkSigningKeys     = nullptr;
     VideoManager*           _videoManager           = nullptr;

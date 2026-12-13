@@ -22,6 +22,17 @@ Rectangle {
 
     property var _dropPanel: dropPanel
 
+    /// Whether any action is shown; a strip without one has nothing to draw
+    readonly property bool hasVisibleButtons: {
+        for (let i = 0; i < repeater.count; i++) {
+            const button = repeater.itemAt(i)
+            if (button && button.visible) {
+                return true
+            }
+        }
+        return false
+    }
+
     // A labelled vertical strip is as wide as its widest visible row
     readonly property real _labelledWidth: {
         let widest = 0

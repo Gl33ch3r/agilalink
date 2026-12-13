@@ -167,6 +167,26 @@
             "default": 20,
             "label": "Flight time: other vehicles",
             "keywords": "battery,endurance,flight time"
+        },
+        {
+            "name": "seaportZones",
+            "shortDesc": "For boats: shows the ports and harbours from OpenStreetMap on the Fly view map, and checks the distance to the nearest one before departure.",
+            "type": "bool",
+            "default": true,
+            "label": "Seaport zones for boats",
+            "keywords": "seaport,port,harbour,harbor,boat,zone"
+        },
+        {
+            "name": "seaportDistance",
+            "shortDesc": "Distance a boat keeps from every port and harbour. Check the port rules where you operate.",
+            "type": "double",
+            "units": "m",
+            "min": 100,
+            "max": 10000,
+            "decimalPlaces": 0,
+            "default": 1000,
+            "label": "Distance from seaports",
+            "keywords": "seaport,port,harbour,harbor,boat,distance"
         }
     ]
 }

@@ -152,6 +152,7 @@ GeoMapView {
 
     NoFlyZones {
         id: noFlyZones
+        kind: root._activeVehicle && root._activeVehicle.boat ? NoFlyZones.Seaports : NoFlyZones.Airports
         coordinate: root._activeVehicle && root._activeVehicle.coordinate.isValid ? root._activeVehicle.coordinate : root.center
     }
 
@@ -286,6 +287,36 @@ GeoMapView {
             size: ScreenTools.defaultFontPixelHeight * 2.5
             homeTerrainBias: root._activeVehicleHomeTerrainBias
         }
+    }
+
+    // Ships the vehicle's AIS receiver hears
+    Repeater {
+        model: QGroundControl.aisVesselManager.enabled ? QGroundControl.aisVesselManager.vessels : null
+
+        GeoMapAISVesselItem {
+            id: vesselItem
+            scene: root.scene
+            surfaceModel: root.surfaceModel
+            vessel: object
+
+            onClicked: {
+                const marker = vesselItem.markerItem
+                const topLeft = marker.mapToItem(globals.parent, 0, 0)
+                const panel = aisVesselPanelComponent.createObject(mainWindow, {
+                    vessel: object,
+                    clickRect: Qt.rect(topLeft.x, topLeft.y, marker.width, marker.height)
+                })
+                if (panel) {
+                    panel.open()
+                }
+            }
+        }
+    }
+
+    Component {
+        id: aisVesselPanelComponent
+
+        AISVesselPanel { }
     }
 
     // Camera trigger points: batched sprite layer (single draw call), since

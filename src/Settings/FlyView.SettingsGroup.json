@@ -251,6 +251,66 @@
             "default": 10,
             "label": "Wind limit: other vehicles",
             "keywords": "weather,wind,gust,limit"
+        },
+        {
+            "name": "aisVessels",
+            "shortDesc": "Shows the ships the vehicle's AIS receiver hears on the Fly view map, and warns of those that come close.",
+            "type": "bool",
+            "default": true,
+            "label": "Show AIS vessels",
+            "keywords": "ais,vessel,ship,boat,collision,traffic"
+        },
+        {
+            "name": "aisAlertDistance",
+            "shortDesc": "A ship is an alert when it is closer than this, or will pass closer than this within the alert time.",
+            "type": "double",
+            "units": "m",
+            "min": 50,
+            "max": 10000,
+            "decimalPlaces": 0,
+            "default": 500,
+            "label": "Vessel alert distance",
+            "keywords": "ais,vessel,ship,collision,cpa,distance"
+        },
+        {
+            "name": "aisAlertTime",
+            "shortDesc": "How far ahead a ship's closest approach is looked at for an alert.",
+            "type": "double",
+            "units": "min",
+            "min": 1,
+            "max": 60,
+            "decimalPlaces": 0,
+            "default": 10,
+            "label": "Vessel alert time",
+            "keywords": "ais,vessel,ship,collision,cpa,time"
+        },
+        {
+            "name": "aisNetworkSource",
+            "shortDesc": "Where AIS sentences from an AIS receiver on the companion computer come from, in addition to the AIS_VESSEL messages of the flight controller.",
+            "type": "uint32",
+            "enumStrings": "Off,UDP (listen on port),TCP (connect to host)",
+            "enumValues": "0,1,2",
+            "default": 0,
+            "label": "AIS from the companion computer",
+            "keywords": "ais,companion,network,nmea,udp,tcp"
+        },
+        {
+            "name": "aisNetworkHost",
+            "shortDesc": "Address of the companion computer's AIS server, for TCP.",
+            "type": "string",
+            "default": "",
+            "label": "AIS server address",
+            "keywords": "ais,companion,network,host,address"
+        },
+        {
+            "name": "aisNetworkPort",
+            "shortDesc": "Port the AIS sentences arrive on (UDP) or the server listens on (TCP). 10110 is the usual NMEA port.",
+            "type": "uint32",
+            "min": 1,
+            "max": 65535,
+            "default": 10110,
+            "label": "AIS port",
+            "keywords": "ais,companion,network,port"
         }
     ]
 }

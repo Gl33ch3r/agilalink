@@ -123,4 +123,36 @@ void NoFlyZonesTest::_radiusFollowsSetting()
     settings->airportDistance()->setRawValue(previous);
 }
 
+void NoFlyZonesTest::_seaports()
+{
+    // Ports and harbours instead of airfields
+    const QString query = NoFlyZones::overpassQuery(QPoint(120, 14), NoFlyZones::Seaports);
+    QVERIFY(query.contains(QStringLiteral("\"landuse\"=\"port\"")));
+    QVERIFY(query.contains(QStringLiteral("\"seamark:type\"=\"harbour\"")));
+    QVERIFY(!query.contains(QStringLiteral("aerodrome")));
+
+    const QByteArray reply = R"({"elements":[
+        {"type":"way","id":1,"center":{"lat":14.585,"lon":120.965},"tags":{"landuse":"port","name":"Port of Manila","ref:locode":"PHMNL"}},
+        {"type":"node","id":2,"lat":14.48,"lon":120.90,"tags":{"seamark:type":"harbour"}}
+    ]})";
+    const std::optional<QList<NoFlyZones::Airport>> ports = NoFlyZones::parseReply(reply, NoFlyZones::Seaports);
+    QVERIFY(ports.has_value());
+    QCOMPARE(ports->count(), 2);
+    QCOMPARE(ports->at(0).name, QStringLiteral("Port of Manila"));
+    QCOMPARE(ports->at(0).code, QStringLiteral("PHMNL"));
+    QCOMPARE(ports->at(1).name, QStringLiteral("Port"));
+
+    // The seaport distance applies once the kind is seaports
+    PlanViewSettings* const settings = SettingsManager::instance()->planViewSettings();
+    const QVariant previous = settings->seaportDistance()->rawValue();
+    settings->seaportDistance()->setRawValue(1500);
+    NoFlyZones zones;
+    QSignalSpy radiusSpy(&zones, &NoFlyZones::radiusChanged);
+    zones.setKind(NoFlyZones::Seaports);
+    QCOMPARE(radiusSpy.count(), 1);
+    QCOMPARE(zones.radius(), 1500.0);
+    QCOMPARE(zones.enabled(), settings->seaportZones()->rawValue().toBool());
+    settings->seaportDistance()->setRawValue(previous);
+}
+
 UT_REGISTER_TEST(NoFlyZonesTest, TestLabel::Unit, TestLabel::Utilities)

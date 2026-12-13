@@ -1,6 +1,7 @@
 #include "Vehicle.h"
 
 #include "ADSBVehicleManager.h"
+#include "AISVesselManager.h"
 #include "APM.h"
 #include "Actuators.h"
 #include "AppMessages.h"
@@ -673,6 +674,9 @@ void Vehicle::_mavlinkMessageReceived(LinkInterface* link, mavlink_message_t mes
         break;
     case MAVLINK_MSG_ID_ADSB_VEHICLE:
         ADSBVehicleManager::instance()->mavlinkMessageReceived(message);
+        break;
+    case MAVLINK_MSG_ID_AIS_VESSEL:
+        AISVesselManager::instance()->mavlinkMessageReceived(message);
         break;
     case MAVLINK_MSG_ID_HIGH_LATENCY:
         _handleHighLatency(message);

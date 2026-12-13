@@ -41,4 +41,10 @@ public:
     DEFINE_SETTINGFACT(windLimitRover)
     DEFINE_SETTINGFACT(windLimitBoat)
     DEFINE_SETTINGFACT(windLimitOther)
+    DEFINE_SETTINGFACT(aisVessels)
+    DEFINE_SETTINGFACT(aisAlertDistance)
+    DEFINE_SETTINGFACT(aisAlertTime)
+    DEFINE_SETTINGFACT(aisNetworkSource)
+    DEFINE_SETTINGFACT(aisNetworkHost)
+    DEFINE_SETTINGFACT(aisNetworkPort)
 };

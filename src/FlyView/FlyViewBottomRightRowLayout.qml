@@ -10,12 +10,14 @@ Item {
 
     property real maxWidth: Number.MAX_VALUE
 
-    implicitWidth:  actionBar.width
-    implicitHeight: actionBar.height
+    // Nothing at all when no action applies, such as a disarmed boat, rather than an empty bar
+    implicitWidth:  actionBar.visible ? actionBar.width : 0
+    implicitHeight: actionBar.visible ? actionBar.height : 0
 
     FlyViewToolStrip {
         id:         actionBar
         horizontal: true
         maxWidth:   root.maxWidth
+        visible:    hasVisibleButtons
     }
 }

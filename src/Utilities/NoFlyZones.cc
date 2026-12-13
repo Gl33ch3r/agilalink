@@ -51,18 +51,39 @@ NoFlyZones::NoFlyZones(QObject* parent, QNetworkAccessManager* networkManager)
     (void) connect(_retryTimer, &QTimer::timeout, this, &NoFlyZones::_update);
 
     PlanViewSettings* const settings = SettingsManager::instance()->planViewSettings();
-    (void) connect(settings->noFlyZones(), &Fact::rawValueChanged, this, [this]() {
-        emit enabledChanged();
-        if (!enabled()) {
-            _cancel();
-            _retryTimer->stop();
-        }
-        _update();
-    });
-    (void) connect(settings->airportDistance(), &Fact::rawValueChanged, this, [this]() {
-        emit radiusChanged();
-        _updateZones();
-    });
+    for (Fact* const enabledFact : {settings->noFlyZones(), settings->seaportZones()}) {
+        (void) connect(enabledFact, &Fact::rawValueChanged, this, [this]() {
+            emit enabledChanged();
+            if (!enabled()) {
+                _cancel();
+                _retryTimer->stop();
+            }
+            _update();
+        });
+    }
+    for (Fact* const distanceFact : {settings->airportDistance(), settings->seaportDistance()}) {
+        (void) connect(distanceFact, &Fact::rawValueChanged, this, [this]() {
+            emit radiusChanged();
+            _updateZones();
+        });
+    }
+}
+
+void NoFlyZones::setKind(Kind kind)
+{
+    if (_kind == kind) {
+        return;
+    }
+    _kind = kind;
+    // What was fetched is of the other kind
+    _cancel();
+    _retryTimer->stop();
+    _cells.clear();
+    _staleCells.clear();
+    emit kindChanged();
+    emit enabledChanged();
+    emit radiusChanged();
+    _update();
 }
 
 NoFlyZones::~NoFlyZones()
@@ -75,17 +96,22 @@ QPoint NoFlyZones::cellOf(const QGeoCoordinate& coordinate)
     return QPoint(qFloor(coordinate.longitude()), qFloor(coordinate.latitude()));
 }
 
-QString NoFlyZones::overpassQuery(const QPoint& cell)
+QString NoFlyZones::overpassQuery(const QPoint& cell, Kind kind)
 {
-    const double south = cell.y() - kCellMarginDegrees;
-    const double west = cell.x() - kCellMarginDegrees;
-    const double north = cell.y() + 1 + kCellMarginDegrees;
-    const double east = cell.x() + 1 + kCellMarginDegrees;
-    return QStringLiteral("[out:json][timeout:60];nwr[\"aeroway\"=\"aerodrome\"](%1,%2,%3,%4);out center tags;")
-        .arg(south).arg(west).arg(north).arg(east);
+    const QString box = QStringLiteral("(%1,%2,%3,%4)")
+                            .arg(cell.y() - kCellMarginDegrees)
+                            .arg(cell.x() - kCellMarginDegrees)
+                            .arg(cell.y() + 1 + kCellMarginDegrees)
+                            .arg(cell.x() + 1 + kCellMarginDegrees);
+    if (kind == Seaports) {
+        // Port areas, port industry and harbours
+        return QStringLiteral("[out:json][timeout:60];(nwr[\"landuse\"=\"port\"]%1;nwr[\"industrial\"=\"port\"]%1;"
+                              "nwr[\"seamark:type\"=\"harbour\"]%1;);out center tags;").arg(box);
+    }
+    return QStringLiteral("[out:json][timeout:60];nwr[\"aeroway\"=\"aerodrome\"]%1;out center tags;").arg(box);
 }
 
-std::optional<QList<NoFlyZones::Airport>> NoFlyZones::parseReply(const QByteArray& reply)
+std::optional<QList<NoFlyZones::Airport>> NoFlyZones::parseReply(const QByteArray& reply, Kind kind)
 {
     const QJsonDocument json = QJsonDocument::fromJson(reply);
     const QJsonValue elements = json.object().value(QStringLiteral("elements"));
@@ -112,16 +138,20 @@ std::optional<QList<NoFlyZones::Airport>> NoFlyZones::parseReply(const QByteArra
 
         Airport airport;
         airport.coordinate = coordinate;
-        airport.code = tags.value(QStringLiteral("icao")).toString();
-        if (airport.code.isEmpty()) {
-            airport.code = tags.value(QStringLiteral("iata")).toString();
+        // ICAO or IATA for an airport, the UN/LOCODE for a port
+        for (const char* const key : {"icao", "iata", "ref:locode", "unlocode"}) {
+            if (airport.code.isEmpty()) {
+                airport.code = tags.value(QLatin1String(key)).toString();
+            }
         }
         airport.name = tags.value(QStringLiteral("name:en")).toString();
         if (airport.name.isEmpty()) {
             airport.name = tags.value(QStringLiteral("name")).toString();
         }
         if (airport.name.isEmpty()) {
-            airport.name = airport.code.isEmpty() ? QCoreApplication::translate("NoFlyZones", "Airfield") : airport.code;
+            airport.name = !airport.code.isEmpty() ? airport.code
+                           : (kind == Seaports ? QCoreApplication::translate("NoFlyZones", "Port")
+                                               : QCoreApplication::translate("NoFlyZones", "Airfield"));
         }
         airports.append(airport);
     }
@@ -210,12 +240,14 @@ void NoFlyZones::setPath(const QVariantList& path)
 
 bool NoFlyZones::enabled() const
 {
-    return SettingsManager::instance()->planViewSettings()->noFlyZones()->rawValue().toBool();
+    PlanViewSettings* const settings = SettingsManager::instance()->planViewSettings();
+    return (_kind == Seaports ? settings->seaportZones() : settings->noFlyZones())->rawValue().toBool();
 }
 
 double NoFlyZones::radius() const
 {
-    return SettingsManager::instance()->planViewSettings()->airportDistance()->rawValue().toDouble();
+    PlanViewSettings* const settings = SettingsManager::instance()->planViewSettings();
+    return (_kind == Seaports ? settings->seaportDistance() : settings->airportDistance())->rawValue().toDouble();
 }
 
 QList<QPoint> NoFlyZones::_neededCells() const
@@ -239,8 +271,9 @@ QList<QPoint> NoFlyZones::_neededCells() const
 
 QString NoFlyZones::_cacheFile(const QPoint& cell) const
 {
-    return QStringLiteral("%1/NoFlyZones/airports_%2_%3.json")
+    return QStringLiteral("%1/NoFlyZones/%2_%3_%4.json")
         .arg(QStandardPaths::writableLocation(QStandardPaths::CacheLocation))
+        .arg(_kind == Seaports ? QStringLiteral("seaports") : QStringLiteral("airports"))
         .arg(cell.y())
         .arg(cell.x());
 }
@@ -261,7 +294,7 @@ void NoFlyZones::_update()
         if (!file.open(QIODevice::ReadOnly)) {
             continue;
         }
-        const std::optional<QList<Airport>> airports = parseReply(file.readAll());
+        const std::optional<QList<Airport>> airports = parseReply(file.readAll(), _kind);
         if (!airports) {
             continue;
         }
@@ -292,7 +325,7 @@ void NoFlyZones::_fetchNext()
         }
 
         QUrlQuery form;
-        form.addQueryItem(QStringLiteral("data"), overpassQuery(cell));
+        form.addQueryItem(QStringLiteral("data"), overpassQuery(cell, _kind));
 
         QNetworkRequest request(kOverpassUrl);
         request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/x-www-form-urlencoded"));
@@ -320,7 +353,7 @@ void NoFlyZones::_replyFinished(QNetworkReply* reply, const QPoint& cell)
     emit loadingChanged();
 
     const QByteArray data = (reply->error() == QNetworkReply::NoError) ? reply->readAll() : QByteArray();
-    const std::optional<QList<Airport>> airports = parseReply(data);
+    const std::optional<QList<Airport>> airports = parseReply(data, _kind);
     if (!airports) {
         _setErrorString(reply->error() == QNetworkReply::NoError ? tr("The map service sent no airports")
                                                                  : reply->errorString());

@@ -17,6 +17,7 @@ qt_add_qml_module(
     VERSION 1.0
     RESOURCE_PREFIX /qml
     QML_FILES
+        AISVesselPanel.qml
         AttitudeBall.qml
         BoatChecklist.qml
         CriticalBatteryBanner.qml
@@ -53,6 +54,7 @@ qt_add_qml_module(
         GuidedActionLand.qml
         GuidedActionPause.qml
         GuidedActionRTL.qml
+        GuidedActionSurface.qml
         GuidedActionsController.qml
         GuidedActionTakeoff.qml
         GuidedToolStripAction.qml

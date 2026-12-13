@@ -17,9 +17,9 @@ class QNetworkAccessManager;
 class QNetworkReply;
 class QTimer;
 
-/// The airports around a place, from OpenStreetMap, each with a zone of the distance the Plan View settings keep
-/// from airports, and the parts of a route that enter those zones. Airports are fetched per 1° cell and kept in the
-/// cache for kCacheMaxAgeDays, so the zones still show without a connection.
+/// The airports around a place, or for boats its seaports (ports and harbours), from OpenStreetMap, each with a zone of
+/// the distance the Plan View settings keep from them, and the parts of a route that enter those zones. They are fetched
+/// per 1° cell and kept in the cache for kCacheMaxAgeDays, so the zones still show without a connection.
 class NoFlyZones : public QObject
 {
     Q_OBJECT
@@ -27,6 +27,8 @@ class NoFlyZones : public QObject
 
     friend class NoFlyZonesTest;
 
+    /// Airports, or seaports for a boat
+    Q_PROPERTY(Kind           kind         READ kind        WRITE setKind       NOTIFY kindChanged)
     /// Where the zones are wanted
     Q_PROPERTY(QGeoCoordinate coordinate   READ coordinate  WRITE setCoordinate NOTIFY coordinateChanged)
     /// The route checked against the zones: QGeoCoordinates flown in order. Its cells are fetched as well.
@@ -45,6 +47,12 @@ public:
     /// @param networkManager in place of one of its own: for unit tests
     explicit NoFlyZones(QObject* parent = nullptr, QNetworkAccessManager* networkManager = nullptr);
     ~NoFlyZones() override;
+
+    enum Kind {
+        Airports,
+        Seaports,
+    };
+    Q_ENUM(Kind)
 
     struct Airport
     {
@@ -68,14 +76,17 @@ public:
     /// The 1° cell a coordinate is in: x the longitude and y the latitude of its south west corner
     static QPoint cellOf(const QGeoCoordinate& coordinate);
     /// The Overpass query for the airports of a cell and its margin
-    static QString overpassQuery(const QPoint& cell);
+    static QString overpassQuery(const QPoint& cell, Kind kind = Airports);
     /// The airports of an Overpass JSON reply, nothing if it is not one
-    static std::optional<QList<Airport>> parseReply(const QByteArray& reply);
+    static std::optional<QList<Airport>> parseReply(const QByteArray& reply, Kind kind = Airports);
     /// The distance in meters from point to the segment between a and b
     static double distanceToSegment(const QGeoCoordinate& point, const QGeoCoordinate& a, const QGeoCoordinate& b);
     /// The airports a path comes closer to than radius meters, closest first
     static QList<Conflict> findConflicts(const QList<QGeoCoordinate>& path, const QList<Airport>& airports,
                                          double radius);
+
+    Kind kind() const { return _kind; }
+    void setKind(Kind kind);
 
     QGeoCoordinate coordinate() const { return _coordinate; }
     void setCoordinate(const QGeoCoordinate& coordinate);
@@ -91,6 +102,7 @@ public:
     QString errorString() const { return _errorString; }
 
 signals:
+    void kindChanged();
     void coordinateChanged();
     void pathChanged();
     void enabledChanged();
@@ -114,6 +126,7 @@ private:
     QNetworkAccessManager* _networkManager = nullptr;
     QPointer<QNetworkReply> _reply;
     QTimer* _retryTimer = nullptr;
+    Kind _kind = Airports;
     QGeoCoordinate _coordinate;
     QVariantList _path;
     QHash<QPoint, QList<Airport>> _cells;  ///< airports per cell loaded

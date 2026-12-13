@@ -59,6 +59,18 @@
             ]
         },
         {
+            "heading": "Vessels (AIS)",
+            "keywords": ["ais", "vessel", "ship", "boat", "collision", "cpa"],
+            "controls": [
+                { "setting": "flyViewSettings.aisVessels" },
+                { "setting": "flyViewSettings.aisAlertDistance", "enableWhen": "QGroundControl.settingsManager.flyViewSettings.aisVessels.rawValue" },
+                { "setting": "flyViewSettings.aisAlertTime", "enableWhen": "QGroundControl.settingsManager.flyViewSettings.aisVessels.rawValue" },
+                { "setting": "flyViewSettings.aisNetworkSource", "enableWhen": "QGroundControl.settingsManager.flyViewSettings.aisVessels.rawValue" },
+                { "setting": "flyViewSettings.aisNetworkHost", "showWhen": "QGroundControl.settingsManager.flyViewSettings.aisNetworkSource.rawValue === 2" },
+                { "setting": "flyViewSettings.aisNetworkPort", "showWhen": "QGroundControl.settingsManager.flyViewSettings.aisNetworkSource.rawValue !== 0" }
+            ]
+        },
+        {
             "heading": "Guided Commands",
             "keywords": ["altitude", "guided", "minimum", "maximum", "goto", "go to", "loiter radius", "confirmation"],
             "controls": [

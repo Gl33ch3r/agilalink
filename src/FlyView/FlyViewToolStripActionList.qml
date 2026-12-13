@@ -12,6 +12,7 @@ ToolStripActionList {
         GuidedActionPause { },
         FlyViewAdditionalActionsButton { },
         GuidedActionRTL { },
+        GuidedActionSurface { },
         GuidedActionTakeoff { },
         GuidedActionLand { },
         FlyViewGripperButton { }

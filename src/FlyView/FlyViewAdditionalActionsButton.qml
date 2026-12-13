@@ -10,8 +10,9 @@ ToolStripAction {
     id:         action
     text:       qsTr("Actions")
     iconSource: "qrc:/qmlimages/HamburgerThin.svg"
-    visible:    _additionalActions.anyActionAvailable || _mavlinkActions.anyActionAvailable || _customActions.anyActionAvailable
-    enabled:    true
+    // Always in the action bar of a connected vehicle, available when it has an action to offer
+    visible:    !!QGroundControl.multiVehicleManager.activeVehicle
+    enabled:    _additionalActions.anyActionAvailable || _mavlinkActions.anyActionAvailable || _customActions.anyActionAvailable
 
     property var _guidedController: globals.guidedControllerFlyView
 

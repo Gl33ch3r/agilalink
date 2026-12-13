@@ -32,6 +32,14 @@
             ]
         },
         {
+            "heading": "Seaports",
+            "keywords": ["seaport", "port", "harbour", "harbor", "boat", "distance"],
+            "controls": [
+                { "setting": "planViewSettings.seaportZones" },
+                { "setting": "planViewSettings.seaportDistance", "enableWhen": "QGroundControl.settingsManager.planViewSettings.seaportZones.rawValue" }
+            ]
+        },
+        {
             "heading": "Battery",
             "keywords": ["battery", "endurance", "flight time", "reserve"],
             "controls": [

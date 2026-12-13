@@ -26,6 +26,8 @@ public:
     DEFINE_SETTINGFACT(geoMapCameraTilt)
     DEFINE_SETTINGFACT(noFlyZones)
     DEFINE_SETTINGFACT(airportDistance)
+    DEFINE_SETTINGFACT(seaportZones)
+    DEFINE_SETTINGFACT(seaportDistance)
     DEFINE_SETTINGFACT(enduranceMultiRotor)
     DEFINE_SETTINGFACT(enduranceFixedWing)
     DEFINE_SETTINGFACT(enduranceVtol)
