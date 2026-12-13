@@ -11,12 +11,13 @@ Item {
     id: control
 
     property string viewTitle
+    property bool   floating: false ///< A glass bar over a full-window view
 
     property var    _activeVehicle:     QGroundControl.multiVehicleManager.activeVehicle
     property bool   _communicationLost: _activeVehicle ? _activeVehicle.vehicleLinkManager.communicationLost : false
     readonly property real _pillHeight: ScreenTools.defaultFontPixelHeight * 2.25
-    readonly property real _rowHeight:  ScreenTools.defaultFontPixelHeight * 4.25
-    readonly property real _sideMargin: ScreenTools.defaultFontPixelHeight * 1.25
+    readonly property real _rowHeight:  ScreenTools.defaultFontPixelHeight * (floating ? 3.4 : 4.25)
+    readonly property real _sideMargin: ScreenTools.defaultFontPixelHeight * (floating ? 0.5 : 1.25)
     // The vehicle pill and a collapsed search need this much room before the status pills
     readonly property real _leftMinimum: vehiclePill.width + ScreenTools.defaultFontPixelHeight * 4
     // In a narrow window the status pills take a second row rather than running off the edge
@@ -31,6 +32,13 @@ Item {
     implicitHeight: _wrapStatus ? _rowHeight + _pillHeight + ScreenTools.defaultFontPixelHeight * 0.75 : _rowHeight
 
     QGCPalette { id: qgcPal }
+
+    GlassPanel {
+        anchors.fill:   parent
+        radius:         ScreenTools.defaultFontPixelHeight * 1.125
+        strong:         true
+        visible:        control.floating
+    }
 
     RowLayout {
         id:                     layout

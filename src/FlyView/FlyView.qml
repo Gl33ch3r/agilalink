@@ -54,27 +54,31 @@ Item {
     property real   _pipItemZorder:     QGroundControl.zOrderWidgets
 
     readonly property bool _fullScreen: QGroundControl.videoManager.fullScreen
-    readonly property real _tileRadius: _fullScreen ? 0 : ScreenTools.defaultFontPixelHeight * 1.125
 
-    FlyViewTelemetryColumn {
-        id:                 telemetryColumn
-        objectName:         "flyViewTelemetryColumn"
+    /// Where the window's floating rail and top bar end; the overlays keep clear of them
+    property real chromeLeftInset:  0
+    property real chromeTopInset:   0
+    property real chromeGap:        ScreenTools.defaultFontPixelHeight * 0.875
+
+    // Telemetry floating over the right of the map
+    FlyViewOverlayStack {
+        id:                 overlayStack
+        objectName:         "flyViewOverlayStack"
         anchors.top:        parent.top
-        anchors.bottom:     parent.bottom
         anchors.right:      parent.right
-        width:              ScreenTools.defaultFontPixelHeight * 18.75
+        anchors.topMargin:  chromeTopInset + chromeGap
+        anchors.rightMargin: chromeGap
         missionController:  _missionController
-        visible:            !_fullScreen
+        noFlyZones:         _mapControl && _mapControl.geoMap ? _mapControl.geoMap.noFlyZones : null
+        // Gives the right edge to the guided value slider while it is open
+        visible:            !_fullScreen && !guidedValueSlider.visible
+        z:                  QGroundControl.zOrderWidgets
     }
 
-    // The map (or video) tile; its rounded corners come from mapTileFrame over it
+    // The map (or video) fills the view, under the floating chrome and overlays
     Item {
         id:                 mapHolder
-        anchors.left:       parent.left
-        anchors.top:        parent.top
-        anchors.bottom:     parent.bottom
-        anchors.right:      telemetryColumn.visible ? telemetryColumn.left : parent.right
-        anchors.rightMargin: telemetryColumn.visible ? ScreenTools.defaultFontPixelHeight * 0.75 : 0
+        anchors.fill:       parent
         clip:               true
 
         // The loaded item is positioned/reparented by its PipState, not the Loader.
@@ -110,15 +114,28 @@ Item {
             pipTilesShown:  pipTiles.shown
         }
 
-        // Darken the top and bottom edges of the map so the floating controls stay legible
+        // Darken the top, bottom and right edges of the map so the floating glass stays legible
         Rectangle {
             anchors.left:   parent.left
             anchors.right:  parent.right
             anchors.top:    parent.top
             height:         parent.height * 0.22
             gradient: Gradient {
-                GradientStop { position: 0; color: Qt.alpha(qgcPal.window, 0.35) }
+                GradientStop { position: 0; color: Qt.alpha(qgcPal.window, 0.55) }
                 GradientStop { position: 1; color: Qt.alpha(qgcPal.window, 0) }
+            }
+        }
+
+        Rectangle {
+            anchors.top:    parent.top
+            anchors.bottom: parent.bottom
+            anchors.right:  parent.right
+            width:          parent.width * 0.28
+            visible:        overlayStack.visible
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Qt.alpha(qgcPal.window, 0) }
+                GradientStop { position: 1; color: Qt.alpha(qgcPal.window, 0.45) }
             }
         }
 
@@ -138,7 +155,8 @@ Item {
             objectName:             "flyViewPipView"
             anchors.left:           parent.left
             anchors.bottom:         parent.bottom
-            anchors.margins:        _toolsMargin
+            anchors.leftMargin:     chromeLeftInset + chromeGap
+            anchors.bottomMargin:   chromeGap
             item1IsFullSettingsKey: "MainFlyWindowIsMap"
             item1:                  _mapControl
             item2:                  QGroundControl.videoManager.hasVideo ? videoControl : null
@@ -261,10 +279,17 @@ Item {
             anchors.bottom:         parent.bottom
             anchors.left:           parent.left
             anchors.right:          guidedValueSlider.visible ? guidedValueSlider.left : parent.right
-            anchors.margins:        ScreenTools.defaultFontPixelHeight
+            anchors.leftMargin:     chromeLeftInset + chromeGap
+            anchors.topMargin:      chromeTopInset + chromeGap
+            anchors.bottomMargin:   chromeGap
+            // The map controls sit beside the stack, clear of its fold handle
+            anchors.rightMargin:    guidedValueSlider.visible || !overlayStack.visible ? chromeGap
+                                                                                        : overlayStack.width + chromeGap * 2
+                                                                                          + ScreenTools.defaultFontPixelHeight * 1.9
             z:                      _fullItemZorder + 2
             pipViewRect:            _pipView.visible ? Qt.rect(_pipView.x + _pipView.occupiedRect.x - x, _pipView.y + _pipView.occupiedRect.y - y, _pipView.occupiedRect.width, _pipView.occupiedRect.height) : Qt.rect(0, height, 0, 0)
             mapControl:             _mapControl
+            dockCenterX:            mapHolder.width / 2 - x
             viewer3DCameraController: viewer3DLoader.item ? viewer3DLoader.item.cameraController : null
             visible:                !QGroundControl.videoManager.fullScreen
         }
@@ -326,17 +351,10 @@ Item {
         }
     }
 
-    MapTileFrame {
-        anchors.fill:   mapHolder
-        tileRadius:     _tileRadius
-        visible:        !_fullScreen
-        z:              QGroundControl.zOrderTopMost
-    }
-
     GuidedActionConfirmPanel {
         anchors.horizontalCenter:   mapHolder.horizontalCenter
         anchors.top:                mapHolder.top
-        anchors.topMargin:          ScreenTools.defaultFontPixelHeight * 5
+        anchors.topMargin:          chromeTopInset + ScreenTools.defaultFontPixelHeight * 2
         z:                          QGroundControl.zOrderTopMost + 1
         guidedController:           _guidedController
         guidedValueSlider:          _guidedValueSlider

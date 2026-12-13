@@ -367,39 +367,53 @@ ApplicationWindow {
         color:          QGroundControl.globalPalette.window
     }
 
+    // The Fly view's map fills the window, with the rail and the top bar floating over it as glass
+    readonly property bool _floatingChrome: activeView === "fly" && !QGroundControl.videoManager.fullScreen
+    readonly property real _floatingGap:    ScreenTools.defaultFontPixelHeight * (_compactChrome ? 0.5 : 0.875)
+
     NavRail {
-        id:             navRail
-        anchors.left:   parent.left
-        anchors.top:    parent.top
-        anchors.bottom: parent.bottom
-        width:          implicitWidth
-        compact:        mainWindow._compactChrome
-        visible:        !QGroundControl.videoManager.fullScreen
+        id:                     navRail
+        anchors.left:           parent.left
+        anchors.top:            parent.top
+        anchors.bottom:         parent.bottom
+        anchors.leftMargin:     mainWindow._floatingChrome ? mainWindow._floatingGap : 0
+        anchors.topMargin:      mainWindow._floatingChrome ? mainWindow._floatingGap : 0
+        anchors.bottomMargin:   mainWindow._floatingChrome ? mainWindow._floatingGap : 0
+        width:                  implicitWidth
+        compact:                mainWindow._compactChrome
+        floating:               mainWindow._floatingChrome
+        visible:                !QGroundControl.videoManager.fullScreen
+        z:                      mainWindow._floatingChrome ? 2 : 0
     }
 
     MainToolBar {
-        id:             mainToolBar
-        anchors.left:   navRail.visible ? navRail.right : parent.left
-        anchors.right:  parent.right
-        anchors.top:    parent.top
-        height:         implicitHeight
-        viewTitle:      mainWindow.activeViewTitle
-        visible:        !QGroundControl.videoManager.fullScreen
+        id:                     mainToolBar
+        anchors.left:           navRail.visible ? navRail.right : parent.left
+        anchors.right:          parent.right
+        anchors.top:            parent.top
+        anchors.leftMargin:     mainWindow._floatingChrome ? mainWindow._floatingGap : 0
+        anchors.rightMargin:    mainWindow._floatingChrome ? mainWindow._floatingGap : 0
+        anchors.topMargin:      mainWindow._floatingChrome ? mainWindow._floatingGap : 0
+        height:                 implicitHeight
+        viewTitle:              mainWindow.activeViewTitle
+        floating:               mainWindow._floatingChrome
+        visible:                !QGroundControl.videoManager.fullScreen
+        z:                      mainWindow._floatingChrome ? 2 : 0
         onCommandSearchRequested: mainWindow.showCommandPalette()
     }
 
-    // Everything below the top bar; each view lays out its own tiles inside
+    // Everything below the top bar, or the whole window under floating chrome; each view lays out its own tiles inside
     Item {
         id:                     contentArea
-        anchors.left:           navRail.visible ? navRail.right : parent.left
+        anchors.left:           navRail.visible && !mainWindow._floatingChrome ? navRail.right : parent.left
         anchors.right:          parent.right
-        anchors.top:            mainToolBar.visible ? mainToolBar.bottom : parent.top
+        anchors.top:            mainToolBar.visible && !mainWindow._floatingChrome ? mainToolBar.bottom : parent.top
         anchors.bottom:         parent.bottom
         anchors.leftMargin:     _contentMargin
         anchors.rightMargin:    _contentMargin
         anchors.bottomMargin:   _contentMargin
 
-        readonly property real _contentMargin: QGroundControl.videoManager.fullScreen ? 0
+        readonly property real _contentMargin: QGroundControl.videoManager.fullScreen || mainWindow._floatingChrome ? 0
                                                : ScreenTools.defaultFontPixelHeight * (mainWindow._compactChrome ? 0.5 : 1.25)
 
         // Disabled under the tool drawer: pointer handlers (e.g. GeoMap DragHandler) still get presses through it and steal drags
@@ -408,6 +422,10 @@ ApplicationWindow {
             objectName:             "mainView_fly"
             anchors.fill:           parent
             enabled:                !toolDrawer.visible
+            // Where the floating rail and top bar end, in the view's coordinates
+            chromeLeftInset:        mainWindow._floatingChrome && navRail.visible ? navRail.x + navRail.width : 0
+            chromeTopInset:         mainWindow._floatingChrome && mainToolBar.visible ? mainToolBar.y + mainToolBar.height : 0
+            chromeGap:              mainWindow._floatingGap
         }
 
         PlanView {

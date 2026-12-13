@@ -10,11 +10,15 @@ Rectangle {
     id: control
 
     property bool compact: false   ///< Slimmer rail for narrow windows
+    property bool floating: false  ///< A glass panel over a full-window view, in place of a solid edge
 
     readonly property real _buttonSize: ScreenTools.defaultFontPixelHeight * (compact ? 2.4 : 2.75)
 
-    implicitWidth:  ScreenTools.defaultFontPixelHeight * (compact ? 3.4 : 4.5)
-    color:          qgcPal.window
+    implicitWidth:  ScreenTools.defaultFontPixelHeight * (compact ? 3.4 : (floating ? 3.9 : 4.5))
+    color:          floating ? qgcPal.glassStrong : qgcPal.window
+    radius:         floating ? ScreenTools.defaultFontPixelHeight * 1.125 : 0
+    border.color:   floating ? qgcPal.glassBorder : "transparent"
+    border.width:   floating ? 1 : 0
 
     QGCPalette { id: qgcPal }
 
@@ -24,12 +28,13 @@ Rectangle {
         anchors.right:  parent.right
         width:          1
         color:          qgcPal.borderSubtle
+        visible:        !control.floating
     }
 
     ColumnLayout {
         anchors.fill:           parent
-        anchors.topMargin:      ScreenTools.defaultFontPixelHeight
-        anchors.bottomMargin:   ScreenTools.defaultFontPixelHeight
+        anchors.topMargin:      ScreenTools.defaultFontPixelHeight * (control.floating ? 0.625 : 1)
+        anchors.bottomMargin:   ScreenTools.defaultFontPixelHeight * (control.floating ? 0.625 : 1)
         spacing:                ScreenTools.defaultFontPixelHeight * 0.375
 
         // Logo: opens the full tool menu
@@ -105,7 +110,7 @@ Rectangle {
             width:                  ScreenTools.defaultFontPixelHeight * 0.19
             height:                 parent.height * 0.45
             radius:                 width / 2
-            visible:                railButton._selected
+            visible:                railButton._selected && !control.floating
             gradient:               AccentGradient { orientation: Gradient.Vertical }
         }
 

@@ -8,4 +8,5 @@ GuidedToolStripAction {
     visible:    !_guidedController.takeoffLandSlotShowsLand && !_guidedController.takeoffLandSlotHidden
     enabled:    _guidedController.showTakeoff && _guidedController.takeoffReady
     actionID:   _guidedController.actionTakeoff
+    emphasis:   "primary"
 }

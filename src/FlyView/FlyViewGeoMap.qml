@@ -97,6 +97,9 @@ GeoMapView {
 
     property var _missionItemSelectionPanel: null
 
+    /// The airports around the vehicle or the map, also read by the Fly view's pre-flight check
+    readonly property alias noFlyZones: noFlyZones
+
     function _confirmSetWaypoint(sequenceNumber) {
         globals.guidedControllerFlyView.confirmAction(globals.guidedControllerFlyView.actionSetWaypoint,
                                                       Math.max(sequenceNumber, 1))

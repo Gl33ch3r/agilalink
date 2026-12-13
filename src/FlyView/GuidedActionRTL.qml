@@ -4,10 +4,11 @@ import QGroundControl.FlyView
 GuidedToolStripAction {
     text:       _guidedController.rtlTitle
     iconSource: "/res/rtl.svg"
-    visible:    !_activeVehicle || _activeVehicle.rtlFlightMode !== ""
+    // A flight action: the Fly view dock shows it once the vehicle is armed
+    visible:    !!_activeVehicle && _activeVehicle.armed && _activeVehicle.rtlFlightMode !== ""
     enabled:    _guidedController.showRTL
     actionID:   _guidedController.actionRTL
-    emphasis:   "primary"
+    emphasis:   "danger"
 
     property var _activeVehicle: QGroundControl.multiVehicleManager.activeVehicle
 }

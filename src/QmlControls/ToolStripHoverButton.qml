@@ -165,9 +165,21 @@ Button {
     background: Rectangle {
         id:         buttonBkRect
         gradient:   control._emphasis === "primary" && control.enabled ? primaryGradient : null
-        color:  (control.checked || control.pressed) ?
-                    Qt.alpha(qgcPal.accent, 0.16) :
-                    ((control.enabled && control.hovered) ? Qt.alpha(qgcPal.textPrimary, 0.08) : "transparent")
+        color: {
+            if (control.checked || control.pressed) {
+                return Qt.alpha(qgcPal.accent, 0.16)
+            }
+            if (control._emphasis === "danger" && control.enabled) {
+                return Qt.alpha(qgcPal.errorText, control.hovered ? 0.24 : 0.16)
+            }
+            if (control.enabled && control.hovered) {
+                return Qt.alpha(qgcPal.textPrimary, 0.08)
+            }
+            // The segments of a horizontal action bar read as buttons on their own
+            return control.horizontalContent && !control.alignContentLeft ? Qt.alpha(qgcPal.textPrimary, 0.05) : "transparent"
+        }
+        border.width:   control._emphasis === "danger" && control.enabled ? 1 : 0
+        border.color:   Qt.alpha(qgcPal.errorText, 0.45)
 
         AccentGradient { id: primaryGradient }
     }

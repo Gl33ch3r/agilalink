@@ -41,7 +41,7 @@ qt_add_qml_module(
         FlyViewMissionCompleteDialog.qml
         FlyViewOccluders.qml
         FlyViewOccluderViewer.qml
-        FlyViewTelemetryColumn.qml
+        FlyViewOverlayStack.qml
         FlyViewToolStrip.qml
         FlyViewToolStripActionList.qml
         FlyViewTopRightColumnLayout.qml
