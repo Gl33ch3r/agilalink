@@ -107,6 +107,8 @@ public:
     /// Starts a MockLink whose MockConfiguration properties are set from the map (e.g. { name: "PX4", firmware: 12 })
     Q_INVOKABLE void startMockLink(const QVariantMap& properties);
     Q_INVOKABLE void    stopOneMockLink             (void);
+    /// The simulator's airframes as { id, name }; empty when the simulator is not built in
+    Q_INVOKABLE QVariantList simulatorAirframes() const;
 
     Q_INVOKABLE bool linesIntersect(QPointF xLine1, QPointF yLine1, QPointF xLine2, QPointF yLine2);
 

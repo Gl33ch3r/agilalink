@@ -1,0 +1,44 @@
+{
+    "version": 1,
+    "fileType": "SimAirframes",
+    "airframes": [
+        {
+            "id": "albatross",
+            "name": "Albatross UAS",
+            "source": "Applied Aeronautics 2022 datasheet: 3 m span, 10 kg MTOW, cruise 68 km/h, top 129 km/h, up to 4 h. Stall, climb, sink and bank are estimates.",
+            "launch": "catapult",
+            "energy": "battery",
+            "energyCapacity": 22000,
+            "stallSpeed": 12.0,
+            "cruiseSpeed": 18.9,
+            "maxSpeed": 35.8,
+            "maxClimbRate": 5.0,
+            "maxSinkRate": 4.0,
+            "maxBankDeg": 45.0,
+            "rollRateDegS": 60.0,
+            "acceleration": 2.5,
+            "ceiling": 4000.0,
+            "glideRatio": 12.0,
+            "enduranceHours": 4.0
+        },
+        {
+            "id": "mq9",
+            "name": "MQ-9 Reaper",
+            "source": "NAVAIR MQ-9A: 20 m span, 4,763 kg MTOW, 1,769 kg fuel. USAF: cruise 200 kn, ceiling 50,000 ft. General Atomics: 240 KTAS, 27 h. Stall, climb, sink and bank are estimates.",
+            "launch": "runway",
+            "energy": "fuel",
+            "energyCapacity": 2211000,
+            "stallSpeed": 45.0,
+            "cruiseSpeed": 103.0,
+            "maxSpeed": 123.0,
+            "maxClimbRate": 10.0,
+            "maxSinkRate": 10.0,
+            "maxBankDeg": 30.0,
+            "rollRateDegS": 15.0,
+            "acceleration": 2.0,
+            "ceiling": 15240.0,
+            "glideRatio": 20.0,
+            "enduranceHours": 27.0
+        }
+    ]
+}

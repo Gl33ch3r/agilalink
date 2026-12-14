@@ -19,6 +19,8 @@ MockConfiguration::MockConfiguration(const MockConfiguration* copy, QObject* par
     , _enableGimbal(copy->enableGimbal())
     , _enableProximity(copy->enableProximity())
     , _enableADSB(copy->enableADSB())
+    , _simulateFlight(copy->simulateFlight())
+    , _simulatedAirframe(copy->simulatedAirframe())
     , _failureMode(copy->failureMode())
     , _incrementVehicleId(copy->incrementVehicleId())
     , _startArmed(copy->startArmed())
@@ -74,6 +76,8 @@ void MockConfiguration::copyFrom(const LinkConfiguration *source)
     setEnableGimbal(mockLinkSource->enableGimbal());
     setEnableProximity(mockLinkSource->enableProximity());
     setEnableADSB(mockLinkSource->enableADSB());
+    setSimulateFlight(mockLinkSource->simulateFlight());
+    setSimulatedAirframe(mockLinkSource->simulatedAirframe());
     setIncrementVehicleId(mockLinkSource->incrementVehicleId());
     setFailureMode(mockLinkSource->failureMode());
     setCameraCaptureVideo(mockLinkSource->cameraCaptureVideo());
@@ -116,6 +120,8 @@ void MockConfiguration::loadSettings(QSettings &settings, const QString &root)
     setEnableGimbal(settings.value(_enableGimbalKey, false).toBool());
     setEnableProximity(settings.value(_enableProximityKey, false).toBool());
     setEnableADSB(settings.value(_enableADSBKey, false).toBool());
+    setSimulateFlight(settings.value(_simulateFlightKey, false).toBool());
+    setSimulatedAirframe(settings.value(_simulatedAirframeKey).toString());
     setIncrementVehicleId(settings.value(_incrementVehicleIdKey, true).toBool());
     setFailureMode(static_cast<FailureMode_t>(settings.value(_failureModeKey, static_cast<int>(FailNone)).toInt()));
     setCameraCaptureVideo(settings.value(_cameraCaptureVideoKey, true).toBool());
@@ -154,6 +160,8 @@ void MockConfiguration::saveSettings(QSettings &settings, const QString &root) c
     settings.setValue(_enableGimbalKey, enableGimbal());
     settings.setValue(_enableProximityKey, enableProximity());
     settings.setValue(_enableADSBKey, enableADSB());
+    settings.setValue(_simulateFlightKey, simulateFlight());
+    settings.setValue(_simulatedAirframeKey, simulatedAirframe());
     settings.setValue(_incrementVehicleIdKey, incrementVehicleId());
     settings.setValue(_failureModeKey, failureMode());
     settings.setValue(_cameraCaptureVideoKey, cameraCaptureVideo());

@@ -3,7 +3,7 @@
 _Mock Link_ allows you to create and stop links to multiple simulated (mock) vehicles. Debug builds always include it;
 release builds include it unless configured with `-DQGC_ENABLE_SIMULATOR=OFF`.
 
-The simulation does not support flight, but does allow easy testing of:
+Apart from ArduPlane (below) the simulated vehicles do not fly, but they allow easy testing of:
 
 - Mission upload/download
 - Viewing and changing parameters
@@ -25,7 +25,22 @@ To use _Mock Link_:
 
 1. Click **Stop One Simulated Vehicle** to stop the currently active vehicle.
 
-Using _Mock Link_ is then more or less the same as using any other vehicle, except that the simulation does not allow flight.
+Using _Mock Link_ is then more or less the same as using any other vehicle.
+
+## Flight model
+
+An ArduPlane vehicle started with **Fly the aircraft with a flight model** checked (the `simulateFlight` configuration
+property, or `MockConfiguration::OptionSimulateFlight` in tests) is flown by a point-mass fixed-wing model
+(`SimFlightModel`). `MockLinkFlightSim` gives it ArduPlane's behaviour: its flight modes, guided go-to and altitude
+change, `MANUAL_CONTROL` stick input, and missions with takeoff, waypoints, loiters, `DO_JUMP`, `DO_CHANGE_SPEED`
+and landing. The vehicle reports its position, attitude, `VFR_HUD`, `MISSION_CURRENT` and `MISSION_ITEM_REACHED`
+from the model. The ground is flat at the home altitude.
+
+The airframes come from `src/Comms/MockLink/SimAirframes.json`, chosen with the `simulatedAirframe` property. Each
+gives its speeds (m/s), climb and sink rates, bank limit, roll rate, takeoff acceleration, ceiling (m AMSL), glide
+ratio and endurance at cruise, whether it takes off from a runway or a catapult, and whether it carries a battery
+(capacity in mAh) or fuel (capacity in mL). Add an airframe by adding an entry; one with impossible performance is
+skipped with a warning.
 
 ::: tip
 To test with a vehicle that flies, use a SITL simulator. [`tools/simulation`](https://github.com/mavlink/qgroundcontrol/tree/master/tools/simulation) in the source tree has a lightweight MAVLink vehicle simulator and an ArduCopter SITL launcher.

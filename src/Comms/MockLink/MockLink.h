@@ -3,6 +3,7 @@
 #include <array>
 #include <atomic>
 #include <functional>
+#include <memory>
 #include <optional>
 
 #include <QtCore/QElapsedTimer>
@@ -24,6 +25,7 @@
 
 class MockLinkCamera;
 class MockLinkFTP;
+class MockLinkFlightSim;
 class MockLinkGimbal;
 class MockLinkWorker;
 class MockVideoStreamServer;
@@ -431,6 +433,15 @@ private:
     void _sendGpsRawInt();
     void _sendGlobalPositionInt();
     void _sendExtendedSysState();
+    /// Airborne by the flight model, or else above home
+    bool _airborne() const;
+    void _stepFlightSim();
+    void _sendFlightSimPosition();
+    void _sendFlightSimAttitude();
+    void _sendFlightSimBattery();
+    void _sendMissionCurrent();
+    void _syncFlightSimMission(const mavlink_message_t& msg);
+    void _handleSetPositionTargetLocalNed(const mavlink_message_t& msg);
     void _sendVibration();
     void _sendSysStatus();
     void _sendBatteryStatus();
@@ -557,6 +568,10 @@ private:
     int8_t _battery2PctRemaining = 100;
     int32_t _battery2TimeRemaining = _batteryMaxTimeRemaining;
     MAV_BATTERY_CHARGE_STATE _battery2ChargeState = MAV_BATTERY_CHARGE_STATE_OK;
+
+    /// Flies an ArduPlane vehicle when its configuration asks for it
+    std::unique_ptr<MockLinkFlightSim> _flightSim;
+    QElapsedTimer _flightSimTimer;  ///< Worker thread only
 
     double _vehicleAltitudeAMSL = _defaultVehicleHomeAltitude;
     std::atomic<bool> _commLost = false;

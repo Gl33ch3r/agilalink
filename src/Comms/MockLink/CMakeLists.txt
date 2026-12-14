@@ -13,6 +13,8 @@ target_sources(
         MockLink.h
         MockLinkCamera.cc
         MockLinkCamera.h
+        MockLinkFlightSim.cc
+        MockLinkFlightSim.h
         MockLinkFTP.cc
         MockLinkFTP.h
         MockLinkGimbal.cc
@@ -23,6 +25,8 @@ target_sources(
         MockLinkMissionItemHandler.h
         MockLinkPX4Calibration.cc
         MockLinkPX4Calibration.h
+        SimFlightModel.cc
+        SimFlightModel.h
         MockVideoStreamServer.h
 )
 
@@ -62,6 +66,7 @@ qt_add_resources(
     FILES
         GenericMockLink.params
         PX4MockLink.params
+        SimAirframes.json
         MockLink.General.MetaData.json
         MockLink.General.MetaData.json.xz
         MockLink.Parameter.MetaData.json.xz

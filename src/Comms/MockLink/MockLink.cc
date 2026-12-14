@@ -1,22 +1,8 @@
 #include "MockLink.h"
-#include "MAVLinkLib.h"
-#include "LinkManager.h"
-#include "MAVLinkProtocol.h"
-#include "MAVLinkSigning.h"
-#include "SecureMemory.h"
-#include "MockLinkCamera.h"
-#include "MockLinkFTP.h"
-#include "MockLinkGimbal.h"
-#include "MockLinkWorker.h"
-#include "QGCLoggingCategory.h"
-#include "FirmwarePlugin.h"
-#include "FactMetaData.h"
-#include "ParameterManager.h"
-#include "AppMessages.h"
-#include "QGCMath.h"
-#include "QGCMAVLink.h"
 
-#include "MockVideoStreamServer.h"
+#include <algorithm>
+#include <cmath>
+#include <cstring>
 
 #include <QtCore/QFile>
 #include <QtCore/QJsonArray>
@@ -24,14 +10,40 @@
 #include <QtCore/QJsonObject>
 #include <QtCore/QLatin1StringView>
 #include <QtCore/QMutexLocker>
-#include <QtCore/QSet>
 #include <QtCore/QRandomGenerator>
+#include <QtCore/QSet>
 #include <QtCore/QTemporaryFile>
 #include <QtCore/QThread>
 #include <QtCore/QTimer>
+#include <QtCore/QtMath>
 
-#include <cmath>
-#include <cstring>
+#include "AppMessages.h"
+#include "ArduPlaneFirmwarePlugin.h"
+#include "FactMetaData.h"
+#include "FirmwarePlugin.h"
+#include "LinkManager.h"
+#include "MAVLinkLib.h"
+#include "MAVLinkProtocol.h"
+#include "MAVLinkSigning.h"
+#include "MockLinkCamera.h"
+#include "MockLinkFTP.h"
+#include "MockLinkFlightSim.h"
+#include "MockLinkGimbal.h"
+#include "MockLinkWorker.h"
+#include "MockVideoStreamServer.h"
+#include "ParameterManager.h"
+#include "QGCLoggingCategory.h"
+#include "QGCMAVLink.h"
+#include "QGCMath.h"
+#include "SecureMemory.h"
+
+namespace {
+
+constexpr qint64 kFlightSimStepMs = 20;
+/// A stalled worker thread resumes the flight without a jump
+constexpr qint64 kFlightSimMaxStepMs = 100;
+
+}  // namespace
 
 QGC_LOGGING_CATEGORY(MockLinkLog, "Comms.MockLink.MockLink")
 QGC_LOGGING_CATEGORY(MockLinkVerboseLog, "Comms.MockLink.MockLink:verbose")
@@ -222,6 +234,14 @@ MockLink::MockLink(SharedLinkConfigurationPtr& config, QObject* parent)
 
     if (_mockConfig->preloadMission()) {
         _missionItemHandler->loadSimpleMultirotorMission();
+    }
+
+    if (_mockConfig->simulateFlight() && (_firmwareType == MAV_AUTOPILOT_ARDUPILOTMEGA) &&
+        (_vehicleType == MAV_TYPE_FIXED_WING)) {
+        _flightSim = std::make_unique<MockLinkFlightSim>(
+            SimAirframe::byId(_mockConfig->simulatedAirframe()),
+            QGeoCoordinate(_vehicleLatitude, _vehicleLongitude, _defaultVehicleHomeAltitude));
+        _flightSim->setMission(_missionItemHandler->missionItems());
     }
 
     // Initialize ADS-B vehicles with different starting conditions
@@ -447,6 +467,9 @@ void MockLink::run1HzTasks()
     if (_enableADSB) {
         _sendADSBVehicles();
     }
+    if (_flightSim) {
+        _sendMissionCurrent();
+    }
     if (_vehicleType == MAV_TYPE_SURFACE_BOAT) {
         _sendAISVessels();
     }
@@ -499,17 +522,23 @@ void MockLink::run10HzTasks()
             _sendGPSPositionDelayCount--;
         }
         if (gpsDelayExpired || QGC::runningUnitTests()) {
-            if (_vehicleType != MAV_TYPE_SUBMARINE) {
+            if (_flightSim) {
+                _sendFlightSimPosition();
+            } else if (_vehicleType != MAV_TYPE_SUBMARINE) {
                 _sendGpsRawInt();
                 _sendGlobalPositionInt();
             }
             _sendExtendedSysState();
         }
 
-        _sendAttitudeQuaternion();
-        _sendAttitudeTarget();
-        _sendLocalPositionNed();
-        _sendPositionTargetLocalNed();
+        if (_flightSim) {
+            _sendFlightSimAttitude();
+        } else {
+            _sendAttitudeQuaternion();
+            _sendAttitudeTarget();
+            _sendLocalPositionNed();
+            _sendPositionTargetLocalNed();
+        }
 
         _mockLinkPX4Calibration->run10HzTasks();
 
@@ -523,6 +552,10 @@ void MockLink::run10HzTasks()
 
 void MockLink::run500HzTasks()
 {
+    if (_flightSim) {
+        _stepFlightSim();
+    }
+
     if (_mavlinkStarted && _connected && mavlinkChannelIsSet()) {
         // Standard modes are served even on high-latency links since the request is still accepted there.
         _availableModesWorker();
@@ -895,8 +928,7 @@ void MockLink::_sendHeartBeat()
     const bool surfaceOrUnderwater = QGCMAVLink::isRoverBoat(_vehicleType)
                                      || QGCMAVLink::isSub(_vehicleType);
     const bool armed = (_mavBaseMode & MAV_MODE_FLAG_SAFETY_ARMED) != 0;
-    const uint8_t mavState = ((_vehicleAltitudeAMSL > _defaultVehicleHomeAltitude) || (surfaceOrUnderwater && armed))
-                                 ? MAV_STATE_ACTIVE : MAV_STATE_STANDBY;
+    const uint8_t mavState = (_airborne() || (surfaceOrUnderwater && armed)) ? MAV_STATE_ACTIVE : MAV_STATE_STANDBY;
 
     mavlink_message_t msg{};
     (void) mavlink_msg_heartbeat_pack_chan(
@@ -988,6 +1020,11 @@ void MockLink::_sendSysStatus()
 
 void MockLink::_sendBatteryStatus()
 {
+    if (_flightSim) {
+        _sendFlightSimBattery();
+        return;
+    }
+
     if (_battery1PctRemaining > 1) {
         _battery1PctRemaining = static_cast<int8_t>(100 - (_runningTime.elapsed() / 1000));
         _battery1TimeRemaining = static_cast<double>(_batteryMaxTimeRemaining) * (static_cast<double>(_battery1PctRemaining) / 100.0);
@@ -1301,6 +1338,9 @@ void MockLink::_handleIncomingMavlinkMsg(const mavlink_message_t &msg)
     _updateIncomingMessageCounts(msg);
 
     if (_missionItemHandler->handleMavlinkMessage(msg)) {
+        if (_flightSim) {
+            _syncFlightSimMission(msg);
+        }
         return;
     }
 
@@ -1339,6 +1379,9 @@ void MockLink::_handleIncomingMavlinkMsg(const mavlink_message_t &msg)
         break;
     case MAVLINK_MSG_ID_MANUAL_CONTROL:
         _handleManualControl(msg);
+        break;
+    case MAVLINK_MSG_ID_SET_POSITION_TARGET_LOCAL_NED:
+        _handleSetPositionTargetLocalNed(msg);
         break;
     case MAVLINK_MSG_ID_RC_CHANNELS_OVERRIDE:
         _handleRCChannelsOverride(msg);
@@ -1488,6 +1531,10 @@ void MockLink::_handleManualControl(const mavlink_message_t &msg)
         << "aux4:"               << extStr(manualControl.aux4, ext & (1 << 5))
         << "aux5:"               << extStr(manualControl.aux5, ext & (1 << 6))
         << "aux6:"               << extStr(manualControl.aux6, ext & (1 << 7));
+
+    if (_flightSim) {
+        _flightSim->setManualControl(manualControl);
+    }
 }
 
 void MockLink::_handleRCChannelsOverride(const mavlink_message_t &msg)
@@ -2322,6 +2369,12 @@ void MockLink::_handleCommandLong(const mavlink_message_t &msg)
     case MAV_CMD_MISSION_START:
         commandResult = MAV_RESULT_ACCEPTED;
         break;
+    case MAV_CMD_DO_CHANGE_SPEED:
+        if (_flightSim && (request.param2 > 0.0f)) {
+            _flightSim->setTargetAirspeed(request.param2);
+            commandResult = MAV_RESULT_ACCEPTED;
+        }
+        break;
     case MAV_CMD_PREFLIGHT_CALIBRATION: {
         // PX4's commander rejects every calibration command while one runs, a cancel included, while the running
         // calibration takes the cancel. Real PX4 acks both ways; the rejection is the case the GCS must tolerate.
@@ -2545,6 +2598,18 @@ void MockLink::_handleCommandInt(const mavlink_message_t &msg)
         commandResult = MAV_RESULT_ACCEPTED;
         break;
     case MAV_CMD_DO_REPOSITION:  // Unit test support: lets tests verify how firmware plugins send reposition
+        if (_flightSim) {
+            // Like ArduPlane: Guided to the point, circling it at param3 metres, counter clockwise when param4 is 1
+            double altitude = request.z;
+            if (!std::isnan(altitude) && (request.frame != MAV_FRAME_GLOBAL) &&
+                (request.frame != MAV_FRAME_GLOBAL_INT)) {
+                altitude += _defaultVehicleHomeAltitude;
+            }
+            const double radius = (request.param4 == 1.0f) ? -std::abs(request.param3) : std::abs(request.param3);
+            _flightSim->guidedGoto(QGeoCoordinate(request.x * 1e-7, request.y * 1e-7, altitude), radius);
+            _mavBaseMode |= MAV_MODE_FLAG_CUSTOM_MODE_ENABLED;
+            _mavCustomMode = APMPlaneMode::GUIDED;
+        }
         // Like PX4, a reposition which may change mode switches to Hold
         if ((_firmwareType == MAV_AUTOPILOT_PX4) &&
             (static_cast<int>(request.param2) & MAV_DO_REPOSITION_FLAGS_CHANGE_MODE)) {
@@ -2869,8 +2934,7 @@ void MockLink::_sendExtendedSysState()
 {
     // Rovers, boats and subs never climb above home: like PX4's land detector they are under way once armed
     const bool surfaceOrUnderwater = QGCMAVLink::isRoverBoat(_vehicleType) || QGCMAVLink::isSub(_vehicleType);
-    const bool underway = surfaceOrUnderwater ? ((_mavBaseMode & MAV_MODE_FLAG_SAFETY_ARMED) != 0)
-                                              : (_vehicleAltitudeAMSL > _defaultVehicleHomeAltitude);
+    const bool underway = surfaceOrUnderwater ? ((_mavBaseMode & MAV_MODE_FLAG_SAFETY_ARMED) != 0) : _airborne();
 
     mavlink_message_t msg{};
     (void) mavlink_msg_extended_sys_state_pack_chan(
@@ -2882,6 +2946,225 @@ void MockLink::_sendExtendedSysState()
         underway ? MAV_LANDED_STATE_IN_AIR : MAV_LANDED_STATE_ON_GROUND
     );
     respondWithMavlinkMessage(msg);
+}
+
+bool MockLink::_airborne() const
+{
+    if (_flightSim) {
+        return !_flightSim->state().onGround;
+    }
+    return _vehicleAltitudeAMSL > _defaultVehicleHomeAltitude;
+}
+
+void MockLink::_stepFlightSim()
+{
+    if (!_flightSimTimer.isValid()) {
+        _flightSimTimer.start();
+        return;
+    }
+    const qint64 elapsedMs = _flightSimTimer.elapsed();
+    if (elapsedMs < kFlightSimStepMs) {
+        return;
+    }
+    (void) _flightSimTimer.restart();
+
+    const MockLinkFlightSim::Events events =
+        _flightSim->step(std::min(elapsedMs, kFlightSimMaxStepMs) / 1000.0, armed(), _mavCustomMode);
+
+    if (events.disarm) {
+        // Like ArduPlane after a landing; the arming state belongs to the link's thread
+        (void) QMetaObject::invokeMethod(this, [this]() { setArmed(false); }, Qt::QueuedConnection);
+    }
+
+    if (!_mavlinkStarted || !_connected || !mavlinkChannelIsSet()) {
+        return;
+    }
+    for (const int seq : events.reachedSeqs) {
+        mavlink_message_t msg{};
+        (void) mavlink_msg_mission_item_reached_pack_chan(_vehicleSystemId, _vehicleComponentId,
+                                                          _outgoingMavlinkChannel, &msg, static_cast<uint16_t>(seq));
+        respondWithMavlinkMessage(msg);
+    }
+    if (!events.reachedSeqs.isEmpty()) {
+        _sendMissionCurrent();
+    }
+}
+
+void MockLink::_sendFlightSimPosition()
+{
+    const MockLinkFlightSim::State state = _flightSim->state();
+    const uint32_t timeBootMs = static_cast<uint32_t>(_runningTime.elapsed());
+    const int32_t latitude = static_cast<int32_t>(state.position.latitude() * 1E7);
+    const int32_t longitude = static_cast<int32_t>(state.position.longitude() * 1E7);
+    const double altitude = state.position.altitude();
+
+    mavlink_message_t msg{};
+    (void) mavlink_msg_gps_raw_int_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &msg,
+                                             static_cast<uint64_t>(timeBootMs) * 1000, GPS_FIX_TYPE_3D_FIX, latitude,
+                                             longitude, static_cast<int32_t>(altitude * 1000),
+                                             3 * 100,                                         // hdop
+                                             3 * 100,                                         // vdop
+                                             static_cast<uint16_t>(state.groundSpeed * 100),  // cm/s
+                                             static_cast<uint16_t>(state.courseDeg * 100),    // cdeg
+                                             12,                                              // satellites visible
+                                             0, 0, 0, 0, 0,
+                                             65535                                            // yaw not provided
+    );
+    respondWithMavlinkMessage(msg);
+
+    (void) mavlink_msg_global_position_int_pack_chan(
+        _vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &msg, timeBootMs, latitude, longitude,
+        static_cast<int32_t>(altitude * 1000), static_cast<int32_t>((altitude - _defaultVehicleHomeAltitude) * 1000),
+        static_cast<int16_t>(state.northVelocity * 100), static_cast<int16_t>(state.eastVelocity * 100),
+        static_cast<int16_t>(-state.climbRate * 100),  // positive down
+        static_cast<uint16_t>(state.headingDeg * 100));
+    respondWithMavlinkMessage(msg);
+
+    (void) mavlink_msg_vfr_hud_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &msg,
+                                         static_cast<float>(state.airspeed), static_cast<float>(state.groundSpeed),
+                                         static_cast<int16_t>(std::lround(state.headingDeg) % 360),
+                                         static_cast<uint16_t>(std::lround(state.throttle * 100.0)),
+                                         static_cast<float>(altitude), static_cast<float>(state.climbRate));
+    respondWithMavlinkMessage(msg);
+
+    // North and east of home
+    const QGeoCoordinate home(_vehicleLatitude, _vehicleLongitude);
+    const double distance = home.distanceTo(state.position);
+    const double azimuthRad = qDegreesToRadians(home.azimuthTo(state.position));
+    (void) mavlink_msg_local_position_ned_pack_chan(
+        _vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &msg, timeBootMs,
+        static_cast<float>(distance * std::cos(azimuthRad)), static_cast<float>(distance * std::sin(azimuthRad)),
+        static_cast<float>(_defaultVehicleHomeAltitude - altitude), static_cast<float>(state.northVelocity),
+        static_cast<float>(state.eastVelocity), static_cast<float>(-state.climbRate));
+    respondWithMavlinkMessage(msg);
+}
+
+void MockLink::_sendFlightSimBattery()
+{
+    const MockLinkFlightSim::State state = _flightSim->state();
+    const SimAirframe& airframe = _flightSim->airframe();
+    const bool fuel = airframe.energy == SimAirframe::Energy::Fuel;
+
+    _battery1PctRemaining = static_cast<int8_t>(std::lround(state.energy * 100.0));
+    _battery1TimeRemaining = static_cast<int32_t>(state.enduranceRemainingSec);
+    if (_battery1PctRemaining > 50) {
+        _battery1ChargeState = MAV_BATTERY_CHARGE_STATE_OK;
+    } else if (_battery1PctRemaining > 30) {
+        _battery1ChargeState = MAV_BATTERY_CHARGE_STATE_LOW;
+    } else if (_battery1PctRemaining > 20) {
+        _battery1ChargeState = MAV_BATTERY_CHARGE_STATE_CRITICAL;
+    } else {
+        _battery1ChargeState = MAV_BATTERY_CHARGE_STATE_EMERGENCY;
+    }
+
+    uint16_t cellVoltages[10]{};
+    std::fill(std::begin(cellVoltages), std::end(cellVoltages), UINT16_MAX);
+    uint16_t cellVoltagesExt[4]{};
+    if (!fuel) {
+        // A 6S pack, 4.2 V a cell full to 3.3 V empty
+        const uint16_t cellMv = static_cast<uint16_t>(3300 + std::lround(900.0 * state.energy));
+        std::fill(cellVoltages, cellVoltages + 6, cellMv);
+    }
+    // 15 A at cruise throttle
+    const int16_t currentCa = fuel ? -1 : static_cast<int16_t>(std::lround(state.throttle / 0.45 * 1500.0));
+
+    // Like the fuel monitors of ArduPilot, a tank reports millilitres used in the mAh field
+    mavlink_message_t msg{};
+    (void) mavlink_msg_battery_status_pack_chan(
+        _vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &msg,
+        1,          // battery id
+        MAV_BATTERY_FUNCTION_PROPULSION, fuel ? MAV_BATTERY_TYPE_UNKNOWN : MAV_BATTERY_TYPE_LION,
+        INT16_MAX,  // temperature unknown
+        cellVoltages, currentCa, static_cast<int32_t>(std::lround((1.0 - state.energy) * airframe.energyCapacity)),
+        -1,         // energy consumed not supported
+        _battery1PctRemaining, _battery1TimeRemaining, _battery1ChargeState, cellVoltagesExt,
+        0,          // MAV_BATTERY_MODE
+        0           // MAV_BATTERY_FAULT
+    );
+    respondWithMavlinkMessage(msg);
+}
+
+void MockLink::_sendFlightSimAttitude()
+{
+    const MockLinkFlightSim::State state = _flightSim->state();
+    const float roll = qDegreesToRadians(static_cast<float>(state.rollDeg));
+    const float pitch = qDegreesToRadians(static_cast<float>(state.pitchDeg));
+    const float yaw = qDegreesToRadians(static_cast<float>(state.headingDeg));
+
+    // ZYX Euler to quaternion
+    const float cr = std::cos(roll / 2.0f), sr = std::sin(roll / 2.0f);
+    const float cp = std::cos(pitch / 2.0f), sp = std::sin(pitch / 2.0f);
+    const float cy = std::cos(yaw / 2.0f), sy = std::sin(yaw / 2.0f);
+    const float reprOffsetQ[4] = {1.0f, 0.0f, 0.0f, 0.0f};
+
+    mavlink_message_t msg{};
+    (void) mavlink_msg_attitude_quaternion_pack_chan(
+        _vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &msg,
+        static_cast<uint32_t>(_runningTime.elapsed()), cr * cp * cy + sr * sp * sy, sr * cp * cy - cr * sp * sy,
+        cr * sp * cy + sr * cp * sy, cr * cp * sy - sr * sp * cy,
+        qDegreesToRadians(static_cast<float>(state.rollRateDegS)), 0.0f,
+        qDegreesToRadians(static_cast<float>(state.yawRateDegS)), reprOffsetQ);
+    respondWithMavlinkMessage(msg);
+}
+
+void MockLink::_sendMissionCurrent()
+{
+    const MockLinkFlightSim::State state = _flightSim->state();
+    const bool flyingMission = armed() && (_mavCustomMode == APMPlaneMode::AUTO);
+    const uint8_t missionState = (state.missionCount <= 1) ? MISSION_STATE_NO_MISSION
+                                 : flyingMission           ? MISSION_STATE_ACTIVE
+                                                           : MISSION_STATE_NOT_STARTED;
+
+    mavlink_message_t msg{};
+    (void) mavlink_msg_mission_current_pack_chan(_vehicleSystemId, _vehicleComponentId, _outgoingMavlinkChannel, &msg,
+                                                 static_cast<uint16_t>(state.missionSeq),
+                                                 static_cast<uint16_t>(state.missionCount), missionState,
+                                                 flyingMission ? 1 : 0,  // mission_mode
+                                                 0, 0, 0  // mission, fence and rally plan ids unsupported
+    );
+    respondWithMavlinkMessage(msg);
+}
+
+void MockLink::_syncFlightSimMission(const mavlink_message_t& msg)
+{
+    uint8_t missionType = MAV_MISSION_TYPE_MISSION;
+    switch (msg.msgid) {
+        case MAVLINK_MSG_ID_MISSION_SET_CURRENT:
+            _flightSim->setMissionCurrent(mavlink_msg_mission_set_current_get_seq(&msg));
+            _sendMissionCurrent();
+            return;
+        case MAVLINK_MSG_ID_MISSION_ITEM_INT:
+            missionType = mavlink_msg_mission_item_int_get_mission_type(&msg);
+            break;
+        case MAVLINK_MSG_ID_MISSION_COUNT:
+            missionType = mavlink_msg_mission_count_get_mission_type(&msg);
+            break;
+        case MAVLINK_MSG_ID_MISSION_CLEAR_ALL:
+            missionType = mavlink_msg_mission_clear_all_get_mission_type(&msg);
+            break;
+        default:
+            return;
+    }
+
+    // Fly the new mission once all of it has arrived
+    const bool missionChanged = (missionType == MAV_MISSION_TYPE_MISSION) || (missionType == MAV_MISSION_TYPE_ALL);
+    if (missionChanged && !_missionItemHandler->missionWriteInProgress()) {
+        _flightSim->setMission(_missionItemHandler->missionItems());
+    }
+}
+
+void MockLink::_handleSetPositionTargetLocalNed(const mavlink_message_t& msg)
+{
+    if (!_flightSim) {
+        return;
+    }
+
+    mavlink_set_position_target_local_ned_t target{};
+    mavlink_msg_set_position_target_local_ned_decode(&msg, &target);
+    // How ArduPilot's guided altitude change arrives: z is the climb, down positive
+    if (target.coordinate_frame == MAV_FRAME_LOCAL_OFFSET_NED) {
+        _flightSim->changeAltitude(-target.z);
+    }
 }
 
 void MockLink::_sendChunkedStatusText(uint16_t chunkId, bool missingChunks)
@@ -2997,6 +3280,7 @@ MockLink *MockLink::_startMockLinkWorker(const QString &configName, MAV_AUTOPILO
     mockConfig->setFtpCapability(options.testFlag(MockConfiguration::OptionFtpCapability));
     mockConfig->setSendRadioStatus(!options.testFlag(MockConfiguration::OptionNoRadioStatus));
     mockConfig->setCompanionParams(options.testFlag(MockConfiguration::OptionCompanionParams));
+    mockConfig->setSimulateFlight(options.testFlag(MockConfiguration::OptionSimulateFlight));
     mockConfig->setVideoStreamType(videoStreamType);
     mockConfig->setFailureMode(failureMode);
 

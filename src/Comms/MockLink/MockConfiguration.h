@@ -16,6 +16,9 @@ class MockConfiguration : public LinkConfiguration
     Q_PROPERTY(bool enableGimbal                        READ enableGimbal                        WRITE setEnableGimbal                        NOTIFY enableGimbalChanged)
     Q_PROPERTY(bool enableProximity                      READ enableProximity                     WRITE setEnableProximity                     NOTIFY enableProximityChanged)
     Q_PROPERTY(bool enableADSB READ enableADSB WRITE setEnableADSB NOTIFY enableADSBChanged)
+    Q_PROPERTY(bool simulateFlight READ simulateFlight WRITE setSimulateFlight NOTIFY simulateFlightChanged)
+    Q_PROPERTY(
+        QString simulatedAirframe READ simulatedAirframe WRITE setSimulatedAirframe NOTIFY simulatedAirframeChanged)
     Q_PROPERTY(bool gimbalHasRollAxis                   READ gimbalHasRollAxis                   WRITE setGimbalHasRollAxis                   NOTIFY gimbalHasRollAxisChanged)
     Q_PROPERTY(bool gimbalHasPitchAxis                  READ gimbalHasPitchAxis                  WRITE setGimbalHasPitchAxis                  NOTIFY gimbalHasPitchAxisChanged)
     Q_PROPERTY(bool gimbalHasYawAxis                    READ gimbalHasYawAxis                    WRITE setGimbalHasYawAxis                    NOTIFY gimbalHasYawAxisChanged)
@@ -57,6 +60,7 @@ public:
         OptionFtpCapability       = 1 << 7,
         OptionNoRadioStatus       = 1 << 8,
         OptionCompanionParams = 1 << 9,
+        OptionSimulateFlight = 1 << 10,  ///< ArduPlane only: fly the aircraft with the flight model
     };
     Q_DECLARE_FLAGS(Options, Option)
     Q_FLAG(Options)
@@ -132,6 +136,24 @@ public:
     {
         _enableADSB = enableADSB;
         emit enableADSBChanged();
+    }
+
+    /// ArduPlane only: a flight model flies the aircraft, instead of it standing still
+    bool simulateFlight() const { return _simulateFlight; }
+
+    void setSimulateFlight(bool simulateFlight)
+    {
+        _simulateFlight = simulateFlight;
+        emit simulateFlightChanged();
+    }
+
+    /// Id of the SimAirframes.json airframe the flight model flies; empty for the first one
+    QString simulatedAirframe() const { return _simulatedAirframe; }
+
+    void setSimulatedAirframe(const QString& simulatedAirframe)
+    {
+        _simulatedAirframe = simulatedAirframe;
+        emit simulatedAirframeChanged();
     }
 
     bool gimbalHasRollAxis() const { return _gimbalHasRollAxis; }
@@ -279,6 +301,8 @@ signals:
     void enableGimbalChanged();
     void enableProximityChanged();
     void enableADSBChanged();
+    void simulateFlightChanged();
+    void simulatedAirframeChanged();
     void gimbalHasRollAxisChanged();
     void gimbalHasPitchAxisChanged();
     void gimbalHasYawAxisChanged();
@@ -310,6 +334,8 @@ private:
     bool _enableGimbal = false;
     bool _enableProximity = false;
     bool _enableADSB = false;
+    bool _simulateFlight = false;
+    QString _simulatedAirframe;
     FailureMode_t _failureMode = FailNone;
     bool _incrementVehicleId = true;
     uint16_t _boardVendorId = 0;
@@ -354,6 +380,8 @@ private:
     static constexpr const char *_enableGimbalKey = "EnableGimbal";
     static constexpr const char *_enableProximityKey = "EnableProximity";
     static constexpr const char* _enableADSBKey = "EnableADSB";
+    static constexpr const char* _simulateFlightKey = "SimulateFlight";
+    static constexpr const char* _simulatedAirframeKey = "SimulatedAirframe";
     static constexpr const char *_gimbalHasRollAxisKey = "GimbalHasRollAxis";
     static constexpr const char *_gimbalHasPitchAxisKey = "GimbalHasPitchAxis";
     static constexpr const char *_gimbalHasYawAxisKey = "GimbalHasYawAxis";

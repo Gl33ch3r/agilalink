@@ -76,6 +76,12 @@ public:
 
     /// Test-only: the mission item stored at seq, as written by the GCS
     mavlink_mission_item_int_t missionItem(uint16_t seq) const { return _missionItems.value(seq); }
+
+    /// The mission items in sequence order
+    QList<mavlink_mission_item_int_t> missionItems() const { return _missionItems.values(); }
+
+    /// An upload has started and its last item has not arrived
+    bool missionWriteInProgress() const { return _writeSequenceIndex < _writeSequenceCount; }
     void clearRequestListCounts() { _requestListCounts.clear(); }
 
 private slots:

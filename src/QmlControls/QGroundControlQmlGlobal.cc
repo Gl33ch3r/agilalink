@@ -24,6 +24,7 @@
 #endif
 #ifdef QGC_MOCKLINK
 #include "MockLink.h"
+#include "SimFlightModel.h"
 #endif
 
 #include <QtCore/QLineF>
@@ -171,6 +172,17 @@ void QGroundControlQmlGlobal::stopOneMockLink(void)
         }
     }
 #endif
+}
+
+QVariantList QGroundControlQmlGlobal::simulatorAirframes() const
+{
+    QVariantList airframes;
+#ifdef QGC_MOCKLINK
+    for (const SimAirframe& airframe : SimAirframe::all()) {
+        airframes.append(QVariantMap{{QStringLiteral("id"), airframe.id}, {QStringLiteral("name"), airframe.name}});
+    }
+#endif
+    return airframes;
 }
 
 bool QGroundControlQmlGlobal::singleFirmwareSupport(void)

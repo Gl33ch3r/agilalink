@@ -54,7 +54,24 @@ AgilaLink includes a simulator that connects a simulated vehicle:
 2. Choose a vehicle type and click **Start Simulated Vehicle**.
 3. Click **Fly** in the left rail.
 
-You can plan, take off, fly missions and land without risk. To disconnect it, click **Stop One Simulated Vehicle**.
+To fly, choose **APM ArduPlane Vehicle**, leave **Fly the aircraft with a flight model** checked and choose an
+**Airframe**:
+
+| Airframe | Takeoff | Cruise | Endurance | Power |
+| --- | --- | --- | --- | --- |
+| Albatross UAS | Catapult | 68 km/h | 4 h | Battery |
+| MQ-9 Reaper | About 700 m of runway | 200 kn | 27 h | Fuel |
+
+The aircraft then flies the way an ArduPlane aircraft does, with the speed, climb and turns of the airframe you chose:
+
+- A takeoff heads north from home, climbs to 50 m and circles.
+- Starting a mission takes off and flies the plan, with its loiters, jumps, speed changes and landing. Once it has
+  landed and stopped it disarms.
+- Going to a location on the map, changing altitude, pausing and returning home work as they do in flight.
+- In Manual and FBWA you fly it with a joystick. With no stick input it holds its wings level.
+- The battery or fuel runs down as it flies. Fuel shows in the battery indicator as the percentage left.
+
+The other vehicle types connect but stay where they are. To disconnect, click **Stop One Simulated Vehicle**.
 
 ## Where AgilaLink keeps your files
 

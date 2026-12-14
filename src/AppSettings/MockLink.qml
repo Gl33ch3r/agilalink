@@ -48,6 +48,23 @@ Rectangle {
                 text:           qsTr("Enable ADS-B vehicles")
             }
             QGCCheckBox {
+                id:             simulateFlight
+                text:           qsTr("Fly the aircraft with a flight model")
+                checked:        true
+                visible:        vehicleTypeCombo.apmSelected &&
+                                vehicleTypeCombo.selectedEntry.vehicle === MAVLinkEnums.MAV_TYPE_FIXED_WING
+            }
+            LabelledComboBox {
+                id:                 airframeCombo
+                label:              qsTr("Airframe")
+                Layout.fillWidth:   true
+                visible:            simulateFlight.visible && simulateFlight.checked && _airframes.length > 0
+                model:              _airframes.map(airframe => airframe.name)
+
+                readonly property var _airframes: QGroundControl.simulatorAirframes()
+                readonly property var selectedAirframe: _airframes.length > 0 ? _airframes[Math.max(currentIndex, 0)] : null
+            }
+            QGCCheckBox {
                 id:             apmStartFreshParams
                 text:           qsTr("Start with fresh firmware parameters (setup required)")
                 visible:        vehicleTypeCombo.apmSelected
@@ -123,8 +140,9 @@ Rectangle {
                 Layout.fillWidth:   true
                 onClicked: {
                     const entry = vehicleTypeCombo.selectedEntry
+                    const airframe = airframeCombo.visible ? airframeCombo.selectedAirframe : null
                     QGroundControl.startMockLink({
-                        name:                   entry.linkName,
+                        name:                   airframe ? airframe.name : entry.linkName,
                         firmware:               entry.firmware,
                         vehicle:                entry.vehicle,
                         sendStatus:             sendStatusText.checked,
@@ -132,6 +150,8 @@ Rectangle {
                         enableGimbal:           enableGimbal.checked,
                         enableProximity:        enableProximity.checked,
                         enableADSB:             enableADSB.checked,
+                        simulateFlight:         simulateFlight.visible && simulateFlight.checked,
+                        simulatedAirframe:      airframe ? airframe.id : "",
                         apmStartFreshParams:    apmStartFreshParams.checked,
                         videoStreamType:        videoStreamTypeCombo.currentIndex,
                         homeLocation:           homeLocationCombo.currentIndex
