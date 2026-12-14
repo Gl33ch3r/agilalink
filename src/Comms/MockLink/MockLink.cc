@@ -1918,7 +1918,7 @@ void MockLink::_paramRequestListWorker()
             valueUnion.param_uint32 = _computeParamHash(componentId);
 
             char paramId[MAVLINK_MSG_ID_PARAM_VALUE_LEN]{};
-            (void) strncpy(paramId, "_HASH_CHECK", MAVLINK_MSG_ID_PARAM_VALUE_LEN);
+            (void) strncpy(paramId, "_HASH_CHECK", sizeof(paramId) - 1);
 
             qCDebug(MockLinkLog) << "Sending _HASH_CHECK in PARAM_REQUEST_LIST stream" << componentId << "hash:" << valueUnion.param_uint32;
 
@@ -1972,7 +1972,7 @@ void MockLink::_paramRequestListWorker()
 
         const MAV_PARAM_TYPE paramType = _mapParamName2MavParamType[componentId][paramName];
 
-        (void) strncpy(paramId, paramName.toLocal8Bit().constData(), MAVLINK_MSG_ID_PARAM_VALUE_LEN);
+        (void) strncpy(paramId, paramName.toLocal8Bit().constData(), sizeof(paramId) - 1);
 
         qCDebug(MockLinkLog) << "Sending msg_param_value" << componentId << paramId << paramType << _mapParamName2Value[componentId][paramId];
 
