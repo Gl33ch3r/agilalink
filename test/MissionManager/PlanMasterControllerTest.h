@@ -26,6 +26,7 @@ private slots:
     void _testFileAssociationClearedOnRemoveAll();
     void _testFileAssociationClearedOnRemoveAllFromVehicle();
     void _testSaveUpdatesFileName();
+    void _testRenamePlan();
     void _testFailedLoadClearsFileAssociation();
     void _testDownloadClearsFileAssociation();
     void _testBackgroundSyncPreservesFileAssociation();

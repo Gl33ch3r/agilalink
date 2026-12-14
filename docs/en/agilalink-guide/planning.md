@@ -7,6 +7,9 @@ totals, its checks and the editor.
 
 At the top of the panel:
 
+- **The plan's name**: click it, or the ✎ beside it, to rename the plan. Press Enter to keep the new name, or Esc to
+  cancel. A saved plan's file is renamed in place. An untitled plan is saved under the new name in your missions
+  folder.
 - **Distance**, **Duration** and **Batteries**: the mission's totals.
 - **Checks**: one line for each AgilaLink check, with a green or red dot. They are described below.
 - **The next 12 hours**: the [forecast strip](#best-time-to-fly).

@@ -530,6 +530,47 @@ void PlanMasterControllerTest::_testSaveUpdatesFileName()
     QFile::remove(saveFile);
 }
 
+void PlanMasterControllerTest::_testRenamePlan()
+{
+    QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    _masterController->loadFromFile(":/unittest/MissionPlanner.waypoints");
+    const QString firstFile = tempDir.filePath(QStringLiteral("first.plan"));
+    QVERIFY(_masterController->saveToFile(firstFile));
+
+    // The saved file takes the new name, and the plan follows it
+    QSignalSpy spyFile(_masterController, &PlanMasterController::currentPlanFileChanged);
+    QVERIFY(_masterController->renamePlan(QStringLiteral("  Manila Bay survey ")));
+    QCOMPARE(spyFile.count(), 1);
+    const QString renamedFile = tempDir.filePath(QStringLiteral("Manila Bay survey.plan"));
+    QCOMPARE(_masterController->currentPlanFile(), renamedFile);
+    QCOMPARE(_masterController->currentPlanFileName(), QStringLiteral("Manila Bay survey"));
+    QVERIFY(QFile::exists(renamedFile));
+    QVERIFY(!QFile::exists(firstFile));
+
+    // The same name again changes nothing
+    QVERIFY(_masterController->renamePlan(QStringLiteral("Manila Bay survey")));
+    QCOMPARE(spyFile.count(), 1);
+
+    // Another plan's name is not taken over
+    QFile other(tempDir.filePath(QStringLiteral("other.plan")));
+    QVERIFY(other.open(QIODevice::WriteOnly));
+    other.close();
+    expectAppMessage(QRegularExpression(QStringLiteral("already exists")));
+    QVERIFY(!_masterController->renamePlan(QStringLiteral("other")));
+    verifyExpectedLogMessage();
+    QCOMPARE(_masterController->currentPlanFile(), renamedFile);
+
+    // Names that are not file names are refused
+    for (const QString& name : {QString(), QStringLiteral("   "), QStringLiteral("a/b"), QStringLiteral("a:b"),
+                                QStringLiteral(".hidden")}) {
+        expectAppMessage(QRegularExpression(QStringLiteral("can't be empty")));
+        QVERIFY(!_masterController->renamePlan(name));
+        verifyExpectedLogMessage();
+    }
+    QCOMPARE(_masterController->currentPlanFile(), renamedFile);
+}
+
 void PlanMasterControllerTest::_testTemplateModeHidesTemplatesOnPlanCreatorSelection()
 {
     // Initial state: empty plan → templates shown

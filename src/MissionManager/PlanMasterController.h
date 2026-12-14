@@ -83,6 +83,9 @@ public:
     Q_INVOKABLE void loadFromFile(const QString& filename);
     Q_INVOKABLE bool saveToCurrent();
     Q_INVOKABLE bool saveToFile(const QString& filename);
+    /// Gives the plan a new name: renames the file of a saved plan, and saves an unsaved one under that name in the
+    /// missions folder. False, with a message to the user, when the name can't be used.
+    Q_INVOKABLE bool renamePlan(const QString& name);
     Q_INVOKABLE void saveToKml(const QString& filename);
 
     Q_INVOKABLE void removeAll(void); ///< Removes all from controller only, sync required to remove from vehicle

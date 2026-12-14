@@ -1,7 +1,10 @@
 #include "PlanMasterController.h"
 
+#include <QtCore/QDir>
+#include <QtCore/QFile>
 #include <QtCore/QFileInfo>
 #include <QtCore/QJsonDocument>
+#include <QtCore/QRegularExpression>
 
 #include "AppMessages.h"
 #include "AppSettings.h"
@@ -570,6 +573,49 @@ void PlanMasterController::_updateShowCreateFromTemplate(void)
 QString PlanMasterController::fileExtension(void) const
 {
     return AppSettings::planFileExtension;
+}
+
+bool PlanMasterController::renamePlan(const QString& name)
+{
+    const QString planName = name.trimmed();
+    static const QRegularExpression invalidCharacters(QStringLiteral(R"([\\/:*?"<>|])"));
+    if (planName.isEmpty() || planName.contains(invalidCharacters) || planName.startsWith(QLatin1Char('.'))) {
+        QGC::showAppMessage(tr(R"(A plan name can't be empty, start with a dot, or contain any of \ / : * ? " < > |)"));
+        return false;
+    }
+    if (planName == currentPlanFileName()) {
+        return true;
+    }
+
+    if (_currentPlanFile.isEmpty()) {
+        const QString savePath = SettingsManager::instance()->appSettings()->missionSavePath();
+        if (savePath.isEmpty()) {
+            QGC::showAppMessage(tr("Unable to name the plan: there is no folder to save missions in."));
+            return false;
+        }
+        const QString planFile = QDir(savePath).filePath(QStringLiteral("%1.%2").arg(planName, fileExtension()));
+        if (QFile::exists(planFile)) {
+            QGC::showAppMessage(tr("A plan named %1 already exists.").arg(planName));
+            return false;
+        }
+        return saveToFile(planFile);
+    }
+
+    const QFileInfo current(_currentPlanFile);
+    const QString planFile = current.dir().filePath(QStringLiteral("%1.%2").arg(planName, current.suffix()));
+    // A change of case only is the same file on Windows and macOS
+    if (QFile::exists(planFile) && (planFile.compare(_currentPlanFile, Qt::CaseInsensitive) != 0)) {
+        QGC::showAppMessage(tr("A plan named %1 already exists.").arg(planName));
+        return false;
+    }
+    if (!QFile::rename(_currentPlanFile, planFile)) {
+        QGC::showAppMessage(tr("Unable to rename the plan to %1.").arg(planName));
+        return false;
+    }
+    qCDebug(PlanMasterControllerLog) << "Renamed" << _currentPlanFile << "to" << planFile;
+    _currentPlanFile = planFile;
+    emit currentPlanFileChanged();
+    return true;
 }
 
 QString PlanMasterController::currentPlanFileName(void) const

@@ -146,6 +146,13 @@ Item {
         return distance.toFixed(0) + " " + units
     }
 
+    function _editPlanName() {
+        planNameField.text = planMasterController.currentPlanFileName
+        planNameField.visible = true
+        planNameField.forceActiveFocus()
+        planNameField.selectAll()
+    }
+
     function _airportName(zone) {
         return zone.code !== "" && zone.code !== zone.name ? qsTr("%1 (%2)").arg(zone.name).arg(zone.code) : zone.name
     }
@@ -235,13 +242,73 @@ Item {
                     font.weight:    Font.Medium
                 }
 
-                QGCLabel {
+                // The plan's name: click it to rename the plan, or to name and save an untitled one
+                RowLayout {
                     Layout.fillWidth:   true
-                    text:               planMasterController.currentPlanFileName !== "" ? planMasterController.currentPlanFileName
-                                                                                        : qsTr("Untitled plan")
+                    spacing:            ScreenTools.defaultFontPixelWidth * 0.75
+                    visible:            !planNameField.visible
+
+                    QGCLabel {
+                        id:                 planNameLabel
+                        objectName:         "planView_planName"
+                        Layout.fillWidth:   true
+                        text:               planMasterController.currentPlanFileName !== "" ? planMasterController.currentPlanFileName
+                                                                                            : qsTr("Untitled plan")
+                        font.pointSize:     ScreenTools.defaultFontPointSize * 1.2
+                        font.weight:        Font.DemiBold
+                        elide:              Text.ElideRight
+
+                        MouseArea {
+                            anchors.fill:   parent
+                            cursorShape:    Qt.IBeamCursor
+                            onClicked:      root._editPlanName()
+                        }
+                    }
+
+                    QGCLabel {
+                        objectName:     "planView_renameButton"
+                        text:           "✎"
+                        color:          renameMouseArea.containsMouse ? qgcPal.textPrimary : qgcPal.textSecondary
+                        font.pointSize: ScreenTools.defaultFontPointSize * 1.1
+
+                        MouseArea {
+                            id:             renameMouseArea
+                            anchors.fill:   parent
+                            anchors.margins: -ScreenTools.defaultFontPixelWidth * 0.5
+                            hoverEnabled:   true
+                            cursorShape:    Qt.PointingHandCursor
+                            onClicked:      root._editPlanName()
+                        }
+                    }
+                }
+
+                QGCTextField {
+                    id:                 planNameField
+                    objectName:         "planView_planNameField"
+                    Layout.fillWidth:   true
+                    visible:            false
+                    placeholderText:    qsTr("Plan name")
                     font.pointSize:     ScreenTools.defaultFontPointSize * 1.2
-                    font.weight:        Font.DemiBold
-                    elide:              Text.ElideRight
+
+                    property bool _finishing: false
+
+                    function finish(accept) {
+                        if (_finishing || !visible) {
+                            return
+                        }
+                        _finishing = true
+                        // A name that can't be used keeps the field open, with the reason shown to the user
+                        if (!accept || planMasterController.renamePlan(text)) {
+                            visible = false
+                        } else {
+                            forceActiveFocus()
+                        }
+                        _finishing = false
+                    }
+
+                    onAccepted:             finish(true)
+                    onActiveFocusChanged:   if (!activeFocus) { finish(true) }
+                    Keys.onEscapePressed:   finish(false)
                 }
 
                 RowLayout {
