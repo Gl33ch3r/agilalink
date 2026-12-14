@@ -355,8 +355,9 @@ void NoFlyZones::_replyFinished(QNetworkReply* reply, const QPoint& cell)
     const QByteArray data = (reply->error() == QNetworkReply::NoError) ? reply->readAll() : QByteArray();
     const std::optional<QList<Airport>> airports = parseReply(data, _kind);
     if (!airports) {
-        _setErrorString(reply->error() == QNetworkReply::NoError ? tr("The map service sent no airports")
-                                                                 : reply->errorString());
+        const QString noData = (_kind == Seaports) ? tr("The map service sent no seaports")
+                                                   : tr("The map service sent no airports");
+        _setErrorString(reply->error() == QNetworkReply::NoError ? noData : reply->errorString());
         qCWarning(NoFlyZonesLog) << "No airports for cell" << cell << ":" << _errorString;
         _retryTimer->start();
         return;

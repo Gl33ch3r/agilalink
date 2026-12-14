@@ -152,7 +152,8 @@ GeoMapView {
 
     NoFlyZones {
         id: noFlyZones
-        kind: root._activeVehicle && root._activeVehicle.boat ? NoFlyZones.Seaports : NoFlyZones.Airports
+        // Boats and subs keep clear of seaports, everything else of airports
+        kind: root._activeVehicle && (root._activeVehicle.boat || root._activeVehicle.sub) ? NoFlyZones.Seaports : NoFlyZones.Airports
         coordinate: root._activeVehicle && root._activeVehicle.coordinate.isValid ? root._activeVehicle.coordinate : root.center
     }
 

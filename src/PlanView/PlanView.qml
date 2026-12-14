@@ -308,9 +308,11 @@ Item {
         }
     }
 
-    // The airports near the plan, and the legs that come too close to them
+    // The airports near the plan, or the seaports for boats and subs, and the legs that come too close to them
     NoFlyZones {
         id: noFlyZones
+        kind: _planMasterController.controllerVehicle.boat || _planMasterController.controllerVehicle.sub
+              ? NoFlyZones.Seaports : NoFlyZones.Airports
         coordinate: _missionController.plannedHomePosition.isValid ? _missionController.plannedHomePosition : geoMap.center
         path: {
             // Followed again whenever the mission is worked out again

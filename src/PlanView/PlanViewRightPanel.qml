@@ -360,9 +360,14 @@ Item {
                     visible:    !!root.noFlyZones && root.noFlyZones.enabled && root._missionController.visualItems.count > 1
                                 && root.noFlyZones.conflicts.length === 0
                     ok:         true
-                    text:       root.noFlyZones && root.noFlyZones.loading ? qsTr("Checking for airports nearby…")
-                                                                           : qsTr("No airport within %1").arg(
-                                                                                 root._distanceText(root.noFlyZones ? root.noFlyZones.radius : 0))
+                    text: {
+                        const seaports = !!root.noFlyZones && root.noFlyZones.kind === NoFlyZones.Seaports
+                        if (root.noFlyZones && root.noFlyZones.loading) {
+                            return seaports ? qsTr("Checking for seaports nearby…") : qsTr("Checking for airports nearby…")
+                        }
+                        const distance = root._distanceText(root.noFlyZones ? root.noFlyZones.radius : 0)
+                        return seaports ? qsTr("No seaport within %1").arg(distance) : qsTr("No airport within %1").arg(distance)
+                    }
                 }
 
                 Repeater {
