@@ -230,14 +230,11 @@ Node {
         missionWaypointListModel.clear()
     }
 
-    DroneModelDjiF450 {
-        id: droneDji3DModel
-
+    Viewer3DVehicleModel {
         objectName: "viewer3DDroneModel"
 
         altitudeBias: _altitudeBias
         gpsRef: _backendQml.gpsRef
-        modelScale: Qt.vector3d(0.05, 0.05, 0.05)
         vehicle: _vehicle
     }
 

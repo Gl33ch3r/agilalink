@@ -109,6 +109,8 @@ public:
     Q_INVOKABLE void    stopOneMockLink             (void);
     /// The simulator's airframes as { id, name }; empty when the simulator is not built in
     Q_INVOKABLE QVariantList simulatorAirframes() const;
+    /// Id of the simulator airframe flying @p vehicle; empty for a vehicle the simulator does not fly
+    Q_INVOKABLE QString simulatorAirframeId(QObject* vehicle) const;
 
     Q_INVOKABLE bool linesIntersect(QPointF xLine1, QPointF yLine1, QPointF xLine2, QPointF yLine2);
 

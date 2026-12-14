@@ -71,10 +71,15 @@ qt_add_qml_module(
         Viewer3DQml/Models3D/Viewer3DCameraControls.qml
         Viewer3DQml/Models3D/Viewer3DModel.qml
         Viewer3DQml/Models3D/Viewer3DScaleBar.qml
+        Viewer3DQml/Aircraft/AircraftModelAlbatross.qml
+        Viewer3DQml/Aircraft/AircraftModelMQ9.qml
+        Viewer3DQml/Aircraft/AircraftPart.qml
+        Viewer3DQml/Aircraft/AircraftPropeller.qml
         Viewer3DQml/Drones/DronePart.qml
         Viewer3DQml/Drones/AnimatedPropeller.qml
         Viewer3DQml/Drones/DroneModelDjiF450.qml
         Viewer3DQml/Models3D/Viewer3DVehicleItems.qml
+        Viewer3DQml/Models3D/Viewer3DVehicleModel.qml
         Viewer3DQml/Viewer3DShowAction.qml
     RESOURCES
         Viewer3DQml/Images/city_3d_map_icon.svg

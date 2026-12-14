@@ -42,6 +42,9 @@ ratio and endurance at cruise, whether it takes off from a runway or a catapult,
 (capacity in mAh) or fuel (capacity in mL). Add an airframe by adding an entry; one with impossible performance is
 skipped with a warning.
 
+The 3D view draws a simulated aircraft as its airframe (`src/Viewer3D/Viewer3DQml/Aircraft`), built from Qt Quick 3D's
+built-in shapes at true size. Other fixed-wing vehicles are drawn as the Albatross and multirotors as the F450.
+
 ::: tip
 To test with a vehicle that flies, use a SITL simulator. [`tools/simulation`](https://github.com/mavlink/qgroundcontrol/tree/master/tools/simulation) in the source tree has a lightweight MAVLink vehicle simulator and an ArduCopter SITL launcher.
 :::

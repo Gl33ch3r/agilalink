@@ -66,6 +66,9 @@ public:
     double vehicleLongitude() const { return _vehicleLongitude; }
     double vehicleAltitudeAMSL() const { return _vehicleAltitudeAMSL; }
 
+    /// Id of the airframe the flight model flies, or empty when the vehicle does not fly
+    QString simulatedAirframeId() const;
+
     /// Configured home position, before the per-vehicle offset applied to the vehicle position
     QGeoCoordinate homeCoordinate() const { return _homeCoordinate; }
 

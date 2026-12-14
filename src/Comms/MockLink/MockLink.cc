@@ -2948,6 +2948,11 @@ void MockLink::_sendExtendedSysState()
     respondWithMavlinkMessage(msg);
 }
 
+QString MockLink::simulatedAirframeId() const
+{
+    return _flightSim ? _flightSim->airframe().id : QString();
+}
+
 bool MockLink::_airborne() const
 {
     if (_flightSim) {

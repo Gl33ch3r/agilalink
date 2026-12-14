@@ -46,6 +46,9 @@ void Viewer3DUITest::_test3DViewShowsVehicle()
             QTRY_VERIFY_WITH_TIMEOUT(qAbs(droneModel->property("pose_z").toDouble() - (vehicleAltitude * 10.0)) < 5.0,
                                      10000);
 
+            // A multirotor is drawn as the quadcopter
+            QTRY_VERIFY_WITH_TIMEOUT(view->findChild<QObject*>(QStringLiteral("viewer3DModelF450")) != nullptr, 10000);
+
             // Scale bar appears in the widget layer (same position as Fly View map scale)
             QVERIFY2(findVisibleItem(_rootItem, QStringLiteral("viewer3DScaleBar"), 5000),
                      "3D scale bar never became visible");
@@ -83,6 +86,55 @@ void Viewer3DUITest::_test3DViewShowsVehicle()
             if (!*rhiBased) {
                 // Software backend: the View3D fallback warnings must have
                 // been emitted, by this view or the Fly View map.
+                verifyExpectedLogMessage();
+                verifyExpectedLogMessage();
+            }
+        });
+}
+
+void Viewer3DUITest::_test3DViewDrawsSimulatedAirframe_data()
+{
+    QTest::addColumn<QString>("airframe");
+    QTest::addColumn<QString>("modelName");
+
+    QTest::newRow("Albatross UAS") << QStringLiteral("albatross") << QStringLiteral("viewer3DModelAlbatross");
+    QTest::newRow("MQ-9 Reaper") << QStringLiteral("mq9") << QStringLiteral("viewer3DModelMQ9");
+}
+
+void Viewer3DUITest::_test3DViewDrawsSimulatedAirframe()
+{
+    QFETCH(QString, airframe);
+    QFETCH(QString, modelName);
+
+    if (!apmFirmwareSupported()) {
+        QSKIP("ArduPilot support not registered in this build");
+    }
+
+    runWithMockLink(
+        [airframe] {
+            MockConfiguration* const mockConfig = new MockConfiguration(QStringLiteral("Simulated ArduPlane"));
+            mockConfig->setFirmwareType(MAV_AUTOPILOT_ARDUPILOTMEGA);
+            mockConfig->setVehicleType(MAV_TYPE_FIXED_WING);
+            mockConfig->setSimulateFlight(true);
+            mockConfig->setSimulatedAirframe(airframe);
+            return MockLink::startMockLink(mockConfig);
+        },
+        [this, modelName](QPointer<MockLink> /*mockLink*/, Vehicle* /*vehicle*/) {
+            const std::optional<bool> rhiBased = expectSoftwareBackendWarnings();
+            QVERIFY2(rhiBased.has_value(), "No renderer interface on the main window");
+
+            SettingsManager::instance()->viewer3DSettings()->enabled()->setRawValue(true);
+            QVERIFY2(clickButton(QStringLiteral("flyToolStrip_viewer3DButton")), "Failed to click 3D View button");
+            QQuickItem* const view = findVisibleItem(_rootItem, QStringLiteral("viewer3DView"), 15000);
+            QVERIFY2(view, "3D view never became visible");
+
+            QTRY_VERIFY_WITH_TIMEOUT(view->findChild<QObject*>(modelName) != nullptr, 10000);
+            QVERIFY(!view->findChild<QObject*>(QStringLiteral("viewer3DModelF450")));
+
+            QVERIFY2(clickButton(QStringLiteral("flyToolStrip_viewer3DButton")), "Failed to click Fly button");
+            QTRY_VERIFY_WITH_TIMEOUT(!view->isVisible(), 5000);
+
+            if (!*rhiBased) {
                 verifyExpectedLogMessage();
                 verifyExpectedLogMessage();
             }

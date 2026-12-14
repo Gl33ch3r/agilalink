@@ -25,6 +25,8 @@
 #ifdef QGC_MOCKLINK
 #include "MockLink.h"
 #include "SimFlightModel.h"
+#include "Vehicle.h"
+#include "VehicleLinkManager.h"
 #endif
 
 #include <QtCore/QLineF>
@@ -183,6 +185,22 @@ QVariantList QGroundControlQmlGlobal::simulatorAirframes() const
     }
 #endif
     return airframes;
+}
+
+QString QGroundControlQmlGlobal::simulatorAirframeId(QObject* vehicle) const
+{
+#ifdef QGC_MOCKLINK
+    Vehicle* const simulated = qobject_cast<Vehicle*>(vehicle);
+    if (!simulated) {
+        return QString();
+    }
+    const SharedLinkInterfacePtr link = simulated->vehicleLinkManager()->primaryLink().lock();
+    const MockLink* const mockLink = qobject_cast<const MockLink*>(link.get());
+    return mockLink ? mockLink->simulatedAirframeId() : QString();
+#else
+    Q_UNUSED(vehicle);
+    return QString();
+#endif
 }
 
 bool QGroundControlQmlGlobal::singleFirmwareSupport(void)
