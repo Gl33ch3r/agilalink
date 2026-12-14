@@ -142,6 +142,8 @@ option(QGC_ENABLE_LZ4 "Enable LZ4 decompression support" OFF)
 # ============================================================================
 
 option(QGC_NO_SERIAL_LINK "Disable serial port communication" OFF)
+# Debug builds always include the simulated vehicles (src/Comms/MockLink): the unit tests fly them.
+option(QGC_ENABLE_SIMULATOR "Include the vehicle simulator in release builds" ON)
 
 # ============================================================================
 # Video Streaming Options

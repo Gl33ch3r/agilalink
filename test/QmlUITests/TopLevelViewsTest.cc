@@ -205,12 +205,15 @@ void TopLevelViewsTest::_testNavigateViews()
     {
         navigateAndVerify(QStringLiteral("Settings"), false, true, true);
 
-        const QStringList settingsPages = {
+        QStringList settingsPages = {
             QStringLiteral("General"),        QStringLiteral("Fly View"),   QStringLiteral("Plan View"),
             QStringLiteral("ADSB Server"),    QStringLiteral("Comm Links"), QStringLiteral("App Logging"),
             QStringLiteral("App Log Viewer"), QStringLiteral("Maps"),       QStringLiteral("Remote ID"),
             QStringLiteral("Telemetry"),      QStringLiteral("Video"),      QStringLiteral("Help"),
         };
+#ifdef QGC_MOCKLINK
+        settingsPages.append(QStringLiteral("Simulator"));
+#endif
 
         for (const QString& page : settingsPages) {
             if (!_clickSettingsButton(page)) {

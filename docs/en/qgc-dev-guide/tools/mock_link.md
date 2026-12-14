@@ -1,6 +1,7 @@
 # Mock Link
 
-_Mock Link_ allows you to create and stop links to multiple simulated (mock) vehicles in _QGroundControl_ debug builds.
+_Mock Link_ allows you to create and stop links to multiple simulated (mock) vehicles. Debug builds always include it;
+release builds include it unless configured with `-DQGC_ENABLE_SIMULATOR=OFF`.
 
 The simulation does not support flight, but does allow easy testing of:
 
@@ -15,15 +16,14 @@ It is particularly useful for unit testing error cases for mission upload/downlo
 
 To use _Mock Link_:
 
-1. Create a Debug build by [building the source](../getting_started/index.md).
-1. Access _Mock Link_ by selecting the _Application Settings_ icon in the top toolbar and then **Mock Link** in the sidebar.
+1. Access _Mock Link_ by selecting the _Application Settings_ icon in the top toolbar and then **Simulator** in the sidebar.
 1. Choose the **Vehicle Type** (PX4, ArduPilot Copter/Plane/Sub/Rover, or Generic) and **Home Location**, and optionally a served video stream and simulated camera, gimbal, proximity sensors or ADS-B vehicles.
-1. Click **Start MockLink** to create a vehicle link with those settings.
+1. Click **Start Simulated Vehicle** to create a vehicle link with those settings.
 
    - Each time you click the button a new connection will be created.
    - When there is more than one connection the multiple-vehicle UI will appear.
 
-1. Click **Stop One MockLink** to stop the currently active vehicle.
+1. Click **Stop One Simulated Vehicle** to stop the currently active vehicle.
 
 Using _Mock Link_ is then more or less the same as using any other vehicle, except that the simulation does not allow flight.
 

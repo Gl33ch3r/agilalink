@@ -23,7 +23,7 @@
 #endif
 #endif
 
-#ifdef QT_DEBUG
+#ifdef QGC_MOCKLINK
 #include "MockLink.h"
 #endif
 
@@ -282,7 +282,7 @@ bool LinkManager::createConnectedLink(SharedLinkConfigurationPtr &config)
     case LinkConfiguration::TypeLogReplay:
         link = std::make_shared<LogReplayLink>(config);
         break;
-#ifdef QT_DEBUG
+#ifdef QGC_MOCKLINK
     case LinkConfiguration::TypeMock:
         link = std::make_shared<MockLink>(config);
         break;
@@ -562,7 +562,7 @@ void LinkManager::loadLinkConfigurationList()
             case LinkConfiguration::TypeLogReplay:
                 link = new LogReplayConfiguration(name);
                 break;
-#ifdef QT_DEBUG
+#ifdef QGC_MOCKLINK
             case LinkConfiguration::TypeMock:
                 link = new MockConfiguration(name);
                 break;
@@ -727,10 +727,10 @@ QStringList LinkManager::linkTypeStrings() const
     list += tr("UDP");
     list += tr("TCP");
     list += tr("Bluetooth");
-#ifdef QT_DEBUG
-    list += tr("Mock Link");
-#endif
     list += tr("Log Replay");
+#ifdef QGC_MOCKLINK
+    list += tr("Simulator");
+#endif
 
     if (list.size() != static_cast<int>(LinkConfiguration::TypeLast)) {
         qCWarning(LinkManagerLog) << "Internal error";

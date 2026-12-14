@@ -104,6 +104,14 @@
             "pageDefinition": "Telemetry.SettingsUI.json"
         },
         {
+            "name": "Simulator",
+            "group": "Connections",
+            "description": "Fly a simulated vehicle for practice",
+            "qml": "MockLink.qml",
+            "icon": "qrc:/qmlimages/SetMockLink.svg",
+            "visible": "QGroundControl.simulatorAvailable"
+        },
+        {
             "name": "App Logging",
             "group": "Logs",
             "description": "What AgilaLink writes to its log",
@@ -139,14 +147,6 @@
         },
         {
             "divider": true
-        },
-        {
-            "name": "Mock Link",
-            "group": "Developer",
-            "description": "Simulated vehicles for testing",
-            "qml": "MockLink.qml",
-            "icon": "qrc:/qmlimages/SetMockLink.svg",
-            "visible": "ScreenTools.isDebug"
         },
         {
             "name": "Debug",

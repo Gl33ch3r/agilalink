@@ -80,10 +80,6 @@
 #include "VehicleWindFactGroup.h"
 #include "VideoSettings.h"
 
-#ifdef QT_DEBUG
-#include "MockLink.h"
-#endif
-
 #include <QtCore/QDateTime>
 #include <QtCore/QSettings>
 

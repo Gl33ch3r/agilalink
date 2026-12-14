@@ -80,6 +80,7 @@ public:
     Q_PROPERTY(bool                 singleVehicleSupport    READ    singleVehicleSupport    CONSTANT)
     Q_PROPERTY(bool                 px4ProFirmwareSupported READ    px4ProFirmwareSupported CONSTANT)
     Q_PROPERTY(bool                 apmFirmwareSupported    READ    apmFirmwareSupported    CONSTANT)
+    Q_PROPERTY(bool                 simulatorAvailable      READ    simulatorAvailable      CONSTANT)
     Q_PROPERTY(QGeoCoordinate       flightMapPosition       READ    flightMapPosition       WRITE setFlightMapPosition  NOTIFY flightMapPositionChanged)
     Q_PROPERTY(double               flightMapZoom           READ    flightMapZoom           WRITE setFlightMapZoom      NOTIFY flightMapZoomChanged)
     /// Heading in degrees of the maps that can be turned (the GeoMap engine), shared between the views like the
@@ -207,6 +208,11 @@ public:
     static bool qgcDailyBuild() { return true; }
 #else
     static bool qgcDailyBuild() { return false; }
+#endif
+#ifdef QGC_MOCKLINK
+    static bool simulatorAvailable() { return true; }
+#else
+    static bool simulatorAvailable() { return false; }
 #endif
 
 signals:

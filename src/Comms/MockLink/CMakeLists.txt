@@ -1,6 +1,8 @@
-if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug" AND NOT QGC_ENABLE_SIMULATOR)
     return()
 endif()
+
+target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE QGC_MOCKLINK)
 
 target_sources(
     ${CMAKE_PROJECT_NAME}

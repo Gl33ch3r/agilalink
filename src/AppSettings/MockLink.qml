@@ -6,6 +6,7 @@ import QGroundControl
 import QGroundControl.Controls
 
 Rectangle {
+    objectName:     "settingsPage_Simulator"
     color:          qgcPal.window
     anchors.fill:   parent
 
@@ -118,7 +119,7 @@ Rectangle {
                 ]
             }
             QGCButton {
-                text:               qsTr("Start MockLink")
+                text:               qsTr("Start Simulated Vehicle")
                 Layout.fillWidth:   true
                 onClicked: {
                     const entry = vehicleTypeCombo.selectedEntry
@@ -138,7 +139,7 @@ Rectangle {
                 }
             }
             QGCButton {
-                text:               qsTr("Stop One MockLink")
+                text:               qsTr("Stop One Simulated Vehicle")
                 Layout.fillWidth:   true
                 onClicked:          QGroundControl.stopOneMockLink()
             }

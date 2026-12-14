@@ -48,13 +48,13 @@ If nothing connects, see [Troubleshooting](troubleshooting.md#the-vehicle-does-n
 
 ## Practise without a vehicle
 
-Development builds of AgilaLink include **MockLink**, a simulated vehicle:
+AgilaLink includes a simulator that connects a simulated vehicle:
 
-1. Press <kbd>Ctrl</kbd>+<kbd>K</kbd>, type `mock` and press Enter.
-2. Choose a vehicle type and click **Start MockLink**.
+1. Open **Settings** > **Simulator**, or press <kbd>Ctrl</kbd>+<kbd>K</kbd>, type `simulator` and press Enter.
+2. Choose a vehicle type and click **Start Simulated Vehicle**.
 3. Click **Fly** in the left rail.
 
-You can plan, take off, fly missions and land without risk. MockLink is not in the release installers.
+You can plan, take off, fly missions and land without risk. To disconnect it, click **Stop One Simulated Vehicle**.
 
 ## Where AgilaLink keeps your files
 
