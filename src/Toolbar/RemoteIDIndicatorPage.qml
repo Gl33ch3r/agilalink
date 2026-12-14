@@ -335,7 +335,9 @@ ToolIndicatorPage {
                             text:                   qsTr("If an emergency is declared, Emergency Text will be broadcast even if Broadcast setting is not enabled.")
                             font.pointSize:         ScreenTools.smallFontPointSize
                             wrapMode:               Text.WordWrap
-                            Layout.preferredWidth:  sendSelfIDSlider.width
+                            // The slider's natural width: its laid out width follows this label's, which never settles
+                            Layout.preferredWidth:  sendSelfIDSlider.implicitWidth
+                            Layout.fillWidth:       true
                             visible:                !sendSelfIDSlider._fact.rawValue
                         }
                     }
