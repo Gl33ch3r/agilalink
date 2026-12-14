@@ -24,6 +24,7 @@ Node {
     property var _vehicle: null
     property var _viewer3DSetting: QGroundControl.settingsManager.viewer3DSettings
     property alias waypointConeModel: _waypointConeModel
+    readonly property alias vehicleModel: _vehicleModel
     property alias waypointInstancing: waypointInstancing
 
     function addMissionItemsToListModel() {
@@ -231,6 +232,8 @@ Node {
     }
 
     Viewer3DVehicleModel {
+        id: _vehicleModel
+
         objectName: "viewer3DDroneModel"
 
         altitudeBias: _altitudeBias

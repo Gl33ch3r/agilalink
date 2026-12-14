@@ -18,6 +18,23 @@ View3D {
     // Exposed so FlyView can position the scale bar alongside the other widgets
     readonly property Viewer3DCameraController cameraController: _cameraController
 
+    /// Where the view looks from: "free" orbits the scene, "chase" follows the active vehicle and "fpv" looks out of
+    /// its camera
+    property string cameraMode: "free"
+    readonly property var _activeVehicleModel: {
+        if (!vehicle3DLoader.item || !_vehicle) {
+            return null;
+        }
+        for (var i = 0; i < vehicle3DLoader.item.count; i++) {
+            var item = vehicle3DLoader.item.objectAt(i);
+            if (item && item._vehicle === _vehicle) {
+                return item.vehicleModel;
+            }
+        }
+        return null;
+    }
+    readonly property bool _vehicleCamera: cameraMode !== "free" && _activeVehicleModel !== null
+
     // Set by the buildings and ground once loaded, for the vehicles' missions and tracks
     property var cityMap: null
     property var terrainGeometry: null
@@ -35,7 +52,8 @@ View3D {
         return [];
     }
 
-    camera: standAloneScene.cameraOne
+    camera: !_vehicleCamera ? standAloneScene.cameraOne
+                            : (cameraMode === "fpv" ? _activeVehicleModel.fpvCamera : _activeVehicleModel.chaseCamera)
 
     environment: SceneEnvironment {
         antialiasingMode: SceneEnvironment.MSAA
@@ -216,6 +234,44 @@ View3D {
     Viewer3DCameraControls {
         anchors.fill: parent
         controller: cameraController
+        // The vehicle points its own cameras
+        enabled: !topView._vehicleCamera
+    }
+
+    Viewer3DFpvHud {
+        anchors.fill: parent
+        vehicle: topView._vehicle
+        cameraPitch: topView._activeVehicleModel ? topView._activeVehicleModel.cameraPitch : 0
+        cameraRoll: topView._activeVehicleModel ? topView._activeVehicleModel.cameraRoll : 0
+        fieldOfView: topView._activeVehicleModel ? topView._activeVehicleModel.cameraFieldOfView : 60
+        visible: topView._vehicleCamera && topView.cameraMode === "fpv"
+    }
+
+    Row {
+        objectName: "viewer3DCameraModes"
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: ScreenTools.defaultFontPixelHeight * 5
+        spacing: ScreenTools.defaultFontPixelWidth / 2
+        visible: topView._vehicle !== null
+
+        Repeater {
+            model: [
+                { mode: "free", name: "viewer3DCameraFree", text: qsTr("Free") },
+                { mode: "chase", name: "viewer3DCameraChase", text: qsTr("Chase") },
+                { mode: "fpv", name: "viewer3DCameraFpv", text: qsTr("FPV") }
+            ]
+
+            QGCButton {
+                required property var modelData
+
+                objectName: modelData.name
+                text: modelData.text
+                checkable: true
+                checked: topView.cameraMode === modelData.mode
+                onClicked: topView.cameraMode = modelData.mode
+            }
+        }
     }
 
     Rectangle {

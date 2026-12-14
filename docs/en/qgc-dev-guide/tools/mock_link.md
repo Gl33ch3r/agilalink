@@ -44,6 +44,8 @@ skipped with a warning.
 
 The 3D view draws a simulated aircraft as its airframe (`src/Viewer3D/Viewer3DQml/Aircraft`), built from Qt Quick 3D's
 built-in shapes at true size. Other fixed-wing vehicles are drawn as the Albatross and multirotors as the F450.
+`Viewer3DVehicleModel` also carries the vehicle's cameras for the 3D view's Chase and FPV modes: the FPV camera is
+fixed to the body, or held against the horizon by the active gimbal when there is one.
 
 ::: tip
 To test with a vehicle that flies, use a SITL simulator. [`tools/simulation`](https://github.com/mavlink/qgroundcontrol/tree/master/tools/simulation) in the source tree has a lightweight MAVLink vehicle simulator and an ArduCopter SITL launcher.

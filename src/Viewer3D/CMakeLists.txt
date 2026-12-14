@@ -78,6 +78,8 @@ qt_add_qml_module(
         Viewer3DQml/Drones/DronePart.qml
         Viewer3DQml/Drones/AnimatedPropeller.qml
         Viewer3DQml/Drones/DroneModelDjiF450.qml
+        Viewer3DQml/Models3D/Viewer3DForwardCamera.qml
+        Viewer3DQml/Models3D/Viewer3DFpvHud.qml
         Viewer3DQml/Models3D/Viewer3DVehicleItems.qml
         Viewer3DQml/Models3D/Viewer3DVehicleModel.qml
         Viewer3DQml/Viewer3DShowAction.qml

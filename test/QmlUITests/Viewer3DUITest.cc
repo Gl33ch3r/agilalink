@@ -10,6 +10,8 @@
 #include <QtTest/QTest>
 
 #include "Fact.h"
+#include "Gimbal.h"
+#include "GimbalController.h"
 #include "MockLink.h"
 #include "SettingsManager.h"
 #include "Vehicle.h"
@@ -130,6 +132,70 @@ void Viewer3DUITest::_test3DViewDrawsSimulatedAirframe()
 
             QTRY_VERIFY_WITH_TIMEOUT(view->findChild<QObject*>(modelName) != nullptr, 10000);
             QVERIFY(!view->findChild<QObject*>(QStringLiteral("viewer3DModelF450")));
+
+            QVERIFY2(clickButton(QStringLiteral("flyToolStrip_viewer3DButton")), "Failed to click Fly button");
+            QTRY_VERIFY_WITH_TIMEOUT(!view->isVisible(), 5000);
+
+            if (!*rhiBased) {
+                verifyExpectedLogMessage();
+                verifyExpectedLogMessage();
+            }
+        });
+}
+
+// Free, chase and FPV cameras for a simulated MQ-9, whose FPV camera is the gimbal's sensor ball
+void Viewer3DUITest::_test3DViewCameraModes()
+{
+    if (!apmFirmwareSupported()) {
+        QSKIP("ArduPilot support not registered in this build");
+    }
+
+    runWithMockLink(
+        [] {
+            MockConfiguration* const mockConfig = new MockConfiguration(QStringLiteral("Simulated MQ-9"));
+            mockConfig->setFirmwareType(MAV_AUTOPILOT_ARDUPILOTMEGA);
+            mockConfig->setVehicleType(MAV_TYPE_FIXED_WING);
+            mockConfig->setSimulateFlight(true);
+            mockConfig->setSimulatedAirframe(QStringLiteral("mq9"));
+            mockConfig->setEnableGimbal(true);
+            return MockLink::startMockLink(mockConfig);
+        },
+        [this](QPointer<MockLink> /*mockLink*/, Vehicle* vehicle) {
+            const std::optional<bool> rhiBased = expectSoftwareBackendWarnings();
+            QVERIFY2(rhiBased.has_value(), "No renderer interface on the main window");
+
+            SettingsManager::instance()->viewer3DSettings()->enabled()->setRawValue(true);
+            QVERIFY2(clickButton(QStringLiteral("flyToolStrip_viewer3DButton")), "Failed to click 3D View button");
+            QQuickItem* const view = findVisibleItem(_rootItem, QStringLiteral("viewer3DView"), 15000);
+            QVERIFY2(view, "3D view never became visible");
+            QObject* vehicleModel = nullptr;
+            QTRY_VERIFY_WITH_TIMEOUT(
+                (vehicleModel = view->findChild<QObject*>(QStringLiteral("viewer3DDroneModel"))) != nullptr, 10000);
+
+            const auto viewCamera = [view] { return view->property("camera").value<QObject*>(); };
+            QObject* const freeCamera = viewCamera();
+            QVERIFY(freeCamera);
+
+            QVERIFY(clickButton(QStringLiteral("viewer3DCameraFpv")));
+            QTRY_COMPARE_WITH_TIMEOUT(viewCamera(), vehicleModel->property("fpvCamera").value<QObject*>(), 5000);
+            QVERIFY(findVisibleItem(_rootItem, QStringLiteral("viewer3DFpvHud"), 5000));
+
+            // The sensor ball looks where the gimbal points
+            GimbalController* const gimbalController = vehicle->gimbalController();
+            QTRY_VERIFY_WITH_TIMEOUT(gimbalController->activeGimbal() != nullptr, TestTimeout::longMs());
+            QTRY_COMPARE_WITH_TIMEOUT(viewCamera(), vehicleModel->property("fpvCamera").value<QObject*>(), 5000);
+            gimbalController->acquireGimbalControl();
+            QTRY_VERIFY_WITH_TIMEOUT(gimbalController->activeGimbal()->gimbalHaveControl(), TestTimeout::longMs());
+            gimbalController->sendPitchBodyYaw(-30.0f, 20.0f, false);
+            QTRY_VERIFY_WITH_TIMEOUT(qAbs(vehicleModel->property("cameraPitch").toDouble() + 30.0) < 1.0, 10000);
+            QTRY_VERIFY_WITH_TIMEOUT(qAbs(vehicleModel->property("cameraYaw").toDouble() - 20.0) < 1.0, 10000);
+
+            QVERIFY(clickButton(QStringLiteral("viewer3DCameraChase")));
+            QTRY_COMPARE_WITH_TIMEOUT(viewCamera(), vehicleModel->property("chaseCamera").value<QObject*>(), 5000);
+            QTRY_VERIFY_WITH_TIMEOUT(!findItem(_rootItem, QStringLiteral("viewer3DFpvHud"))->isVisible(), 5000);
+
+            QVERIFY(clickButton(QStringLiteral("viewer3DCameraFree")));
+            QTRY_COMPARE_WITH_TIMEOUT(viewCamera(), freeCamera, 5000);
 
             QVERIFY2(clickButton(QStringLiteral("flyToolStrip_viewer3DButton")), "Failed to click Fly button");
             QTRY_VERIFY_WITH_TIMEOUT(!view->isVisible(), 5000);

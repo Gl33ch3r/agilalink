@@ -14,5 +14,6 @@ private slots:
     void _test3DViewShowsVehicle();
     void _test3DViewDrawsSimulatedAirframe_data();
     void _test3DViewDrawsSimulatedAirframe();
+    void _test3DViewCameraModes();
     void _test3DViewCameraGestures();
 };

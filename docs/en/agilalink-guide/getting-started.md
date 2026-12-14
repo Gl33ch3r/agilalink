@@ -72,6 +72,14 @@ The aircraft then flies the way an ArduPlane aircraft does, with the speed, clim
 - The battery or fuel runs down as it flies. Fuel shows in the battery indicator as the percentage left.
 - The 3D view draws the aircraft as the airframe you chose, with its propeller turning once armed.
 
+In the 3D view, the buttons at the bottom choose where you look from:
+
+- **Free** orbits the scene with the mouse or touch.
+- **Chase** follows behind and above the aircraft.
+- **FPV** looks out of the aircraft's camera, with a head-up display of the horizon, airspeed, ground speed,
+  altitude, climb rate, heading, flight mode and camera angle. The Albatross looks out of its nose camera. The MQ-9
+  looks through its sensor ball, which the gimbal controls turn; choosing the MQ-9 turns on **Enable gimbal**.
+
 The other vehicle types connect but stay where they are. To disconnect, click **Stop One Simulated Vehicle**.
 
 ## Where AgilaLink keeps your files

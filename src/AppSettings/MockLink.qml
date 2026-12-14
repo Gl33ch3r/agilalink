@@ -63,6 +63,13 @@ Rectangle {
 
                 readonly property var _airframes: QGroundControl.simulatorAirframes()
                 readonly property var selectedAirframe: _airframes.length > 0 ? _airframes[Math.max(currentIndex, 0)] : null
+
+                // The MQ-9 looks through a sensor ball which the gimbal controls turn
+                onActivated: {
+                    if (selectedAirframe && selectedAirframe.id === "mq9") {
+                        enableGimbal.checked = true
+                    }
+                }
             }
             QGCCheckBox {
                 id:             apmStartFreshParams
