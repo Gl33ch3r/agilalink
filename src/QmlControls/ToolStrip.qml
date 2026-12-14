@@ -22,11 +22,13 @@ Rectangle {
 
     property var _dropPanel: dropPanel
 
-    /// Whether any action is shown; a strip without one has nothing to draw
+    /// Whether any action is shown; a strip without one has nothing to draw.
+    /// Reads the actions, not the buttons: a button's visible is false while the strip itself is hidden, so a strip
+    /// hidden by this property would otherwise never show again.
     readonly property bool hasVisibleButtons: {
         for (let i = 0; i < repeater.count; i++) {
             const button = repeater.itemAt(i)
-            if (button && button.visible) {
+            if (button && button.toolStripAction && button.toolStripAction.visible) {
                 return true
             }
         }
