@@ -14,6 +14,7 @@
 #include "ParameterManager.h"
 #include "AppMessages.h"
 #include "QGCMath.h"
+#include "QGCMAVLink.h"
 
 #include "MockVideoStreamServer.h"
 
@@ -890,7 +891,12 @@ void MockLink::_sendHeartBeat()
 {
     // Like real firmware: ACTIVE while airborne, STANDBY on the ground (same condition as
     // EXTENDED_SYS_STATE landed state, and what ArduPilot's flying detection in QGC keys off)
-    const uint8_t mavState = (_vehicleAltitudeAMSL > _defaultVehicleHomeAltitude) ? MAV_STATE_ACTIVE : MAV_STATE_STANDBY;
+    // Rovers, boats and subs never climb above home: like ArduPilot they are ACTIVE once armed
+    const bool surfaceOrUnderwater = QGCMAVLink::isRoverBoat(_vehicleType)
+                                     || QGCMAVLink::isSub(_vehicleType);
+    const bool armed = (_mavBaseMode & MAV_MODE_FLAG_SAFETY_ARMED) != 0;
+    const uint8_t mavState = ((_vehicleAltitudeAMSL > _defaultVehicleHomeAltitude) || (surfaceOrUnderwater && armed))
+                                 ? MAV_STATE_ACTIVE : MAV_STATE_STANDBY;
 
     mavlink_message_t msg{};
     (void) mavlink_msg_heartbeat_pack_chan(
@@ -2539,6 +2545,14 @@ void MockLink::_handleCommandInt(const mavlink_message_t &msg)
         commandResult = MAV_RESULT_ACCEPTED;
         break;
     case MAV_CMD_DO_REPOSITION:  // Unit test support: lets tests verify how firmware plugins send reposition
+        // Like PX4, a reposition which may change mode switches to Hold
+        if ((_firmwareType == MAV_AUTOPILOT_PX4) &&
+            (static_cast<int>(request.param2) & MAV_DO_REPOSITION_FLAGS_CHANGE_MODE)) {
+            _mavBaseMode |= MAV_MODE_FLAG_CUSTOM_MODE_ENABLED;
+            _mavCustomMode = PX4CustomMode::AUTO_LOITER;
+        }
+        commandResult = MAV_RESULT_ACCEPTED;
+        break;
     case MAV_CMD_MISSION_START:
         commandResult = MAV_RESULT_ACCEPTED;
         break;
@@ -2853,6 +2867,11 @@ void MockLink::_sendPositionTargetLocalNed()
 
 void MockLink::_sendExtendedSysState()
 {
+    // Rovers, boats and subs never climb above home: like PX4's land detector they are under way once armed
+    const bool surfaceOrUnderwater = QGCMAVLink::isRoverBoat(_vehicleType) || QGCMAVLink::isSub(_vehicleType);
+    const bool underway = surfaceOrUnderwater ? ((_mavBaseMode & MAV_MODE_FLAG_SAFETY_ARMED) != 0)
+                                              : (_vehicleAltitudeAMSL > _defaultVehicleHomeAltitude);
+
     mavlink_message_t msg{};
     (void) mavlink_msg_extended_sys_state_pack_chan(
         _vehicleSystemId,
@@ -2860,7 +2879,7 @@ void MockLink::_sendExtendedSysState()
         _outgoingMavlinkChannel,
         &msg,
         MAV_VTOL_STATE_UNDEFINED,
-        (_vehicleAltitudeAMSL > _defaultVehicleHomeAltitude) ? MAV_LANDED_STATE_IN_AIR : MAV_LANDED_STATE_ON_GROUND
+        underway ? MAV_LANDED_STATE_IN_AIR : MAV_LANDED_STATE_ON_GROUND
     );
     respondWithMavlinkMessage(msg);
 }

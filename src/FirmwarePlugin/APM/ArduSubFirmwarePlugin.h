@@ -99,6 +99,7 @@ public:
     QMap<QString, FactGroup*> *factGroups() override;
     void adjustMetaData(MAV_TYPE vehicleType, FactMetaData *metaData) override;
 
+    QString pauseFlightMode() const override;
     QString stabilizedFlightMode() const override;
     QString motorDetectionFlightMode() const override;
 

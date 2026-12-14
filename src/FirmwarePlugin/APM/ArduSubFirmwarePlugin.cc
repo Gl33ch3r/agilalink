@@ -55,6 +55,12 @@ void ArduSubFirmwarePlugin::adjustMetaData(MAV_TYPE vehicleType, FactMetaData *m
     }
 }
 
+QString ArduSubFirmwarePlugin::pauseFlightMode() const
+{
+    // Holds both the position and the depth
+    return _modeEnumToString.value(APMSubMode::POSHOLD, _posHoldFlightMode);
+}
+
 QString ArduSubFirmwarePlugin::stabilizedFlightMode() const
 {
     return _modeEnumToString.value(APMSubMode::STABILIZE, _stabilizeFlightMode);

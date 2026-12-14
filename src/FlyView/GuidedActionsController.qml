@@ -34,6 +34,7 @@ Item {
     readonly property string continueMissionTitle:          qsTr("Continue Mission")
     readonly property string resumeMissionUploadFailTitle:  qsTr("Resume FAILED")
     readonly property string pauseTitle:                    qsTr("Pause")
+    readonly property string holdTitle:                     qsTr("Hold")
     readonly property string mvPauseTitle:                  qsTr("Pause (MV)")
     readonly property string changeAltTitle:                qsTr("Change Altitude")
     readonly property string changeLoiterRadiusTitle:       qsTr("Change Loiter Radius")
@@ -72,6 +73,7 @@ Item {
     readonly property string orbitMessage:                      qsTr("Orbit the vehicle around the specified location")
     readonly property string landAbortMessage:                  qsTr("Abort the landing sequence")
     readonly property string pauseMessage:                      qsTr("Pause at current position")
+    readonly property string holdMessage:                       qsTr("Hold at current position")
     readonly property string mvPauseMessage:                    qsTr("Pause selected vehicles at their current position")
     readonly property string roiMessage:                        qsTr("Make the specified location a Region Of Interest")
     readonly property string setHomeMessage:                    qsTr("Set vehicle home as the specified location. This will affect Return to Home position")
@@ -167,6 +169,8 @@ Item {
     property bool   _vehicleAirborne:       _activeVehicle ? _activeVehicle.airborne  : false
     property bool   _vehicleLanding:        _activeVehicle ? _activeVehicle.landing  : false
     property bool   _vehiclePaused:         false
+    // Boats, rovers and subs hold where they are: their pause has no altitude to choose
+    readonly property bool pauseHoldsPosition: _activeVehicle ? (_activeVehicle.rover || _activeVehicle.sub) : false
     property bool   _vehicleInMissionMode:  false
     property bool   _vehicleInRTLMode:      false
     property bool   _vehicleInLandMode:     false
@@ -531,10 +535,10 @@ Item {
             confirmDialog.hideTrigger = Qt.binding(function() { return !showLandAbort })
             break;
         case actionPause:
-            confirmDialog.title = pauseTitle
-            confirmDialog.message = pauseMessage
+            confirmDialog.title = pauseHoldsPosition ? holdTitle : pauseTitle
+            confirmDialog.message = pauseHoldsPosition ? holdMessage : pauseMessage
             confirmDialog.hideTrigger = Qt.binding(function() { return !showPause })
-            guidedValueSlider.visible = true
+            guidedValueSlider.visible = !pauseHoldsPosition
             break;
         case actionMVPause:
             confirmDialog.title = mvPauseTitle
@@ -673,6 +677,10 @@ Item {
             _activeVehicle.abortLanding(50)     // hardcoded climbOutAltitude: ArduPilot Plane climbs to 50m above home, PX4 ignores it
             break
         case actionPause:
+            if (pauseHoldsPosition) {
+                _activeVehicle.pauseVehicle()
+                break
+            }
             var valueInMeters = _unitsConversion.appSettingsVerticalDistanceUnitsToMeters(sliderOutputValue)
             var altitudeChangeInMeters = valueInMeters - _activeVehicle.altitudeRelative.rawValue
             _activeVehicle.guidedModeChangeAltitude(altitudeChangeInMeters, true /* pauseVehicle */)

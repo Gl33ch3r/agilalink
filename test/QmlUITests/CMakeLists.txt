@@ -53,6 +53,8 @@ target_sources(
         ${CMAKE_CURRENT_SOURCE_DIR}/FlyViewCameraZoomUITest.h
         ${CMAKE_CURRENT_SOURCE_DIR}/FlyViewGuidedUnitsUITest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/FlyViewGuidedUnitsUITest.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/FlyViewHoldUITest.cc
+        ${CMAKE_CURRENT_SOURCE_DIR}/FlyViewHoldUITest.h
         ${CMAKE_CURRENT_SOURCE_DIR}/FlyViewProximityRadarUITest.cc
         ${CMAKE_CURRENT_SOURCE_DIR}/FlyViewProximityRadarUITest.h
         ${CMAKE_CURRENT_SOURCE_DIR}/FlyViewROIUITest.cc
@@ -144,6 +146,7 @@ add_qgc_test(FlyViewGeoUITest LABELS Integration NoSanitizer TIMEOUT 120 ${_view
 add_qgc_test(FlyViewOccluderUITest LABELS Integration NoSanitizer TIMEOUT 120 ${_viewer3d_env_mod})
 # These click or check items on the Fly View map, which is the GeoMap
 add_qgc_test(FlyViewGuidedUnitsUITest LABELS Integration NoSanitizer TIMEOUT 120 ${_viewer3d_env_mod})
+add_qgc_test(FlyViewHoldUITest LABELS Integration NoSanitizer TIMEOUT 120 ${_viewer3d_env_mod})
 add_qgc_test(FlyViewProximityRadarUITest LABELS Integration NoSanitizer TIMEOUT 120 ${_viewer3d_env_mod})
 add_qgc_test(FlyViewROIUITest LABELS Integration NoSanitizer TIMEOUT 120 ${_viewer3d_env_mod})
 add_qgc_test(FlyViewROIAPMUITest LABELS Integration NoSanitizer TIMEOUT 120 ${_viewer3d_env_mod})
