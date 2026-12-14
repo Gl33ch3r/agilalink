@@ -54,10 +54,24 @@ Item {
         coordinate:     PreFlightVehicleKind.place(control._vehicle)
     }
 
+    // The weather ahead is of the place the map shows, taken once the map stops moving so a pan asks only once
+    property var _forecastPlace: QGroundControl.flightMapPosition
+
+    Timer {
+        id:         forecastPlaceTimer
+        interval:   800
+        onTriggered: control._forecastPlace = QGroundControl.flightMapPosition
+    }
+
+    Connections {
+        target: QGroundControl
+        function onFlightMapPositionChanged() { forecastPlaceTimer.restart() }
+    }
+
     WeatherForecast {
         id:             forecast
         vehicleKind:    PreFlightVehicleKind.of(control._vehicle)
-        coordinate:     weather.coordinate
+        coordinate:     control._forecastPlace
     }
 
     ReturnHomeCheck {
@@ -340,7 +354,8 @@ Item {
             objectName: "flyTelemetry_mission"
             visible:    !control._armed && (control._missionItemCount > 0 || (forecast.enabled && forecast.hours.length > 0))
             title:      control._missionItemCount > 0 ? qsTr("Mission") : qsTr("Weather ahead")
-            detail:     control._missionItemCount > 0 ? qsTr("%1 waypoints").arg(control._missionItemCount) : ""
+            detail:     control._missionItemCount > 0 ? qsTr("%1 waypoints").arg(control._missionItemCount)
+                                                          : (forecast.loading ? qsTr("updating…") : qsTr("at map center"))
 
             GridLayout {
                 Layout.fillWidth:   true
@@ -365,7 +380,9 @@ Item {
 
             QGCLabel {
                 Layout.topMargin:   control._missionItemCount > 0 ? ScreenTools.defaultFontPixelHeight * 0.25 : 0
-                text:               qsTr("NEXT %1 H").arg(forecast.hours.length)
+                // Under a mission the card title no longer says where the forecast is for
+                text:               control._missionItemCount > 0 ? qsTr("NEXT %1 H · MAP CENTER").arg(forecast.hours.length)
+                                                                  : qsTr("NEXT %1 H").arg(forecast.hours.length)
                 color:              qgcPal.textSecondary
                 font.pointSize:     ScreenTools.smallFontPointSize * 0.9
                 font.letterSpacing: 0.6

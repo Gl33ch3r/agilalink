@@ -34,7 +34,9 @@ Before arming, the stack shows the **Pre-flight** card. Each check gets a green 
 The header counts them: *5 of 5 ready*. An amber mark does not stop you from arming; it tells you what to look at.
 
 Below it, the **Mission** card shows the mission's distance and its time in the wind, and the
-[12-hour forecast](planning.md#best-time-to-fly). Without a mission it shows only the forecast.
+[12-hour forecast](planning.md#best-time-to-fly). Without a mission it shows only the forecast, as **Weather ahead**.
+The forecast is for the place at the center of the map: pan the map to see the weather somewhere else, and the card
+updates a moment after the map stops moving.
 
 ### Weather check
 
