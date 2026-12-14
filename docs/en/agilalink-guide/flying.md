@@ -133,7 +133,8 @@ Recording and photos are controlled from the camera panel when the vehicle has a
 
 **3D View** in the action dock shows the vehicle, the mission and the track flown over real terrain, with satellite
 imagery and buildings from OpenStreetMap. It warns when a leg of the mission passes through, or too close over, a
-building.
+building. Its **Free**, **Chase** and **FPV** buttons choose whether you orbit the scene, follow the vehicle or look
+out of its camera; see [Training with the simulator](simulator.md#the-3d-view).
 
 ## When something goes wrong
 

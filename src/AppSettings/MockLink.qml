@@ -71,6 +71,16 @@ Rectangle {
                     }
                 }
             }
+            LabelledComboBox {
+                id:                 simulationSpeedCombo
+                label:              qsTr("Simulation Speed")
+                Layout.fillWidth:   true
+                visible:            airframeCombo.visible
+                model:              _speeds.map(speed => qsTr("%1×").arg(speed))
+
+                readonly property var _speeds: [1, 2, 5, 10, 20]
+                readonly property real selectedSpeed: _speeds[Math.max(currentIndex, 0)]
+            }
             QGCCheckBox {
                 id:             apmStartFreshParams
                 text:           qsTr("Start with fresh firmware parameters (setup required)")
@@ -159,6 +169,7 @@ Rectangle {
                         enableADSB:             enableADSB.checked,
                         simulateFlight:         simulateFlight.visible && simulateFlight.checked,
                         simulatedAirframe:      airframe ? airframe.id : "",
+                        simulationSpeed:        airframe ? simulationSpeedCombo.selectedSpeed : 1,
                         apmStartFreshParams:    apmStartFreshParams.checked,
                         videoStreamType:        videoStreamTypeCombo.currentIndex,
                         homeLocation:           homeLocationCombo.currentIndex

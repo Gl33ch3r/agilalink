@@ -9,6 +9,7 @@
   - [After the flight](agilalink-guide/after-flight.md)
   - [Boats](agilalink-guide/boats.md)
   - [Android](agilalink-guide/android.md)
+  - [Training with the simulator](agilalink-guide/simulator.md)
   - [Settings reference](agilalink-guide/settings.md)
   - [Troubleshooting](agilalink-guide/troubleshooting.md)
   - [Safety and the rules](agilalink-guide/safety.md)

@@ -16,9 +16,10 @@ chapter stands on its own, so you can go straight to the task you need.
 6. [After the flight](after-flight.md): logs, replay with video, flight time history
 7. [Boats](boats.md): setting up and running a surface vessel
 8. [Android](android.md): using AgilaLink on a tablet or phone
-9. [Settings reference](settings.md): every AgilaLink setting, with its default
-10. [Troubleshooting](troubleshooting.md): common problems, keyboard shortcuts and a glossary
-11. [Safety and the rules](safety.md): what the checks can and cannot tell you
+9. [Training with the simulator](simulator.md): fly a simulated Albatross UAS or MQ-9 Reaper, with FPV
+10. [Settings reference](settings.md): every AgilaLink setting, with its default
+11. [Troubleshooting](troubleshooting.md): common problems, keyboard shortcuts and a glossary
+12. [Safety and the rules](safety.md): what the checks can and cannot tell you
 
 ## What AgilaLink adds to QGroundControl
 
@@ -37,6 +38,7 @@ chapter stands on its own, so you can go straight to the task you need.
 | Log replay with the flight video | Fly view | [After the flight](after-flight.md#replay-a-flight-with-its-video) |
 | Boat support and sea charts | Setup, Plan, Fly | [Boats](boats.md) |
 | Android app | – | [Android](android.md) |
+| Flight simulator: Albatross UAS and MQ-9 Reaper, chase and FPV views | Settings, 3D view | [Training with the simulator](simulator.md) |
 
 ::: warning
 AgilaLink helps you decide whether a flight is safe; it does not decide for you. The weather, battery and airport checks

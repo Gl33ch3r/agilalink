@@ -48,39 +48,9 @@ If nothing connects, see [Troubleshooting](troubleshooting.md#the-vehicle-does-n
 
 ## Practise without a vehicle
 
-AgilaLink includes a simulator that connects a simulated vehicle:
-
-1. Open **Settings** > **Simulator**, or press <kbd>Ctrl</kbd>+<kbd>K</kbd>, type `simulator` and press Enter.
-2. Choose a vehicle type and click **Start Simulated Vehicle**.
-3. Click **Fly** in the left rail.
-
-To fly, choose **APM ArduPlane Vehicle**, leave **Fly the aircraft with a flight model** checked and choose an
-**Airframe**:
-
-| Airframe | Takeoff | Cruise | Endurance | Power |
-| --- | --- | --- | --- | --- |
-| Albatross UAS | Catapult | 68 km/h | 4 h | Battery |
-| MQ-9 Reaper | About 700 m of runway | 200 kn | 27 h | Fuel |
-
-The aircraft then flies the way an ArduPlane aircraft does, with the speed, climb and turns of the airframe you chose:
-
-- A takeoff heads north from home, climbs to 50 m and circles.
-- Starting a mission takes off and flies the plan, with its loiters, jumps, speed changes and landing. Once it has
-  landed and stopped it disarms.
-- Going to a location on the map, changing altitude, pausing and returning home work as they do in flight.
-- In Manual and FBWA you fly it with a joystick. With no stick input it holds its wings level.
-- The battery or fuel runs down as it flies. Fuel shows in the battery indicator as the percentage left.
-- The 3D view draws the aircraft as the airframe you chose, with its propeller turning once armed.
-
-In the 3D view, the buttons at the bottom choose where you look from:
-
-- **Free** orbits the scene with the mouse or touch.
-- **Chase** follows behind and above the aircraft.
-- **FPV** looks out of the aircraft's camera, with a head-up display of the horizon, airspeed, ground speed,
-  altitude, climb rate, heading, flight mode and camera angle. The Albatross looks out of its nose camera. The MQ-9
-  looks through its sensor ball, which the gimbal controls turn; choosing the MQ-9 turns on **Enable gimbal**.
-
-The other vehicle types connect but stay where they are. To disconnect, click **Stop One Simulated Vehicle**.
+AgilaLink has a built-in simulator. Open **Settings** > **Simulator**, choose **APM ArduPlane Vehicle** and an
+airframe, the Albatross UAS or the MQ-9 Reaper, and click **Start Simulated Vehicle**. It takes off, flies missions
+and lands like a real aircraft. See [Training with the simulator](simulator.md).
 
 ## Where AgilaLink keeps your files
 

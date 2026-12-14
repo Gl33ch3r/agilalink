@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <functional>
@@ -574,6 +575,8 @@ private:
 
     /// Flies an ArduPlane vehicle when its configuration asks for it
     std::unique_ptr<MockLinkFlightSim> _flightSim;
+    /// Simulated seconds flown each real second
+    const double _simulationSpeed = std::clamp(_mockConfig->simulationSpeed(), 1.0, 50.0);
     QElapsedTimer _flightSimTimer;  ///< Worker thread only
 
     double _vehicleAltitudeAMSL = _defaultVehicleHomeAltitude;

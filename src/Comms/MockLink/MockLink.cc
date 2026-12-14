@@ -42,6 +42,8 @@ namespace {
 constexpr qint64 kFlightSimStepMs = 20;
 /// A stalled worker thread resumes the flight without a jump
 constexpr qint64 kFlightSimMaxStepMs = 100;
+/// Longest step the flight model takes, in simulated seconds, however fast the simulation runs
+constexpr double kFlightSimMaxModelStep = 0.02;
 
 }  // namespace
 
@@ -2973,8 +2975,16 @@ void MockLink::_stepFlightSim()
     }
     (void) _flightSimTimer.restart();
 
-    const MockLinkFlightSim::Events events =
-        _flightSim->step(std::min(elapsedMs, kFlightSimMaxStepMs) / 1000.0, armed(), _mavCustomMode);
+    // Faster than real time in steps the model stays stable with
+    MockLinkFlightSim::Events events;
+    double remaining = (std::min(elapsedMs, kFlightSimMaxStepMs) / 1000.0) * _simulationSpeed;
+    while (remaining > 0.0) {
+        const double dt = std::min(remaining, kFlightSimMaxModelStep);
+        remaining -= dt;
+        const MockLinkFlightSim::Events stepEvents = _flightSim->step(dt, armed(), _mavCustomMode);
+        events.reachedSeqs.append(stepEvents.reachedSeqs);
+        events.disarm = events.disarm || stepEvents.disarm;
+    }
 
     if (events.disarm) {
         // Like ArduPlane after a landing; the arming state belongs to the link's thread

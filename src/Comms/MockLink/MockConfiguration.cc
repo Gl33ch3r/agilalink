@@ -21,6 +21,7 @@ MockConfiguration::MockConfiguration(const MockConfiguration* copy, QObject* par
     , _enableADSB(copy->enableADSB())
     , _simulateFlight(copy->simulateFlight())
     , _simulatedAirframe(copy->simulatedAirframe())
+    , _simulationSpeed(copy->simulationSpeed())
     , _failureMode(copy->failureMode())
     , _incrementVehicleId(copy->incrementVehicleId())
     , _startArmed(copy->startArmed())
@@ -78,6 +79,7 @@ void MockConfiguration::copyFrom(const LinkConfiguration *source)
     setEnableADSB(mockLinkSource->enableADSB());
     setSimulateFlight(mockLinkSource->simulateFlight());
     setSimulatedAirframe(mockLinkSource->simulatedAirframe());
+    setSimulationSpeed(mockLinkSource->simulationSpeed());
     setIncrementVehicleId(mockLinkSource->incrementVehicleId());
     setFailureMode(mockLinkSource->failureMode());
     setCameraCaptureVideo(mockLinkSource->cameraCaptureVideo());
@@ -122,6 +124,7 @@ void MockConfiguration::loadSettings(QSettings &settings, const QString &root)
     setEnableADSB(settings.value(_enableADSBKey, false).toBool());
     setSimulateFlight(settings.value(_simulateFlightKey, false).toBool());
     setSimulatedAirframe(settings.value(_simulatedAirframeKey).toString());
+    setSimulationSpeed(settings.value(_simulationSpeedKey, 1.0).toDouble());
     setIncrementVehicleId(settings.value(_incrementVehicleIdKey, true).toBool());
     setFailureMode(static_cast<FailureMode_t>(settings.value(_failureModeKey, static_cast<int>(FailNone)).toInt()));
     setCameraCaptureVideo(settings.value(_cameraCaptureVideoKey, true).toBool());
@@ -162,6 +165,7 @@ void MockConfiguration::saveSettings(QSettings &settings, const QString &root) c
     settings.setValue(_enableADSBKey, enableADSB());
     settings.setValue(_simulateFlightKey, simulateFlight());
     settings.setValue(_simulatedAirframeKey, simulatedAirframe());
+    settings.setValue(_simulationSpeedKey, simulationSpeed());
     settings.setValue(_incrementVehicleIdKey, incrementVehicleId());
     settings.setValue(_failureModeKey, failureMode());
     settings.setValue(_cameraCaptureVideoKey, cameraCaptureVideo());

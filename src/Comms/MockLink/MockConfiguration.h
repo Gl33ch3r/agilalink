@@ -19,6 +19,7 @@ class MockConfiguration : public LinkConfiguration
     Q_PROPERTY(bool simulateFlight READ simulateFlight WRITE setSimulateFlight NOTIFY simulateFlightChanged)
     Q_PROPERTY(
         QString simulatedAirframe READ simulatedAirframe WRITE setSimulatedAirframe NOTIFY simulatedAirframeChanged)
+    Q_PROPERTY(double simulationSpeed READ simulationSpeed WRITE setSimulationSpeed NOTIFY simulationSpeedChanged)
     Q_PROPERTY(bool gimbalHasRollAxis                   READ gimbalHasRollAxis                   WRITE setGimbalHasRollAxis                   NOTIFY gimbalHasRollAxisChanged)
     Q_PROPERTY(bool gimbalHasPitchAxis                  READ gimbalHasPitchAxis                  WRITE setGimbalHasPitchAxis                  NOTIFY gimbalHasPitchAxisChanged)
     Q_PROPERTY(bool gimbalHasYawAxis                    READ gimbalHasYawAxis                    WRITE setGimbalHasYawAxis                    NOTIFY gimbalHasYawAxisChanged)
@@ -154,6 +155,15 @@ public:
     {
         _simulatedAirframe = simulatedAirframe;
         emit simulatedAirframeChanged();
+    }
+
+    /// How many times faster than real time the flight model flies, 1 to 50
+    double simulationSpeed() const { return _simulationSpeed; }
+
+    void setSimulationSpeed(double simulationSpeed)
+    {
+        _simulationSpeed = simulationSpeed;
+        emit simulationSpeedChanged();
     }
 
     bool gimbalHasRollAxis() const { return _gimbalHasRollAxis; }
@@ -303,6 +313,7 @@ signals:
     void enableADSBChanged();
     void simulateFlightChanged();
     void simulatedAirframeChanged();
+    void simulationSpeedChanged();
     void gimbalHasRollAxisChanged();
     void gimbalHasPitchAxisChanged();
     void gimbalHasYawAxisChanged();
@@ -336,6 +347,7 @@ private:
     bool _enableADSB = false;
     bool _simulateFlight = false;
     QString _simulatedAirframe;
+    double _simulationSpeed = 1.0;
     FailureMode_t _failureMode = FailNone;
     bool _incrementVehicleId = true;
     uint16_t _boardVendorId = 0;
@@ -382,6 +394,7 @@ private:
     static constexpr const char* _enableADSBKey = "EnableADSB";
     static constexpr const char* _simulateFlightKey = "SimulateFlight";
     static constexpr const char* _simulatedAirframeKey = "SimulatedAirframe";
+    static constexpr const char* _simulationSpeedKey = "SimulationSpeed";
     static constexpr const char *_gimbalHasRollAxisKey = "GimbalHasRollAxis";
     static constexpr const char *_gimbalHasPitchAxisKey = "GimbalHasPitchAxis";
     static constexpr const char *_gimbalHasYawAxisKey = "GimbalHasYawAxis";

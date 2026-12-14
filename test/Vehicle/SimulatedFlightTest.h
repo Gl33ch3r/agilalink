@@ -13,7 +13,8 @@ protected slots:
 private slots:
     void _testTakeoffClimbs();
     void _testReaperReportsFuelTank();
+    void _testMissionFliesAndLands();
 
 private:
-    void _connect(const QString& airframe);
+    void _connect(const QString& airframe, double simulationSpeed = 1.0);
 };
