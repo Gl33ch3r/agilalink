@@ -7,6 +7,8 @@ target_sources(${CMAKE_PROJECT_NAME}
     PRIVATE
         Autotune.cpp
         Autotune.h
+        FlightLogBook.cc
+        FlightLogBook.h
         FlightTimeHistory.cc
         FlightTimeHistory.h
         FTPController.cc

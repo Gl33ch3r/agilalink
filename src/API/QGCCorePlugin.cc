@@ -76,10 +76,12 @@ const QVariantList &QGCCorePlugin::analyzePages()
     // (e.g. 900 MB ULog files with 1000+ fields) exhausts the mobile heap, causing
     // OOM crashes. Proper mobile support requires time-bucketed downsampling and will
     // be addressed in a future major release.
-#if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
     static const QVariantList analyzeList = {
-#else
-    static const QVariantList analyzeList = {
+        QVariant::fromValue(new QmlComponentInfo(
+            tr("Flights"),
+            QUrl::fromUserInput(QStringLiteral("qrc:/qml/QGroundControl/AnalyzeView/Flights/FlightsPage.qml")),
+            QUrl::fromUserInput(QStringLiteral("qrc:/qmlimages/NavAnalyze.svg")))),
+#if !defined(Q_OS_ANDROID) && !defined(Q_OS_IOS)
         QVariant::fromValue(new QmlComponentInfo(
             tr("Log Viewer"),
             QUrl::fromUserInput(QStringLiteral("qrc:/qml/QGroundControl/AnalyzeView/LogViewer/LogViewerPage.qml")),

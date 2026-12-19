@@ -25,6 +25,7 @@ qt_add_qml_module(
     QML_FILES
         AnalyzePage.qml
         AnalyzeView.qml
+        Flights/FlightsPage.qml
         MAVLinkConsole/MAVLinkConsolePage.qml
         MAVLinkInspector/MAVLinkChart.qml
         MAVLinkInspector/MAVLinkMessageButton.qml

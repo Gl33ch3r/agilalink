@@ -49,6 +49,11 @@ Item {
         vehicleKind:    PreFlightVehicleKind.of(control._vehicle)
     }
 
+    // Logs each flight for the Flights page of Analyze
+    FlightLogBook {
+        vehicle: control._vehicle
+    }
+
     WeatherCheck {
         id:             weather
         vehicleKind:    PreFlightVehicleKind.of(control._vehicle)

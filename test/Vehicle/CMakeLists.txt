@@ -18,6 +18,8 @@ target_sources(
         BatteryFactGroupTest.h
         FirmwarePluginTest.cc
         FirmwarePluginTest.h
+        FlightLogBookTest.cc
+        FlightLogBookTest.h
         FlightTimeHistoryTest.cc
         FlightTimeHistoryTest.h
         FTPManagerTest.cc
@@ -160,5 +162,6 @@ add_qgc_test(VehicleReadinessTest LABELS Unit Vehicle)
 add_qgc_test(VehicleReadinessPX4Test LABELS Integration Vehicle)
 add_qgc_test(VehicleReadinessAPMTest LABELS Integration Vehicle)
 add_qgc_test(VehicleRPMFactGroupTest LABELS Unit Vehicle)
+add_qgc_test(FlightLogBookTest LABELS Unit Vehicle)
 add_qgc_test(FlightTimeHistoryTest LABELS Unit Vehicle)
 add_qgc_test(ReturnHomeCheckTest LABELS Unit Vehicle)

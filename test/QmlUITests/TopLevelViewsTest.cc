@@ -229,12 +229,16 @@ void TopLevelViewsTest::_testNavigateViews()
     stopUI();
 }
 
-// The rail's Train opens the simulator's aircraft
+// The rail's Analyze opens on the flight log book, and Train opens the simulator's aircraft
 void TopLevelViewsTest::_testRailOpensTrainAndFlights()
 {
     startUI();
     if (QTest::currentTestFailed())
         return;
+
+    QVERIFY(clickButton(QStringLiteral("navRail_analyze")));
+    QVERIFY2(findVisibleItem(_rootItem, QStringLiteral("analyzeFlightsPage"), 5000),
+             "Flights page not shown first in Analyze");
 
 #ifdef QGC_MOCKLINK
     QVERIFY(clickButton(QStringLiteral("navRail_train")));
