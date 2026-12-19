@@ -107,7 +107,8 @@ public:
     /// Starts a MockLink whose MockConfiguration properties are set from the map (e.g. { name: "PX4", firmware: 12 })
     Q_INVOKABLE void startMockLink(const QVariantMap& properties);
     Q_INVOKABLE void    stopOneMockLink             (void);
-    /// The simulator's airframes as { id, name }; empty when the simulator is not built in
+    /// The simulator's airframes as { id, name, catapult, fuel, cruiseSpeed, maxSpeed (m/s), ceiling (m),
+    /// enduranceHours }; empty when the simulator is not built in
     Q_INVOKABLE QVariantList simulatorAirframes() const;
     /// Id of the simulator airframe flying @p vehicle; empty for a vehicle the simulator does not fly
     Q_INVOKABLE QString simulatorAirframeId(QObject* vehicle) const;

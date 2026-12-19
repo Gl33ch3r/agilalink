@@ -11,9 +11,9 @@
             "pageDefinition": "General.SettingsUI.json"
         },
         {
-            "name": "Fly View",
+            "name": "Operate",
             "group": "Application",
-            "description": "Guided commands, instruments and the virtual joystick",
+            "description": "Operate view: guided commands, instruments and the virtual joystick",
             "qml": "FlyViewSettings.qml",
             "icon": "qrc:/qmlimages/SetFlyView.svg",
             "pageDefinition": "FlyView.SettingsUI.json"

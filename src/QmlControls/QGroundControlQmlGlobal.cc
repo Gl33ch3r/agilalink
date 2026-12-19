@@ -181,7 +181,16 @@ QVariantList QGroundControlQmlGlobal::simulatorAirframes() const
     QVariantList airframes;
 #ifdef QGC_MOCKLINK
     for (const SimAirframe& airframe : SimAirframe::all()) {
-        airframes.append(QVariantMap{{QStringLiteral("id"), airframe.id}, {QStringLiteral("name"), airframe.name}});
+        airframes.append(QVariantMap{
+            {QStringLiteral("id"), airframe.id},
+            {QStringLiteral("name"), airframe.name},
+            {QStringLiteral("catapult"), airframe.launch == SimAirframe::Launch::Catapult},
+            {QStringLiteral("fuel"), airframe.energy == SimAirframe::Energy::Fuel},
+            {QStringLiteral("cruiseSpeed"), airframe.cruiseSpeed},
+            {QStringLiteral("maxSpeed"), airframe.maxSpeed},
+            {QStringLiteral("ceiling"), airframe.ceiling},
+            {QStringLiteral("enduranceHours"), airframe.enduranceSec / 3600.0},
+        });
     }
 #endif
     return airframes;

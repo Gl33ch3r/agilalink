@@ -10,7 +10,7 @@ ToolStripAction {
     property bool _viewer3DEnabled: QGroundControl.settingsManager.viewer3DSettings.enabled.rawValue
 
     iconSource: _is3DViewOpen ? "/qmlimages/PaperPlane.svg" : "/qml/QGroundControl/Viewer3D/City3DMapIcon.svg"
-    text: _is3DViewOpen ? qsTr("Fly") : qsTr("3D View")
+    text: _is3DViewOpen ? qsTr("Map") : qsTr("3D View")
     visible: _viewer3DEnabled
 
     onTriggered: {

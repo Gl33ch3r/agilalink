@@ -53,7 +53,7 @@ Popup {
         }
 
         const views = qsTr("Views")
-        commands.push({ group: views, title: qsTr("Fly"),           detail: "", icon: "/qmlimages/NavFly.svg",      kind: "view", action: "fly" })
+        commands.push({ group: views, title: qsTr("Operate"),       detail: qsTr("Fly or drive the vehicle"), icon: "/qmlimages/NavFly.svg", kind: "view", action: "fly" })
         commands.push({ group: views, title: qsTr("Plan"),          detail: "", icon: "/qmlimages/NavPlan.svg",     kind: "view", action: "plan" })
         commands.push({ group: views, title: qsTr("Vehicle setup"), detail: "", icon: "/qmlimages/NavSetup.svg",    kind: "view", action: "setup" })
         commands.push({ group: views, title: qsTr("Analyze"),       detail: "", icon: "/qmlimages/NavAnalyze.svg",  kind: "view", action: "analyze" })

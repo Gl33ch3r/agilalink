@@ -177,7 +177,7 @@ Item {
         height:                 control._pillHeight
         spacing:                ScreenTools.defaultFontPixelWidth * 1.2
 
-        // Flight mode and arming state
+        // Flight mode
         Rectangle {
             Layout.preferredHeight: control._pillHeight
             Layout.preferredWidth:  modeLayout.implicitWidth + ScreenTools.defaultFontPixelHeight * 1.5
@@ -195,11 +195,12 @@ Item {
                     objectName:             "toolbar_flightModeIndicator"
                     Layout.preferredHeight: control._pillHeight
                 }
-
-                ArmedIndicator {
-                    Layout.preferredHeight: control._pillHeight
-                }
             }
+        }
+
+        ArmedIndicator {
+            Layout.preferredHeight: control._pillHeight
+            visible:                !!control._activeVehicle
         }
 
         FlyViewToolBarIndicators {

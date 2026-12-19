@@ -71,6 +71,7 @@ qt_add_resources(
         "${CMAKE_SOURCE_DIR}/src/Toolbar/Images/NavPlan.svg"
         "${CMAKE_SOURCE_DIR}/src/Toolbar/Images/NavSettings.svg"
         "${CMAKE_SOURCE_DIR}/src/Toolbar/Images/NavSetup.svg"
+        "${CMAKE_SOURCE_DIR}/src/Toolbar/Images/NavTrain.svg"
         "${CMAKE_SOURCE_DIR}/src/Toolbar/Images/Pin.svg"
         "${CMAKE_SOURCE_DIR}/src/Toolbar/Images/Search.svg"
         "${CMAKE_SOURCE_DIR}/src/Toolbar/Images/Shield.svg"

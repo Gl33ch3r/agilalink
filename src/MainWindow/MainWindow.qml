@@ -131,13 +131,14 @@ ApplicationWindow {
         return allowed
     }
 
-    /// Which main view is showing: "fly", "plan", "setup", "analyze", "settings", or "" for other tools
+    /// Which main view is showing: "fly" (Operate), "plan", "setup", "analyze", "train", "settings", or "" for other
+    /// tools
     readonly property string activeView: toolDrawer.visible ? toolDrawer.toolKind : (planView.visible ? "plan" : "fly")
 
     /// Title of the current view, shown after the vehicle in the top bar
     readonly property string activeViewTitle: {
         switch (activeView) {
-        case "fly":     return qsTr("Fly")
+        case "fly":     return qsTr("Operate")
         case "plan":    return qsTr("Plan")
         default:        return toolDrawer.toolTitle
         }
@@ -175,6 +176,11 @@ ApplicationWindow {
 
     function showAnalyzeTool() {
         showTool(qsTr("Analyze"), "qrc:/qml/QGroundControl/AnalyzeView/AnalyzeView.qml", "/qmlimages/Analyze.svg", "analyze")
+    }
+
+    /// Train: start a simulated vehicle to practise with
+    function showTrainTool() {
+        showTool(qsTr("Train"), "qrc:/qml/QGroundControl/AppSettings/TrainView.qml", "/qmlimages/NavTrain.svg", "train")
     }
 
     function showVehicleConfig() {

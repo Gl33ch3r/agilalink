@@ -206,7 +206,7 @@ void TopLevelViewsTest::_testNavigateViews()
         navigateAndVerify(QStringLiteral("Settings"), false, true, true);
 
         QStringList settingsPages = {
-            QStringLiteral("General"),        QStringLiteral("Fly View"),   QStringLiteral("Plan View"),
+            QStringLiteral("General"),        QStringLiteral("Operate"),    QStringLiteral("Plan View"),
             QStringLiteral("ADSB Server"),    QStringLiteral("Comm Links"), QStringLiteral("App Logging"),
             QStringLiteral("App Log Viewer"), QStringLiteral("Maps"),       QStringLiteral("Remote ID"),
             QStringLiteral("Telemetry"),      QStringLiteral("Video"),      QStringLiteral("Help"),
@@ -225,6 +225,27 @@ void TopLevelViewsTest::_testNavigateViews()
                      qPrintable(QStringLiteral("Settings page objectName not found: %1").arg(expectedObjectName)));
         }
     }
+
+    stopUI();
+}
+
+// The rail's Train opens the simulator's aircraft
+void TopLevelViewsTest::_testRailOpensTrainAndFlights()
+{
+    startUI();
+    if (QTest::currentTestFailed())
+        return;
+
+#ifdef QGC_MOCKLINK
+    QVERIFY(clickButton(QStringLiteral("navRail_train")));
+    QVERIFY2(findVisibleItem(_rootItem, QStringLiteral("trainView"), 5000), "Train page not shown");
+    QVERIFY(findVisibleItem(_rootItem, QStringLiteral("train_airframe_albatross")));
+    QVERIFY(findVisibleItem(_rootItem, QStringLiteral("train_airframe_mq9")));
+    QVERIFY(findVisibleItem(_rootItem, QStringLiteral("train_start")));
+#endif
+
+    QVERIFY(clickButton(QStringLiteral("navRail_fly")));
+    QVERIFY(findVisibleItem(_rootItem, QStringLiteral("mainView_fly"), 5000));
 
     stopUI();
 }

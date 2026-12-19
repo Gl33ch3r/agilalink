@@ -13,6 +13,7 @@ Rectangle {
     property bool floating: false  ///< A glass panel over a full-window view, in place of a solid edge
 
     readonly property real _buttonSize: ScreenTools.defaultFontPixelHeight * (compact ? 2.4 : 2.75)
+    readonly property bool _showLabels: !compact
 
     implicitWidth:  ScreenTools.defaultFontPixelHeight * (compact ? 3.4 : (floating ? 3.9 : 4.5))
     color:          floating ? qgcPal.glassStrong : qgcPal.window
@@ -77,14 +78,21 @@ Rectangle {
             }
         }
 
-        RailButton { view: "fly";     text: qsTr("Fly");            iconSource: "/qmlimages/NavFly.svg" }
-        RailButton { view: "plan";    text: qsTr("Plan");           iconSource: "/qmlimages/NavPlan.svg" }
-        RailButton { view: "setup";   text: qsTr("Vehicle setup");  iconSource: "/qmlimages/NavSetup.svg" }
-        RailButton { view: "analyze"; text: qsTr("Analyze");        iconSource: "/qmlimages/NavAnalyze.svg" }
+        RailButton { view: "fly";     text: qsTr("Operate");        label: text;            iconSource: "/qmlimages/NavFly.svg" }
+        RailButton { view: "plan";    text: qsTr("Plan");           label: text;            iconSource: "/qmlimages/NavPlan.svg" }
+        RailButton { view: "setup";   text: qsTr("Vehicle setup");  label: qsTr("Setup");   iconSource: "/qmlimages/NavSetup.svg" }
+        RailButton { view: "analyze"; text: qsTr("Analyze");        label: text;            iconSource: "/qmlimages/NavAnalyze.svg" }
 
         Item { Layout.fillHeight: true }
 
-        RailButton { view: "settings"; text: qsTr("Application settings"); iconSource: "/qmlimages/NavSettings.svg" }
+        RailButton {
+            view:       "train"
+            text:       qsTr("Train with the simulator")
+            label:      qsTr("Train")
+            iconSource: "/qmlimages/NavTrain.svg"
+            visible:    QGroundControl.simulatorAvailable
+        }
+        RailButton { view: "settings"; text: qsTr("Application settings"); label: qsTr("Settings"); iconSource: "/qmlimages/NavSettings.svg" }
     }
 
     component RailButton: Item {
@@ -92,20 +100,21 @@ Rectangle {
 
         required property string view
         required property string text
+        required property string label
         required property string iconSource
 
         readonly property bool _selected: mainWindow.activeView === view
 
         objectName:             "navRail_" + view
         Layout.alignment:       Qt.AlignHCenter
-        Layout.preferredWidth:  control._buttonSize
-        Layout.preferredHeight: control._buttonSize
+        Layout.preferredWidth:  control._showLabels ? control.width - ScreenTools.defaultFontPixelHeight * 0.5 : control._buttonSize
+        Layout.preferredHeight: control._buttonSize + (control._showLabels ? ScreenTools.defaultFontPixelHeight * 0.7 : 0)
         Accessible.role:        Accessible.Button
         Accessible.name:        text
 
         // Selection marker hugging the rail's left edge
         Rectangle {
-            x:                      -(control.width - control._buttonSize) / 2
+            x:                      -(control.width - railButton.width) / 2
             anchors.verticalCenter: parent.verticalCenter
             width:                  ScreenTools.defaultFontPixelHeight * 0.19
             height:                 parent.height * 0.45
@@ -121,13 +130,27 @@ Rectangle {
             border.color:   railButton._selected ? qgcPal.glassBorder : "transparent"
         }
 
-        QGCColoredImage {
+        ColumnLayout {
             anchors.centerIn:   parent
-            width:              ScreenTools.defaultFontPixelHeight * 1.25
-            height:             width
-            sourceSize.height:  height
-            source:             railButton.iconSource
-            color:              railButton._selected || mouseArea.containsMouse ? qgcPal.textPrimary : qgcPal.textSecondary
+            spacing:            ScreenTools.defaultFontPixelHeight * 0.2
+
+            QGCColoredImage {
+                Layout.alignment:       Qt.AlignHCenter
+                Layout.preferredWidth:  ScreenTools.defaultFontPixelHeight * 1.25
+                Layout.preferredHeight: Layout.preferredWidth
+                sourceSize.height:      Layout.preferredHeight
+                source:                 railButton.iconSource
+                color:                  railButton._selected || mouseArea.containsMouse ? qgcPal.textPrimary : qgcPal.textSecondary
+            }
+
+            QGCLabel {
+                Layout.alignment:   Qt.AlignHCenter
+                text:               railButton.label
+                font.pointSize:     ScreenTools.smallFontPointSize * 0.9
+                font.weight:        Font.Medium
+                color:              railButton._selected ? qgcPal.textPrimary : qgcPal.textSecondary
+                visible:            control._showLabels
+            }
         }
 
         QGCMouseArea {
@@ -143,6 +166,7 @@ Rectangle {
                 case "plan":        mainWindow.showPlanView(); break
                 case "setup":       mainWindow.showVehicleConfig(); break
                 case "analyze":     mainWindow.showAnalyzeTool(); break
+                case "train":       mainWindow.showTrainTool(); break
                 case "settings":    mainWindow.showSettingsTool(); break
                 }
             }

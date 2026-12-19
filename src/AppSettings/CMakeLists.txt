@@ -92,7 +92,11 @@ qt_add_qml_module(
         SerialSettings.qml
         SettingsPage.qml
         TcpSettings.qml
+        TrainView.qml
         UdpSettings.qml
+    RESOURCES
+        Images/SimAlbatross.png
+        Images/SimMQ9.png
     NO_PLUGIN
 )
 

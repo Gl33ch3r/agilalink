@@ -21,7 +21,7 @@ void SettingsPageWidthUITest::_testPageFitsHerelinkWidth_data()
 
     // Pages generated from *.SettingsUI.json that are always available
     QTest::newRow("General") << QStringLiteral("General");
-    QTest::newRow("Fly View") << QStringLiteral("Fly View");
+    QTest::newRow("Operate") << QStringLiteral("Operate");
     QTest::newRow("Plan View") << QStringLiteral("Plan View");
     QTest::newRow("ADSB Server") << QStringLiteral("ADSB Server");
     QTest::newRow("Comm Links") << QStringLiteral("Comm Links");

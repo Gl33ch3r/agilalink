@@ -20,7 +20,7 @@ ToolIndicatorPage {
                 objectName: "toolbar_viewFly"
                 implicitHeight: root._toolButtonHeight
                 Layout.fillWidth: true
-                text: qsTr("Fly")
+                text: qsTr("Operate")
                 imageResource: "/qmlimages/NavFly.svg"
                 onClicked: {
                     if (mainWindow.allowViewSwitch()) {
