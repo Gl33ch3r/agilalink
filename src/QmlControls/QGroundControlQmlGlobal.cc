@@ -2,6 +2,7 @@
 
 #include "ADSBVehicleManager.h"
 #include "AISVesselManager.h"
+#include "AppMessages.h"
 #include "AppSettings.h"
 #include "AudioOutput.h"
 #include "FirmwarePluginManager.h"
@@ -174,6 +175,11 @@ void QGroundControlQmlGlobal::stopOneMockLink(void)
         }
     }
 #endif
+}
+
+bool QGroundControlQmlGlobal::runningUnitTests()
+{
+    return QGC::runningUnitTests();
 }
 
 QVariantList QGroundControlQmlGlobal::simulatorAirframes() const

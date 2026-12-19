@@ -16,8 +16,15 @@ Item {
     implicitWidth:  ScreenTools.defaultFontPixelHeight * 6
     implicitHeight: implicitWidth
 
-    on_RollChanged:  canvas.requestPaint()
-    on_PitchChanged: canvas.requestPaint()
+    // Attitude arrives many times a second: repaint at most every 50 ms so the canvas does not load the UI thread
+    on_RollChanged:  repaintTimer.start()
+    on_PitchChanged: repaintTimer.start()
+
+    Timer {
+        id:         repaintTimer
+        interval:   50
+        onTriggered: canvas.requestPaint()
+    }
 
     QGCPalette {
         id: qgcPal

@@ -49,9 +49,24 @@ Item {
             const column = topRightColumnLayout
             return column.visible ? Qt.rect(column.x, column.y, column.width, column.childrenRect.height) : Qt.rect(_root.width, 0, 0, 0)
         }
+        // The action bar and the instrument dock under it
         bottomRight: {
             const row = bottomRightRowLayout
-            return row.visible ? Qt.rect(row.x, row.y, row.width, row.height) : Qt.rect(_root.width, _root.height, 0, 0)
+            const rects = []
+            if (row.visible && row.width > 0) {
+                rects.push(Qt.rect(row.x, row.y, row.width, row.height))
+            }
+            if (instrumentDock.visible) {
+                rects.push(instrumentDock.visualRect)
+            }
+            if (rects.length === 0) {
+                return Qt.rect(_root.width, _root.height, 0, 0)
+            }
+            const left = Math.min(...rects.map(r => r.x))
+            const top = Math.min(...rects.map(r => r.y))
+            const right = Math.max(...rects.map(r => r.x + r.width))
+            const bottom = Math.max(...rects.map(r => r.y + r.height))
+            return Qt.rect(left, top, right - left, bottom - top)
         }
         // The loader spans the full width but only the stick pads at each end cover the map
         virtualJoystickLeft: {
@@ -80,16 +95,44 @@ Item {
         mapControl:         _root.mapControl
     }
 
+    // Room for the action bar and the dock, centred on dockCenterX: twice the room on its narrower side
+    readonly property real _dockMaxWidth: 2 * Math.max(0, Math.min(dockCenterX - (pipViewRect.width > 0 ? pipViewRect.x + pipViewRect.width : 0),
+                                                                   width - dockCenterX) - _toolsMargin)
+
+    // The dock keeps to the room right of the video: centred on dockCenterX when it fits there, slid along when it
+    // does not, and shrunk when even this layer is too narrow
+    readonly property real _dockLeft: pipViewRect.width > 0 ? pipViewRect.x + pipViewRect.width + _toolsMargin : 0
+
+    OperateInstrumentDock {
+        id:                             instrumentDock
+        objectName:                     "operateInstrumentDock"
+
+        readonly property real _shownWidth:  implicitWidth * scale
+        readonly property real _centerX:     Math.max(_root._dockLeft + _shownWidth / 2, Math.min(_root.width - _shownWidth / 2, _root.dockCenterX))
+        /// Where the dock shows, after its scale, in this layer's coordinates
+        readonly property rect visualRect:   Qt.rect(_centerX - _shownWidth / 2, y + height * (1 - scale), _shownWidth, height * scale)
+
+        anchors.bottom:                 parent.bottom
+        x:                              _centerX - width / 2
+        width:                          implicitWidth
+        height:                         implicitHeight
+        scale:                          Math.min(1, Math.max(0, _root.width - _root._dockLeft) / Math.max(1, implicitWidth))
+        transformOrigin:                Item.Bottom
+        z:                              QGroundControl.zOrderWidgets
+        vehicle:                        _activeVehicle
+        visible:                        !!_activeVehicle && !QGroundControl.videoManager.fullScreen
+    }
+
     FlyViewBottomRightRowLayout {
         id:                         bottomRightRowLayout
         objectName:                 "flyViewBottomRightRowLayout"
         anchors.bottom:             parent.bottom
+        anchors.bottomMargin:       instrumentDock.visible ? instrumentDock.visualRect.height + _toolsMargin : 0
         anchors.horizontalCenter:   parent.horizontalCenter
         anchors.horizontalCenterOffset: dockCenterX - parent.width / 2
         z:                          QGroundControl.zOrderWidgets
         // Centred on dockCenterX, so as wide as twice the room on its narrower side
-        maxWidth:                   2 * Math.max(0, Math.min(dockCenterX - (pipViewRect.width > 0 ? pipViewRect.x + pipViewRect.width : 0),
-                                                             parent.width - dockCenterX) - _toolsMargin)
+        maxWidth:                   _root._dockMaxWidth
         visible:                    !QGroundControl.videoManager.fullScreen
     }
 

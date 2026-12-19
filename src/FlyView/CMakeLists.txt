@@ -65,6 +65,8 @@ qt_add_qml_module(
         ObstacleDistanceOverlay.qml
         ObstacleDistanceOverlayMap.qml
         ObstacleDistanceOverlayVideo.qml
+        OperateInstrumentDock.qml
+        OperateWelcome.qml
         OnScreenGimbalController.qml
         PreFlightBatteryCheck.qml
         PreFlightCheckList.qml

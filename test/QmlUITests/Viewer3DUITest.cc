@@ -164,6 +164,14 @@ void Viewer3DUITest::_test3DViewCameraModes()
             const std::optional<bool> rhiBased = expectSoftwareBackendWarnings();
             QVERIFY2(rhiBased.has_value(), "No renderer interface on the main window");
 
+            // The Operate view reads the aircraft's instruments in the dock along the bottom
+            QVERIFY2(findVisibleItem(_rootItem, QStringLiteral("operateInstrumentDock"), 5000),
+                     "Instrument dock not shown");
+            QVERIFY(findVisibleItem(_rootItem, QStringLiteral("operateDock_attitude")));
+            QVERIFY(findVisibleItem(_rootItem, QStringLiteral("operateDock_altitude")));
+            QVERIFY(findVisibleItem(_rootItem, QStringLiteral("operateDock_battery")));
+            QVERIFY(!findItem(_rootItem, QStringLiteral("operateDock_throttle"))->isVisible());
+
             SettingsManager::instance()->viewer3DSettings()->enabled()->setRawValue(true);
             QVERIFY2(clickButton(QStringLiteral("flyToolStrip_viewer3DButton")), "Failed to click 3D View button");
             QQuickItem* const view = findVisibleItem(_rootItem, QStringLiteral("viewer3DView"), 15000);
@@ -179,6 +187,9 @@ void Viewer3DUITest::_test3DViewCameraModes()
             QVERIFY(clickButton(QStringLiteral("viewer3DCameraFpv")));
             QTRY_COMPARE_WITH_TIMEOUT(viewCamera(), vehicleModel->property("fpvCamera").value<QObject*>(), 5000);
             QVERIFY(findVisibleItem(_rootItem, QStringLiteral("viewer3DFpvHud"), 5000));
+            QVERIFY(findVisibleItem(_rootItem, QStringLiteral("viewer3DFpvSpeedTape")));
+            QVERIFY(findVisibleItem(_rootItem, QStringLiteral("viewer3DFpvAltitudeTape")));
+            QVERIFY(findVisibleItem(_rootItem, QStringLiteral("viewer3DFpvHeading")));
 
             // The sensor ball looks where the gimbal points
             GimbalController* const gimbalController = vehicle->gimbalController();
@@ -197,7 +208,8 @@ void Viewer3DUITest::_test3DViewCameraModes()
             QVERIFY(clickButton(QStringLiteral("viewer3DCameraFree")));
             QTRY_COMPARE_WITH_TIMEOUT(viewCamera(), freeCamera, 5000);
 
-            QVERIFY2(clickButton(QStringLiteral("flyToolStrip_viewer3DButton")), "Failed to click Fly button");
+            // Map on the camera switch goes back to the map
+            QVERIFY(clickButton(QStringLiteral("viewer3DCameraMap")));
             QTRY_VERIFY_WITH_TIMEOUT(!view->isVisible(), 5000);
 
             if (!*rhiBased) {

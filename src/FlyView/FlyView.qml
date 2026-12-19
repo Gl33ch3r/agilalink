@@ -75,6 +75,19 @@ Item {
         z:                  QGroundControl.zOrderWidgets
     }
 
+    // Start card while no vehicle is connected
+    OperateWelcome {
+        id:                 welcomeCard
+        objectName:         "operateWelcome"
+        x:                  chromeLeftInset + (parent.width - chromeLeftInset - width) / 2
+        y:                  chromeTopInset + (parent.height - chromeTopInset - height) / 2
+        width:              implicitWidth
+        height:             implicitHeight
+        dismissed:          QGroundControl.runningUnitTests
+        visible:            !_activeVehicle && !dismissed && !_fullScreen
+        z:                  QGroundControl.zOrderWidgets + 1
+    }
+
     // The map (or video) fills the view, under the floating chrome and overlays
     Item {
         id:                 mapHolder
@@ -335,6 +348,20 @@ Item {
             z:            1
             anchors.fill: parent
             visible:      _is3DMode
+        }
+
+        Binding {
+            target:     viewer3DLoader.item
+            property:   "topInset"
+            value:      chromeTopInset
+            when:       !!viewer3DLoader.item
+        }
+
+        Binding {
+            target:     viewer3DLoader.item
+            property:   "leftInset"
+            value:      chromeLeftInset
+            when:       !!viewer3DLoader.item
         }
 
         Connections {

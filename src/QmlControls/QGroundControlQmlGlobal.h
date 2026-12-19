@@ -81,6 +81,8 @@ public:
     Q_PROPERTY(bool                 px4ProFirmwareSupported READ    px4ProFirmwareSupported CONSTANT)
     Q_PROPERTY(bool                 apmFirmwareSupported    READ    apmFirmwareSupported    CONSTANT)
     Q_PROPERTY(bool                 simulatorAvailable      READ    simulatorAvailable      CONSTANT)
+    /// True while the unit tests drive the UI; start-up cards that would cover the map stay closed
+    Q_PROPERTY(bool runningUnitTests READ runningUnitTests CONSTANT)
     Q_PROPERTY(QGeoCoordinate       flightMapPosition       READ    flightMapPosition       WRITE setFlightMapPosition  NOTIFY flightMapPositionChanged)
     Q_PROPERTY(double               flightMapZoom           READ    flightMapZoom           WRITE setFlightMapZoom      NOTIFY flightMapZoomChanged)
     /// Heading in degrees of the maps that can be turned (the GeoMap engine), shared between the views like the
@@ -214,6 +216,7 @@ public:
 #else
     static bool qgcDailyBuild() { return false; }
 #endif
+    static bool runningUnitTests();
 #ifdef QGC_MOCKLINK
     static bool simulatorAvailable() { return true; }
 #else

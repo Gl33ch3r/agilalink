@@ -1,5 +1,6 @@
 import QtPositioning
 import QtQuick
+import QtQuick.Controls
 import QtQuick3D
 
 import QGroundControl
@@ -21,6 +22,9 @@ View3D {
     /// Where the view looks from: "free" orbits the scene, "chase" follows the active vehicle and "fpv" looks out of
     /// its camera
     property string cameraMode: "free"
+    /// Room the window's floating chrome covers at the top and the left; the camera switch keeps clear of it
+    property real topInset: 0
+    property real leftInset: 0
     readonly property var _activeVehicleModel: {
         if (!vehicle3DLoader.item || !_vehicle) {
             return null;
@@ -247,29 +251,76 @@ View3D {
         visible: topView._vehicleCamera && topView.cameraMode === "fpv"
     }
 
-    Row {
+    // Where you look from, at the top left of the view, clear of the warnings centred at the top: back to the map, the
+    // free 3D camera, behind the vehicle or out of its camera
+    Rectangle {
+        id: cameraModes
+
         objectName: "viewer3DCameraModes"
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: ScreenTools.defaultFontPixelHeight * 5
-        spacing: ScreenTools.defaultFontPixelWidth / 2
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.leftMargin: topView.leftInset + ScreenTools.defaultFontPixelHeight
+        // Below the scale bar in the top left corner
+        anchors.topMargin: topView.topInset + ScreenTools.defaultFontPixelHeight * 3.5
+        width: cameraModeRow.implicitWidth + 6
+        height: ScreenTools.defaultFontPixelHeight * 2.3
+        radius: ScreenTools.defaultFontPixelHeight * 0.7
+        color: qgcPal.glassStrong
+        border.color: qgcPal.glassBorder
         visible: topView._vehicle !== null
 
-        Repeater {
-            model: [
-                { mode: "free", name: "viewer3DCameraFree", text: qsTr("Free") },
-                { mode: "chase", name: "viewer3DCameraChase", text: qsTr("Chase") },
-                { mode: "fpv", name: "viewer3DCameraFpv", text: qsTr("FPV") }
-            ]
+        Row {
+            id: cameraModeRow
 
-            QGCButton {
-                required property var modelData
+            anchors.centerIn: parent
+            spacing: 2
 
-                objectName: modelData.name
-                text: modelData.text
-                checkable: true
-                checked: topView.cameraMode === modelData.mode
-                onClicked: topView.cameraMode = modelData.mode
+            Repeater {
+                model: [
+                    { mode: "map", name: "viewer3DCameraMap", text: qsTr("Map") },
+                    { mode: "free", name: "viewer3DCameraFree", text: qsTr("3D") },
+                    { mode: "chase", name: "viewer3DCameraChase", text: qsTr("Chase") },
+                    { mode: "fpv", name: "viewer3DCameraFpv", text: qsTr("FPV") }
+                ]
+
+                AbstractButton {
+                    id: modeButton
+
+                    required property var modelData
+
+                    objectName: modelData.name
+                    implicitWidth: Math.max(modeLabel.implicitWidth + ScreenTools.defaultFontPixelWidth * 2.6, ScreenTools.defaultFontPixelHeight * 2.6)
+                    implicitHeight: cameraModes.height - 6
+                    hoverEnabled: !ScreenTools.isMobile
+                    checkable: true
+                    checked: topView.cameraMode === modelData.mode
+                    text: modelData.text
+
+                    background: Rectangle {
+                        radius: cameraModes.radius - 3
+                        color: modeButton.checked ? qgcPal.windowInset : (modeButton.hovered ? qgcPal.windowCard : "transparent")
+                        border.color: modeButton.checked ? qgcPal.glassBorder : "transparent"
+                    }
+
+                    contentItem: QGCLabel {
+                        id: modeLabel
+
+                        text: modeButton.text
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                        font.weight: Font.DemiBold
+                        color: modeButton.checked ? qgcPal.textPrimary : qgcPal.textSecondary
+                    }
+
+                    onClicked: {
+                        if (modelData.mode === "map") {
+                            topView.cameraMode = "free";
+                            QGCViewer3DManager.setDisplayMode(QGCViewer3DManager.Map);
+                        } else {
+                            topView.cameraMode = modelData.mode;
+                        }
+                    }
+                }
             }
         }
     }
@@ -278,7 +329,7 @@ View3D {
         objectName: "viewer3DBuildingConflict"
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        anchors.topMargin: ScreenTools.defaultFontPixelHeight
+        anchors.topMargin: topView.topInset + ScreenTools.defaultFontPixelHeight
         width: conflictLabel.implicitWidth + ScreenTools.defaultFontPixelWidth * 3
         height: conflictLabel.implicitHeight + ScreenTools.defaultFontPixelHeight
         radius: height / 2

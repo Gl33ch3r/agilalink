@@ -846,11 +846,12 @@ void FlyViewGeoUITest::_testLoiterRadiusEdit()
                                              ->rawValue()
                                              .toDouble();
             // The map one-shot centers on the first vehicle position and follows the vehicle back into view:
-            // wait out the one-shot and edit next to the vehicle so the camera stays put under the drags
+            // wait out the one-shot and edit next to the vehicle so the camera stays put under the drags. East of the
+            // vehicle, the vehicle shows beside the circle, clear of the instrument dock along the bottom.
             auto* const positionTracker = geoMap->findChild<MapPositionTracker*>();
             QVERIFY2(positionTracker, "MapPositionTracker not found");
             QTRY_VERIFY_WITH_TIMEOUT(positionTracker->firstVehiclePositionReceived(), kItemAppearTimeoutMs);
-            const QGeoCoordinate loiterCenter = vehicle->coordinate().atDistanceAndAzimuth(100, 0);
+            const QGeoCoordinate loiterCenter = vehicle->coordinate().atDistanceAndAzimuth(100, 90);
             cam->lookAt(loiterCenter, 0, 0, 600);
             QVERIFY(QMetaObject::invokeMethod(gotoItem, "show", Q_ARG(QVariant, QVariant::fromValue(loiterCenter))));
             QTRY_VERIFY_WITH_TIMEOUT(loiterVisuals->isVisible(), kSettleTimeoutMs);

@@ -5,9 +5,10 @@ import QGroundControl
 import QGroundControl.Controls
 import QGroundControl.FlyView
 
-/// Glass cards floating over the right of the Fly view map. Before arming: the pre-flight checks and the mission with
-/// the weather ahead. Once armed: the battery with the time to return home, the flight values and the next waypoint.
-/// The handle beside it folds the stack into a slim card of the main values.
+/// Glass cards floating over the right of the Operate view map, changing with the stage of the flight. Before arming:
+/// the pre-flight checks and the mission with the weather ahead. Once armed: the battery with the time to return home
+/// and the next waypoint; the flight values are in the instrument dock. The handle beside it folds the stack into a
+/// slim card of the main values.
 Item {
     id: control
 
@@ -143,13 +144,6 @@ Item {
 
     function _factText(fact, decimals) {
         return fact && !isNaN(fact.rawValue) ? fact.rawValue.toFixed(decimals) : "--"
-    }
-
-    function _signed(fact) {
-        if (!fact || isNaN(fact.rawValue)) {
-            return "--"
-        }
-        return (fact.rawValue > 0 ? "+" : fact.rawValue < 0 ? "−" : "") + Math.abs(fact.rawValue).toFixed(1)
     }
 
     function _degrees(fact) {
@@ -499,49 +493,6 @@ Item {
                         font.weight:    Font.DemiBold
                         font.pointSize: ScreenTools.smallFontPointSize * 1.1
                     }
-                }
-            }
-        }
-
-        OverlayCard {
-            objectName: "flyTelemetry_flight"
-            visible:    control._armed
-            title:      qsTr("Flight")
-            detail:     control._hasVehicle ? qsTr("P %1° · R %2°").arg(control._signed(control._vehicle.pitch)).arg(control._signed(control._vehicle.roll)) : ""
-
-            GridLayout {
-                Layout.fillWidth:   true
-                columns:            2
-                columnSpacing:      ScreenTools.defaultFontPixelHeight
-                rowSpacing:         ScreenTools.defaultFontPixelHeight * 0.6
-
-                Stat {
-                    label:  control._boat ? qsTr("Heading") : qsTr("Altitude")
-                    value:  control._boat ? control._degrees(control._vehicle.heading)
-                                          : (control._hasVehicle ? control._factText(control._vehicle.altitudeRelative, 1) : "--")
-                    unit:   control._boat || !control._hasVehicle ? "" : control._vehicle.altitudeRelative.units
-                }
-                Stat {
-                    label:  qsTr("Speed")
-                    value:  !control._hasVehicle || isNaN(control._vehicle.groundSpeed.rawValue) ? "--"
-                            : (control._boat ? (control._vehicle.groundSpeed.rawValue * 1.943844).toFixed(1)
-                                             : control._speed(control._vehicle.groundSpeed.rawValue))
-                    unit:   control._boat ? qsTr("kn") : control._speedUnits
-                }
-                Stat {
-                    label:      control._boat ? qsTr("Course") : qsTr("Climb")
-                    value:      control._boat ? control._degrees(control._vehicle.gps.courseOverGround)
-                                              : (control._hasVehicle ? control._signed(control._vehicle.climbRate) : "--")
-                    unit:       control._boat || !control._hasVehicle ? "" : control._vehicle.climbRate.units
-                    small:      true
-                    valueColor: !control._boat && control._hasVehicle && control._vehicle.climbRate.rawValue > 0.05 ? qgcPal.successText
-                                : (!control._boat && control._hasVehicle && control._vehicle.climbRate.rawValue < -0.05 ? qgcPal.warningText : qgcPal.textPrimary)
-                }
-                Stat {
-                    label:  qsTr("From home")
-                    value:  control._hasVehicle ? control._distance(control._vehicle.distanceToHome.rawValue).value : "--"
-                    unit:   control._hasVehicle ? control._distance(control._vehicle.distanceToHome.rawValue).unit : ""
-                    small:  true
                 }
             }
         }
