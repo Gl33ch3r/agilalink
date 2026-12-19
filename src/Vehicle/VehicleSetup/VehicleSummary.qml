@@ -188,6 +188,7 @@ Rectangle {
                         Layout.fillHeight:  true
                         Layout.preferredWidth: _summaryRoot._minComponentCardWidth
                         text:               modelData.name
+                        step:               index + 1
                         description:        modelData.description
                         iconSource:         modelData.iconResource
                         done:               modelData.setupComplete
@@ -197,6 +198,7 @@ Rectangle {
                         onClicked:          _summaryRoot.componentRequested(modelData)
 
                         required property var modelData
+                        required property int index
                     }
                 }
             }

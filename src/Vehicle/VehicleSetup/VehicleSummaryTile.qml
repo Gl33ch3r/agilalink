@@ -12,6 +12,7 @@ Rectangle {
     property string text
     property string description
     property string iconSource
+    property int    step:       0       ///< Place in the setup order, from 1; 0 hides it
     property bool   done:       false
     property bool   next:       false
     property bool   clickable:  true
@@ -92,9 +93,20 @@ Rectangle {
                 visible:            control.compact
             }
 
+            VehicleSummaryLabel {
+                Layout.fillWidth:   true
+                Layout.leftMargin:  ScreenTools.defaultFontPixelWidth
+                text:               qsTr("STEP %1").arg(control.step)
+                color:              qgcPal.textSecondary
+                font.pointSize:     ScreenTools.smallFontPointSize * 0.9
+                font.weight:        Font.DemiBold
+                font.letterSpacing: 1
+                visible:            !control.compact && control.step > 0
+            }
+
             Item {
                 Layout.fillWidth:   true
-                visible:            !control.compact
+                visible:            !control.compact && control.step <= 0
             }
 
             // Status tag

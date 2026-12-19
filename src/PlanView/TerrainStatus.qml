@@ -4,12 +4,13 @@ import QtGraphs
 import QGroundControl
 import QGroundControl.Controls
 
+/// Elevation profile under the Plan map: the terrain and the mission's height along the route
 Rectangle {
-    id:         root
-    radius:     ScreenTools.defaultFontPixelWidth * 0.5
-    color:      qgcPal.window
-    opacity:    0.80
-    clip:       true
+    id:             root
+    radius:         ScreenTools.defaultFontPixelHeight * 0.75
+    color:          qgcPal.glassStrong
+    border.color:   qgcPal.glassBorder
+    clip:           true
 
     property var missionController
 
