@@ -1,6 +1,6 @@
 # Flying
 
-## The Fly view
+## The Operate view
 
 The map fills the window. Everything else floats over it as glass panels:
 
@@ -8,10 +8,18 @@ The map fills the window. Everything else floats over it as glass panels:
 | --- | --- |
 | Left | The rail with the views |
 | Top | The top bar: vehicle, command search and status pills |
-| Right | The **telemetry stack**: pre-flight checks before arming, flight data once armed |
+| Right | The **context stack**: pre-flight checks before arming; the battery, return home and the next waypoint once armed |
 | Beside the stack | The compass and the map controls (2D/3D, zoom, centre on the vehicle) |
-| Bottom centre | The **action dock**: Takeoff, Pause, Land, Return and other actions |
+| Bottom centre | The **instrument dock**, and above it the **action bar**: Takeoff, Pause, Land, Return and other actions |
 | Bottom left | The video, when a camera stream is set up |
+
+The **instrument dock** shows what you read most, in one bar along the bottom:
+
+| Vehicle | Instruments |
+| --- | --- |
+| Aircraft | Attitude ball, airspeed (and ground speed), altitude above home (and above sea level), climb rate, heading |
+| Boat | Speed in knots, heading and course over ground, throttle |
+| Both | Battery: a ring of what is left, the voltage and the time left |
 
 The **›** handle beside the stack folds it into a slim card of four values: altitude, speed, battery and time to home.
 Click **‹** to open it again. AgilaLink remembers your choice.
@@ -47,13 +55,13 @@ again when the vehicle moves more than 2 km. It passes when:
 - gusts are at or below one and a half times that limit,
 - there is no rain and no thunderstorm.
 
-Set the limits in Settings → Fly View → Weather. The defaults are 10 m/s for multirotors, 12 m/s for fixed wing,
+Set the limits in Settings → Operate → Weather. The defaults are 10 m/s for multirotors, 12 m/s for fixed wing,
 9 m/s for VTOL, 15 m/s for rovers, 8 m/s for boats and 10 m/s for other vehicles. Turning off **Weather check before
 arming** also turns off the forecast.
 
 ### Preflight checklist
 
-Turn on Settings → Fly View → **Use Preflight Checklist** to get a checklist made for each vehicle type, including
+Turn on Settings → Operate → **Use Preflight Checklist** to get a checklist made for each vehicle type, including
 boats. Open it from the vehicle pill in the top bar.
 
 - Tick each item as you check it. Items that AgilaLink can check itself, such as the battery, GPS, sensors and
@@ -68,7 +76,7 @@ With **Enforce Preflight Checklist** on, the vehicle cannot be armed until the c
 ## Take off
 
 1. Check the Pre-flight card and the area around the vehicle.
-2. Click **Takeoff** in the action dock.
+2. Click **Takeoff** in the action bar.
 3. Set the takeoff altitude with the slider on the right edge.
 4. Drag the confirm slider at the top of the map to the right.
 
@@ -84,7 +92,7 @@ Once armed, the stack shows:
 3. **Waypoint**: during a mission, the current waypoint, its distance and time away, progress through the mission and
    the wind.
 
-The action dock changes to the flight actions:
+The action bar changes to the flight actions:
 
 | Action | What it does |
 | --- | --- |
@@ -118,7 +126,7 @@ Each level is also **spoken once** per flight. When you hear "Return home now", 
 
 ## Video
 
-With a camera stream set up in Settings → Video, the video shows in the corner of the Fly view.
+With a camera stream set up in Settings → Video, the video shows in the corner of the Operate view.
 
 - **Swap**: click the small window to swap the map and the video.
 - **Resize** the small window by dragging its corner, or hide it with its button.
@@ -131,10 +139,11 @@ Recording and photos are controlled from the camera panel when the vehicle has a
 
 ## 3D view
 
-**3D View** in the action dock shows the vehicle, the mission and the track flown over real terrain, with satellite
+**3D View** in the action bar shows the vehicle, the mission and the track flown over real terrain, with satellite
 imagery and buildings from OpenStreetMap. It warns when a leg of the mission passes through, or too close over, a
-building. Its **Free**, **Chase** and **FPV** buttons choose whether you orbit the scene, follow the vehicle or look
-out of its camera; see [Training with the simulator](simulator.md#the-3d-view).
+building. The switch at its top left goes back to the **Map**, or chooses whether you orbit the scene (**3D**), follow
+the vehicle (**Chase**) or look out of its camera (**FPV**); see [Training with the
+simulator](simulator.md#the-3d-view).
 
 ## When something goes wrong
 

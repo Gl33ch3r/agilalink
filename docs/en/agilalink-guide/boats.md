@@ -25,7 +25,8 @@ Choose a boat airframe on the **Airframe** page.
 ## What changes for a boat
 
 - **Map**: the boat shows as a hull, not an aircraft arrow.
-- **Fly view**: the Flight card shows heading, speed in knots and course over ground instead of altitude and climb.
+- **Operate view**: the instrument dock shows speed in knots, heading, course over ground and throttle instead of
+  the attitude, altitude and climb.
 - **Actions**: there is no Takeoff or Land. Start a mission or switch modes instead.
 - **Plan**: boat waypoints have no altitude.
 - **Checklist and wind**: boats have their own preflight checklist, wind limit (8 m/s by default) and flight time.

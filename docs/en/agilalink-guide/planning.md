@@ -101,7 +101,7 @@ Under the checks, a strip of 12 bars shows the next 12 hours at the plan, one ba
 The line above it sums it up, for example *Good to fly now, until 15:00* or *Good to fly from 14:00, until 18:00*.
 
 The forecast comes from [Open-Meteo](https://open-meteo.com) and needs an internet connection. It uses the wind limits
-in Settings → Fly View → Weather, and is turned off together with the weather check.
+in Settings → Operate → Weather, and is turned off together with the weather check.
 
 ## Save the map for offline use
 

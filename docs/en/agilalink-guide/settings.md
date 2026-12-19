@@ -3,7 +3,7 @@
 This chapter lists the settings AgilaLink adds to QGroundControl, with their defaults. Open **Settings** with the gear
 at the bottom of the left rail, or press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type the setting's name.
 
-## Fly View → Weather
+## Operate → Weather
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ at the bottom of the left rail, or press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type t
 | Wind limit: boats | 8 m/s | The same for boats |
 | Wind limit: other vehicles | 10 m/s | The same for any other vehicle |
 
-## Fly View → General
+## Operate → General
 
 | Setting | Default | What it does |
 | --- | --- | --- |

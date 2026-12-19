@@ -21,7 +21,7 @@ or PlotJuggler.
 AgilaLink can replay a telemetry log and play the video recorded on the same flight beside it, in sync.
 
 1. Disconnect every vehicle. A log cannot be replayed while a vehicle is connected.
-2. Turn on Settings → Fly View → **Show Telemetry Log Replay Status Bar**. A replay bar appears along the bottom of the
+2. Turn on Settings → Operate → **Show Telemetry Log Replay Status Bar**. A replay bar appears along the bottom of the
    window.
 3. Click **Load Telemetry Log** and choose the flight's `.tlog`.
 4. Click **Load Video** and choose its recording (`.mkv`, `.mov` or `.mp4`).
@@ -45,8 +45,17 @@ The Plan view shows what it has learned, for example:
 - **Battery wear**: once there are 10 flights, AgilaLink compares your latest 5 flights with your first 5. If the
   latest ones are 10% or more shorter, it tells you the batteries may be wearing out.
 
-The history keeps the last 30 flights for each vehicle type. Only the vehicle that is active in the Fly view is
+The history keeps the last 30 flights for each vehicle type. Only the vehicle that is active in the Operate view is
 recorded.
+
+## Flights
+
+**Analyze** > **Flights** lists every flight flown from this ground station, newest first: from arming to disarming,
+with its date, flight time, distance and the battery it used. Above the list are this month's flight time and
+distance.
+
+Click a flight to see its track, drawn north up from the green start to the violet end, and its highest altitude.
+**Remove** forgets the flight. AgilaLink keeps the last 100 flights; a flight shorter than 10 seconds is not kept.
 
 ## Other tools in Analyze
 

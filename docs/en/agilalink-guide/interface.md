@@ -7,13 +7,15 @@ The rail down the left edge switches between the main views:
 | Button | View | Use it to |
 | --- | --- | --- |
 | Logo (top) | Tool menu | Open every tool, and see when an update is available |
-| Arrow | **Fly** | Watch and control the vehicle in flight |
+| Arrow | **Operate** | Watch and control the vehicle, in the air or on the water |
 | Path | **Plan** | Create missions, fences and rally points |
-| Sliders | **Vehicle setup** | Set up the frame, sensors, radio, modes and safety |
-| Graph | **Analyze** | Download logs, inspect MAVLink messages, use the console |
+| Sliders | **Setup** | Set up the frame, sensors, radio, modes and safety |
+| Graph | **Analyze** | Your flights, logs, MAVLink messages and the console |
+| Star | **Train** | Practise with the [simulator](simulator.md) |
 | Gear (bottom) | **Settings** | Change how AgilaLink works |
 
-In the Fly view the rail and the top bar float over the map, so the map can use the whole window.
+Each button has its name under it; in a narrow window the rail shrinks to icons. In the Operate view the rail and the
+top bar float over the map, so the map can use the whole window.
 
 ## The top bar
 
@@ -21,9 +23,10 @@ From left to right:
 
 - **Vehicle pill**: the vehicle's name and overall state, such as *Ready* or *Not ready*. Click it to see the
   preflight checklist and the vehicle's messages.
-- **Where you are**: the name of the current view, such as "/ Fly".
+- **Where you are**: the name of the current view, such as "/ Operate".
 - **Command search**: see below.
-- **Status pills**: flight mode and arming state, battery, GPS satellites, link quality, RC signal and Remote ID. Click
+- **Flight mode** and **arming state**: the arming chip says DISARMED, or ARMED in red.
+- **Status pills**: battery, GPS satellites, link quality, RC signal and Remote ID. Click
   a pill for details and related actions. In a narrow window the pills move to a second row.
 
 ## Command search

@@ -10,25 +10,27 @@ from the outside or through its own camera.
 
 ## Start a simulated aircraft
 
-1. Open **Settings** > **Simulator**, or press <kbd>Ctrl</kbd>+<kbd>K</kbd>, type `simulator` and press Enter.
-2. Set **Vehicle Type** to **APM ArduPlane Vehicle**.
-3. Leave **Fly the aircraft with a flight model** checked.
-4. Choose the **Airframe** and the **Simulation Speed**.
-5. Click **Start Simulated Vehicle**, then **Fly** in the left rail.
+1. Click **Train** in the left rail.
+2. Click the card of the aircraft to fly.
+3. Choose where it starts, the **Speed**, and whether it has a camera, a gimbal and ADS-B traffic.
+4. Click **Start simulated flight**. AgilaLink switches to the **Operate** view.
+
+**Settings** > **Simulator** has the same settings and a few more for testing, such as fresh firmware parameters
+and a served video stream.
 
 | Setting | What it does |
 | --- | --- |
-| **Airframe** | The aircraft to fly. See [The aircraft](#the-aircraft). |
-| **Simulation Speed** | How many times faster than real time it flies: 1×, 2×, 5×, 10× or 20×. Use a higher speed to watch a long mission or an MQ-9 endurance flight. |
-| **Home Location** | Where the aircraft starts. It takes off heading north from there. |
-| **Enable gimbal** | Gives the aircraft a gimbal, so its camera can be pointed. Choosing the MQ-9 turns it on. |
-| **Enable camera** | Gives the aircraft a camera you can take photos and video with. |
-| **Enable ADS-B vehicles** | Adds simulated traffic around home. |
+| Aircraft card | The aircraft to fly. See [The aircraft](#the-aircraft). |
+| **Start at** | Where the aircraft starts. It takes off heading north from there. |
+| **Speed** | How many times faster than real time it flies: 1×, 2×, 5×, 10× or 20×. Use a higher speed to watch a long mission or an MQ-9 endurance flight. |
+| **Camera** | Gives the aircraft a camera you can take photos and video with. |
+| **Gimbal** | Gives the aircraft a gimbal, so its camera can be pointed. Choosing the MQ-9 turns it on. |
+| **ADS-B traffic** | Adds simulated traffic around home. |
 
-Each click of **Start Simulated Vehicle** adds another aircraft. **Stop One Simulated Vehicle** disconnects one.
+Each click of **Start simulated flight** adds another aircraft. **Stop one simulated vehicle** disconnects one.
 
-The other vehicle types on the Simulator page (copters, rovers, boats, subs) connect so you can try their setup
-and planning screens, but they do not move.
+Under **Other vehicles**, the buttons start a copter, rover, boat or sub. They connect so you can try their setup and
+planning screens, but they do not move.
 
 ## The aircraft
 
@@ -55,7 +57,7 @@ The simulated aircraft behaves like an ArduPlane aircraft. Use the same actions 
 
 | You do | The aircraft |
 | --- | --- |
-| **Takeoff** in the action dock | Launches or rolls, climbs to 50 m and circles where it got there |
+| **Takeoff** in the action bar | Launches or rolls, climbs to 50 m and circles where it got there |
 | **Start Mission** | Takes off if it is on the ground and flies the plan. It flies waypoints, loiters (for ever, for turns, for a time or to an altitude), jumps and speed changes, then lands on the landing item, stops and disarms. A mission without a landing ends by flying home and circling |
 | Click the map and **Go to location** | Flies there and circles it |
 | **Change Altitude** | Climbs or descends to the new altitude, still circling |
@@ -71,21 +73,22 @@ or let the battery run low and watch the warnings.
 
 ## The 3D view
 
-Click **3D View** in the action dock to see the aircraft as a model: the Albatross with its twin tail booms, or the
+Click **3D View** in the action bar to see the aircraft as a model: the Albatross with its twin tail booms, or the
 MQ-9 with its long wing and V-tail. The propeller turns once the aircraft is armed. If there is no **3D View**
 button, turn it on in **Settings** > **3D View**.
 
-The buttons at the bottom of the 3D view choose where you look from:
+The switch at the top left of the 3D view chooses where you look from:
 
 | Button | View |
 | --- | --- |
-| **Free** | Orbit the scene with the mouse or touch, as for any vehicle |
+| **Map** | Back to the map |
+| **3D** | Orbit the scene with the mouse or touch, as for any vehicle |
 | **Chase** | Behind and above the aircraft, turning with it |
 | **FPV** | Out of the aircraft's camera, with a head-up display |
 
-In **FPV** the head-up display shows the horizon and a pitch ladder, airspeed (**AS**), ground speed (**GS**),
-altitude above home (**ALT**), climb rate (**V/S**), heading (**HDG**), the flight mode, where the camera points
-(**CAM**) and the distance home. The Albatross looks out of its nose camera, which banks and climbs with the
+In **FPV** the head-up display shows the horizon and a pitch ladder, an airspeed tape on the left with the ground
+speed (**GS**) under it, an altitude tape on the right with the climb rate (**V/S**) under it, a heading tape across
+the top, the flight mode, where the camera points (**CAM**) and the distance home. The Albatross looks out of its nose camera, which banks and climbs with the
 aircraft. The MQ-9 looks through its sensor ball, which stays level as the aircraft banks; point it with the gimbal
 controls as you would a real gimbal.
 

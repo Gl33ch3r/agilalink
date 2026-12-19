@@ -18,7 +18,8 @@ See [Android](android.md#install-the-app). The app needs Android 9 or newer on a
 
 ## First launch
 
-AgilaLink opens on the **Fly view** with a map. Before your first flight, take a few minutes in **Settings** (the gear
+AgilaLink opens on the **Operate** view with a map. With no vehicle connected, a start card offers
+to connect one, start the simulator or replay a log; click **Show the map** to close it. Before your first flight, take a few minutes in **Settings** (the gear
 at the bottom of the left rail):
 
 1. **Units**: Settings → General → Units. Choose metres or feet, and m/s, km/h, mph or knots for speed.
@@ -27,7 +28,7 @@ at the bottom of the left rail):
    [mapbox.com](https://www.mapbox.com). Paste it in Settings → Maps → Tokens. It is stored only on your computer.
 4. **Flight times**: Settings → Plan View → Battery. Enter how long each of your vehicle types flies on a full battery.
    AgilaLink uses this to tell you whether a mission fits on one battery. See [Planning](planning.md#will-the-battery-last).
-5. **Wind limits**: Settings → Fly View → Weather. Set the highest wind each vehicle type can handle.
+5. **Wind limits**: Settings → Operate → Weather. Set the highest wind each vehicle type can handle.
 
 ## Connect a vehicle
 
@@ -48,7 +49,7 @@ If nothing connects, see [Troubleshooting](troubleshooting.md#the-vehicle-does-n
 
 ## Practise without a vehicle
 
-AgilaLink has a built-in simulator. Open **Settings** > **Simulator**, choose **APM ArduPlane Vehicle** and an
+AgilaLink has a built-in simulator. Click **Train** in the left rail, choose an
 airframe, the Albatross UAS or the MQ-9 Reaper, and click **Start Simulated Vehicle**. It takes off, flies missions
 and lands like a real aircraft. See [Training with the simulator](simulator.md).
 
